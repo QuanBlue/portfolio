@@ -8,60 +8,37 @@ import type { Locale } from './types';
 let currentLocale: Locale = DEFAULT_LOCALE;
 
 /**
- * Initializes and retrieves the active visitor locale.
- * Priority: localStorage -> default (en).
+ * Initializes and retrieves the active visitor locale (locked to English).
  */
 export function getLocale(): Locale {
-  if (typeof window === 'undefined') return DEFAULT_LOCALE;
-
-  try {
-    const stored = localStorage.getItem(LOCALE_STORAGE_KEY);
-    if (stored && isSupportedLocale(stored)) {
-      currentLocale = stored;
-      return stored;
-    }
-  } catch {
-    // Ignore storage access errors
-  }
-
   currentLocale = DEFAULT_LOCALE;
+  if (typeof window !== 'undefined') {
+    try {
+      localStorage.removeItem(LOCALE_STORAGE_KEY);
+    } catch {
+      // Ignore storage access errors
+    }
+  }
   return DEFAULT_LOCALE;
 }
 
 /**
- * Sets the active visitor locale, synchronizes document attributes, and dispatches a global 'locale:changed' event.
+ * Normalizes locale attributes to English across the document.
  */
-export function setLocale(locale: Locale, persist = true): void {
-  if (!isSupportedLocale(locale)) return;
-
-  currentLocale = locale;
+export function setLocale(_locale: Locale, _persist = true): void {
+  currentLocale = DEFAULT_LOCALE;
 
   if (typeof document !== 'undefined') {
-    document.documentElement.lang = locale;
-    document.documentElement.dataset.portfolioLocale = locale;
-
-    // Update active states on any language buttons across the DOM
-    document.querySelectorAll<HTMLElement>('[data-lang]').forEach((btn) => {
-      const isActive = btn.dataset.lang === locale;
-      btn.dataset.active = isActive ? 'true' : 'false';
-      btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
-    });
+    document.documentElement.lang = DEFAULT_LOCALE;
+    document.documentElement.dataset.portfolioLocale = DEFAULT_LOCALE;
   }
 
   if (typeof window !== 'undefined') {
-    if (persist) {
-      try {
-        localStorage.setItem(LOCALE_STORAGE_KEY, locale);
-      } catch {
-        // Ignore storage access errors
-      }
+    try {
+      localStorage.removeItem(LOCALE_STORAGE_KEY);
+    } catch {
+      // Ignore storage access errors
     }
-
-    window.dispatchEvent(
-      new CustomEvent('locale:changed', {
-        detail: { locale },
-      })
-    );
   }
 }
 

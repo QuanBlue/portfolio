@@ -26,34 +26,11 @@ const { gallery } = portfolioData;
 <script>
   import { openLightbox } from '../lib/lightbox';
   import { renderGalleryGrid } from '../lib/render';
-  import { getLocale } from '../i18n/locale-store';
   import type { GalleryItem } from '../data/portfolio';
 
   const grid = document.getElementById('gallery-grid')!;
   const empty = document.getElementById('gallery-empty')!;
   let items: GalleryItem[] = [];
-
-  const syncGalleryLocale = (loc: 'en' | 'vi') => {
-    const isVi = loc === 'vi';
-    const map: Record<string, string> = {
-      eyebrow: isVi ? 'Thư viện ảnh' : 'Gallery',
-      title: isVi ? 'Khoảnh khắc & Hình ảnh' : 'All visuals',
-      lead: isVi
-        ? 'Bấm vào ảnh để xem dạng đồ thị cùng thông số EXIF xung quanh.'
-        : 'Click any image to open the network graph inspector with camera metadata.',
-      emptyText: isVi ? 'Chưa có ảnh nào.' : 'No photos uploaded yet.',
-      emptyAction: isVi ? 'Thêm ảnh đầu tiên trong trang Admin →' : 'Upload your first photo in Admin →',
-    };
-    document.querySelectorAll<HTMLElement>('[data-gal-i18n]').forEach((el) => {
-      const k = el.dataset.galI18n;
-      if (k && map[k]) el.textContent = map[k];
-    });
-  };
-  syncGalleryLocale(getLocale());
-  window.addEventListener('locale-changed', (e) => {
-    const loc = (e as CustomEvent).detail?.locale === 'vi' ? 'vi' : 'en';
-    syncGalleryLocale(loc);
-  });
 
   window.addEventListener('portfolio:data', (e) => {
     items = ((e as CustomEvent).detail.gallery ?? []).filter((g: GalleryItem) => Boolean(g.image && g.image.trim()));

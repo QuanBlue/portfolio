@@ -1,5 +1,4 @@
 ---
-import LanguageSwitcher from '../../../components/common/LanguageSwitcher.astro';
 import { portfolioData, getCareerSettings } from '../../../data/portfolio';
 
 interface Props {
@@ -33,7 +32,6 @@ const showCv = career.openToWork === true && Boolean(career.cvUrl);
           CV ↗
         </button>
       </li>
-      <li class="kn-nav-lang-item"><LanguageSwitcher variant="knight" /></li>
       <li>
         <a href="/admin" class="kn-nav-admin" title="Admin dashboard" data-kn-nk="admin">
           admin ⚙<span class="kn-admin-dot" aria-hidden="true"></span>
@@ -51,7 +49,6 @@ const showCv = career.openToWork === true && Boolean(career.cvUrl);
     >
       CV ↗
     </button>
-    <LanguageSwitcher variant="knight" class="kn-lang-switch-mob" />
     <a href="/admin" class="kn-nav-admin-mob" title="Admin dashboard" aria-label="Admin settings">
       ⚙<span class="kn-admin-dot" aria-hidden="true"></span>
     </a>

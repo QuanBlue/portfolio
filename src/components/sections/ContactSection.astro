@@ -48,16 +48,13 @@ const { identity } = portfolioData;
   window.addEventListener('portfolio:data', (e: Event) => {
     const detail = (e as CustomEvent).detail;
     if (!detail) return;
-    const isVi = detail._locale === 'vi';
     const titleEl = document.querySelector('#contact [data-ed-contact-title]');
     const subEl = document.querySelector('#contact [data-ed-contact-sub]');
     if (titleEl) {
-      titleEl.textContent = isVi ? 'Trao đổi về hạ tầng & hệ thống.' : "Let's talk infrastructure.";
+      titleEl.textContent = "Let's talk infrastructure.";
     }
     if (subEl) {
-      subEl.textContent = isVi
-        ? 'Luôn sẵn sàng trao đổi về kỹ thuật hạ tầng, tự động hóa hệ thống hoặc các cơ hội hợp tác mới.'
-        : 'Always open to discuss infrastructure engineering, automation, and new collaborations.';
+      subEl.textContent = 'Always open to discuss infrastructure engineering, automation, and new collaborations.';
     }
   });
 </script>

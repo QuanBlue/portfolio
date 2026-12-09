@@ -1,5 +1,4 @@
 ---
-import LanguageSwitcher from '../common/LanguageSwitcher.astro';
 import { portfolioData, getCareerSettings } from '../../data/portfolio';
 import { safeUrl } from '../../lib/render';
 import { deriveShortHandle } from './forkfolio-renderers';
@@ -12,15 +11,15 @@ const shortHandle = deriveShortHandle(portfolioData);
 const hasMoreProjects = (projects ?? []).length > 4;
 
 const navItems = [
-  { id: 'top', href: '#top', label: 'about', labelVi: 'giới thiệu', isMore: false },
-  { id: 'projects', href: '#projects', label: 'projects', labelVi: 'dự án', isMore: false },
-  { id: 'more-projects', href: '#more-projects', label: 'more projects', labelVi: 'thêm dự án', isMore: true },
-  { id: 'experience', href: '#experience', label: 'experience', labelVi: 'kinh nghiệm', isMore: false },
-  { id: 'education', href: '#education', label: 'education', labelVi: 'học vấn', isMore: false },
-  { id: 'certifications', href: '#certifications', label: 'certifications', labelVi: 'chứng chỉ', isMore: false },
-  { id: 'skills', href: '#skills', label: 'skills', labelVi: 'kỹ năng', isMore: false },
-  { id: 'activity', href: '#activity', label: 'activity', labelVi: 'hoạt động', isMore: false },
-  { id: 'contact', href: '#contact', label: 'contact', labelVi: 'liên hệ', isMore: false },
+  { id: 'top', href: '#top', label: 'about', isMore: false },
+  { id: 'projects', href: '#projects', label: 'projects', isMore: false },
+  { id: 'more-projects', href: '#more-projects', label: 'more projects', isMore: true },
+  { id: 'experience', href: '#experience', label: 'experience', isMore: false },
+  { id: 'education', href: '#education', label: 'education', isMore: false },
+  { id: 'certifications', href: '#certifications', label: 'certifications', isMore: false },
+  { id: 'skills', href: '#skills', label: 'skills', isMore: false },
+  { id: 'activity', href: '#activity', label: 'activity', isMore: false },
+  { id: 'contact', href: '#contact', label: 'contact', isMore: false },
 ];
 ---
 
@@ -95,8 +94,6 @@ const navItems = [
         <a
           href={item.href}
           data-section={item.id}
-          data-label-en={item.label}
-          data-label-vi={item.labelVi}
           data-ff-more-tab={item.isMore ? 'true' : undefined}
           class={`ff-nav-link ff-nav-tab items-center px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-md text-[var(--muted-fg)] hover:text-[var(--fg)] hover:bg-[var(--border)]/40 hover:border-[var(--border)] border border-transparent transition-all whitespace-nowrap font-medium ${item.isMore && !hasMoreProjects ? 'hidden' : 'inline-flex'}`}
         >
@@ -108,9 +105,6 @@ const navItems = [
 
     <!-- Right utility controls: EN/VI, Color Mode, Admin, Mobile Toggle -->
     <div class="flex items-center gap-2 sm:gap-2.5 shrink-0 pl-3 sm:pl-4 border-l border-[var(--border)]">
-      <!-- Language Switcher (EN | VI) -->
-      <LanguageSwitcher variant="minimal" />
-
       <!-- Dark / Light Mode Toggle -->
       <button
         id="ff-color-mode-toggle"
@@ -157,8 +151,6 @@ const navItems = [
         <a
           href={item.href}
           data-section={item.id}
-          data-label-en={item.label}
-          data-label-vi={item.labelVi}
           data-ff-more-tab={item.isMore ? 'true' : undefined}
           class={`ff-mobile-nav-link items-center justify-between p-2.5 rounded-md border border-[var(--border)] bg-[var(--muted-bg)]/40 text-[var(--muted-fg)] hover:text-[var(--fg)] hover:border-[var(--signal)] transition ${item.isMore && !hasMoreProjects ? 'hidden' : 'flex'}`}
         >
@@ -376,30 +368,5 @@ const navItems = [
       }
     });
 
-    // 6. i18n Label Synchronization
-    function updateNavLocale(locale) {
-      var isVi = locale === 'vi';
-      var allTabTexts = document.querySelectorAll('.ff-nav-tab');
-      allTabTexts.forEach(function (link) {
-        var text = isVi ? link.dataset.labelVi : link.dataset.labelEn;
-        var span = link.querySelector('.ff-tab-text');
-        if (span && text) span.textContent = text;
-      });
-
-      var mobileLinks = document.querySelectorAll('.ff-mobile-nav-link');
-      mobileLinks.forEach(function (link) {
-        var text = isVi ? link.dataset.labelVi : link.dataset.labelEn;
-        var span = link.querySelector('.ff-mobile-tab-text');
-        if (span && text) span.textContent = text;
-      });
-    }
-
-    var initialLoc = localStorage.getItem('portfolio-locale') === 'vi' ? 'vi' : 'en';
-    updateNavLocale(initialLoc);
-
-    window.addEventListener('locale:changed', function (e) {
-      var loc = (e && e.detail && e.detail.locale) || 'en';
-      updateNavLocale(loc);
-    });
   })();
 </script>

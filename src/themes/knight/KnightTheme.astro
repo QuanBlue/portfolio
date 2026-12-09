@@ -523,25 +523,7 @@ const activity = getKnightActivityResolution(portfolioData, 'en');
     const root = document.querySelector<HTMLElement>('[data-kn-root="true"]');
     const detail = (e as CustomEvent).detail;
     if (!root || !detail) return;
-    const locale: 'en' | 'vi' = detail._locale || (document.documentElement.lang as 'en' | 'vi') || 'en';
-    applyLiveKnightData(root, detail, locale);
-  });
-
-  window.addEventListener('locale:changed', (e: Event) => {
-    const root = document.querySelector<HTMLElement>('[data-kn-root="true"]');
-    if (!root) return;
-    const detail = (e as CustomEvent).detail;
-    const loc: 'en' | 'vi' = detail?.locale || 'en';
-    updateKnightLabels(root, loc);
-    const liveData = (window as any).__PORTFOLIO_LOCALIZED__ || (window as any).__PORTFOLIO__ || portfolioData;
-    const actWrap = root.querySelector<HTMLElement>('[data-kn-activity-wrap="true"]');
-    if (actWrap && liveData) {
-      const resolution = getKnightActivityResolution(liveData, loc);
-      actWrap.innerHTML = renderKnightActivity(resolution, loc);
-      if (stopStage) {
-        root.dispatchEvent(new CustomEvent('knight:refresh', { detail: { forceAvatar: false } }));
-      }
-    }
+    applyLiveKnightData(root, detail, 'en');
   });
 
   function checkAndInitKnight() {

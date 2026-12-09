@@ -1,6 +1,5 @@
 ---
 import { portfolioData } from '../../data/portfolio';
-import LanguageSwitcher from '../common/LanguageSwitcher.astro';
 
 interface Props {
   currentPath?: string;
@@ -56,10 +55,8 @@ const navSections = [
     <!-- Sliding Active Tab Indicator (for Editorial theme) -->
     <span id="tab-indicator" class="tab-indicator hidden" aria-hidden="true"></span>
 
-    <!-- Right Controls: Language Switcher, Blog, Admin, Light/Dark Color Mode, Contact CTA -->
+    <!-- Right Controls: Blog, Admin, Light/Dark Color Mode, Contact CTA -->
     <div class="flex items-center gap-1.5 shrink-0">
-      <!-- Global Language Switcher (EN | VI) -->
-      <LanguageSwitcher variant="standard" />
 
       <a
         href="/blog"
@@ -96,7 +93,7 @@ const navSections = [
         type="button"
         aria-label="Switch light / dark theme"
         class="inline-flex size-9 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--card)] text-[var(--fg)] hover:bg-[var(--muted-bg)] active:scale-95 cursor-pointer transition"
-        title="Đổi chế độ Sáng / Tối"
+        title="Toggle Dark / Light mode"
       >
         <span id="theme-icon" class="text-xs">🌙</span>
       </button>
@@ -175,48 +172,5 @@ const navSections = [
     window.addEventListener('resize', onHeaderScroll);
     onHeaderScroll();
 
-    // 3. i18n Navigation Links & Admin Label Sync
-    var navTranslations = {
-      en: {
-        about: 'About',
-        projects: 'Projects',
-        experience: 'Experience',
-        education: 'Education',
-        skills: 'Skills',
-        contact: 'Contact',
-        admin: 'Admin',
-      },
-      vi: {
-        about: 'Giới thiệu',
-        projects: 'Dự án',
-        experience: 'Kinh nghiệm',
-        education: 'Học vấn',
-        skills: 'Kỹ năng',
-        contact: 'Liên hệ',
-        admin: 'Quản trị',
-      },
-    };
-
-    function updateHeaderLocale(locale) {
-      var dict = navTranslations[locale] || navTranslations.en;
-      document.querySelectorAll('#nav-list .nav-link').forEach(function (link) {
-        var sec = link.dataset.section;
-        if (sec && dict[sec]) {
-          link.textContent = dict[sec];
-        }
-      });
-      var adminLabel = document.getElementById('hdr-admin-label');
-      if (adminLabel && dict.admin) {
-        adminLabel.textContent = dict.admin;
-      }
-    }
-
-    var initialLoc = localStorage.getItem('portfolio-locale') === 'vi' ? 'vi' : 'en';
-    updateHeaderLocale(initialLoc);
-
-    window.addEventListener('locale:changed', function (e) {
-      var loc = (e && e.detail && e.detail.locale) || 'en';
-      updateHeaderLocale(loc);
-    });
   })();
 </script>

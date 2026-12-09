@@ -91,21 +91,20 @@ const activeCount = skills.filter((s) => s.status === 'ACTIVE').length;
   window.addEventListener('portfolio:data', (e: Event) => {
     const detail = (e as CustomEvent).detail;
     if (!detail) return;
-    const isVi = detail._locale === 'vi';
     const skills = detail.skills || [];
-    const groups = groupSkillsByCategory(skills, isVi ? 'vi' : 'en');
+    const groups = groupSkillsByCategory(skills, 'en');
     const layersEl = document.getElementById('ed-skill-layers');
     const statusEl = document.getElementById('ed-skills-status');
 
     if (statusEl) {
       const activeCount = skills.filter((s: any) => s.status === 'ACTIVE').length;
-      const label = skills.length > 0 ? `${activeCount}/${skills.length} ACTIVE` : (isVi ? 'TRỐNG' : 'EMPTY');
+      const label = skills.length > 0 ? `${activeCount}/${skills.length} ACTIVE` : 'EMPTY';
       statusEl.innerHTML = `<span class="size-1.5 rounded-full bg-[var(--signal)] animate-pulse"></span>${esc(label)}`;
     }
 
     if (layersEl) {
       if (groups.length === 0) {
-        layersEl.innerHTML = `<p class="col-span-full text-xs font-mono text-[var(--muted-fg)]">${esc(isVi ? '[ Chưa có kỹ năng đăng tải ]' : '[ No published skills ]')}</p>`;
+        layersEl.innerHTML = `<p class="col-span-full text-xs font-mono text-[var(--muted-fg)]">${esc('[ No published skills ]')}</p>`;
         return;
       }
       layersEl.innerHTML = groups
@@ -117,11 +116,11 @@ const activeCount = skills.filter((s) => s.status === 'ACTIVE').length;
             <span class="ff-cross-br">+</span>
             <div class="flex items-center justify-between font-mono text-xs border-b border-[var(--border)] pb-2.5">
               <span class="text-[var(--signal)] font-bold">// ${String(idx + 1).padStart(2, '0')}</span>
-              <span class="text-[var(--muted-fg)] uppercase tracking-wider text-[11px]">${isVi ? 'NHÓM' : 'MODULE'}</span>
+              <span class="text-[var(--muted-fg)] uppercase tracking-wider text-[11px]">MODULE</span>
             </div>
             <div class="space-y-1">
               <h3 class="font-mono text-base font-bold text-[var(--fg)] tracking-tight">${esc(group.category)}</h3>
-              <p class="text-xs text-[var(--muted-fg)] leading-relaxed font-mono">${group.items.length} ${isVi ? 'công cụ công khai' : `published tool${group.items.length === 1 ? '' : 's'}`}</p>
+              <p class="text-xs text-[var(--muted-fg)] leading-relaxed font-mono">${group.items.length} published tool${group.items.length === 1 ? '' : 's'}</p>
             </div>
             <div class="space-y-2.5 pt-3 border-t border-[var(--border)] font-mono text-xs">
               ${group.items

@@ -257,13 +257,7 @@ const activityHtml = renderTelemetryActivityHtml(portfolioData, 'en');
       const detail = (e as CustomEvent).detail;
       if (!detail) return;
       latestRaw = detail._raw || detail;
-      const loc: Locale = detail._locale === 'vi' ? 'vi' : 'en';
-      applyTelemetryLocaleAndData(latestRaw, loc);
-    });
-
-    window.addEventListener('locale-changed', (e: Event) => {
-      const loc: Locale = (e as CustomEvent).detail?.locale === 'vi' ? 'vi' : getLocale();
-      applyTelemetryLocaleAndData(latestRaw, loc);
+      applyTelemetryLocaleAndData(latestRaw, 'en');
     });
   }
 </script>

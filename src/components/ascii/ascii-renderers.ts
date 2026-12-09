@@ -156,7 +156,7 @@ export function renderAsciiExperienceHtml(
       const currentLabel = locale === 'vi' ? 'VỊ TRÍ HIỆN TẠI' : 'CURRENT ROLE';
       const logoMarkup =
         exp.companyLogo && safeUrl(exp.companyLogo) !== '#'
-          ? `<img src="${esc(safeUrl(exp.companyLogo))}" alt="${esc(exp.company)}" class="w-8 h-8 rounded-lg object-contain border border-[var(--border)] bg-[var(--muted-bg)] p-0.5 shrink-0" />`
+          ? `<img src="${esc(safeUrl(exp.companyLogo))}" alt="${esc(exp.company)}" class="w-9 h-9 rounded-lg object-contain border border-[var(--border)] bg-white p-1 shrink-0" />`
           : '';
       const validPhotos = (exp.workplacePhotos || []).filter((ph) => safeUrl(ph?.src) !== '#');
       const photosMarkup = validPhotos.length
@@ -230,7 +230,7 @@ export function renderAsciiEducationHtml(
     .map((ed, idx) => {
       const logoMarkup =
         ed.schoolLogo && safeUrl(ed.schoolLogo) !== '#'
-          ? `<img src="${esc(safeUrl(ed.schoolLogo))}" alt="${esc(ed.school)}" class="w-7 h-7 rounded-md object-contain border border-[var(--border)] bg-[var(--muted-bg)] p-0.5 shrink-0" />`
+          ? `<img src="${esc(safeUrl(ed.schoolLogo))}" alt="${esc(ed.school)}" class="w-10 h-10 rounded-lg object-contain border border-[var(--border)] bg-white p-1 shrink-0" />`
           : '';
       const validPhotos = (ed.schoolPhotos || []).filter((ph) => safeUrl(ph?.src) !== '#');
       const photosMarkup = validPhotos.length
@@ -261,7 +261,7 @@ export function renderAsciiEducationHtml(
             <p class="text-xs text-[var(--signal)] font-medium mt-1">&gt; ${esc(ed.school)}</p>
           </div>
         </div>
-        <p class="text-xs sm:text-sm text-[var(--muted-fg)] leading-relaxed font-sans">${esc(ed.description)}</p>
+        <p class="text-xs sm:text-sm text-[var(--muted-fg)] leading-relaxed font-sans whitespace-pre-line">${esc(ed.description)}</p>
         ${photosMarkup}
       </article>`;
     })

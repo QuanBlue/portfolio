@@ -264,13 +264,7 @@ const activityHtml = renderBlueprintActivityHtml(portfolioData, 'en');
       const detail = (e as CustomEvent).detail;
       if (!detail) return;
       latestRaw = detail._raw || detail;
-      const loc: Locale = detail._locale === 'vi' ? 'vi' : 'en';
-      applyBlueprintLocaleAndData(latestRaw, loc);
-    });
-
-    window.addEventListener('locale-changed', (e: Event) => {
-      const loc: Locale = (e as CustomEvent).detail?.locale === 'vi' ? 'vi' : getLocale();
-      applyBlueprintLocaleAndData(latestRaw, loc);
+      applyBlueprintLocaleAndData(latestRaw, 'en');
     });
   }
 </script>

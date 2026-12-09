@@ -15,8 +15,8 @@ const LIMIT = 6;
   </div>
 
   <div id="gallery-empty" class:list={['card p-10 text-center text-sm', gallery.length ? 'hidden' : '']}>
-    <p class="mb-3">Chưa có ảnh nào.</p>
-    <a href="/admin" class="text-emerald-500 hover:underline">Thêm ảnh đầu tiên trong trang Edit →</a>
+    <p class="mb-3">No photos yet.</p>
+    <a href="/admin" class="text-emerald-500 hover:underline">Upload your first photo in Admin →</a>
   </div>
 
   <div id="gallery-grid" data-limit={LIMIT} class="masonry reveal" set:html={renderGalleryGrid(gallery, LIMIT)}></div>

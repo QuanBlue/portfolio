@@ -251,7 +251,7 @@ export function renderExperience(items: ExperienceItem[], emptyLabel = 'No publi
       const num = String(idx + 1).padStart(2, '0');
       const logoMarkup =
         item.companyLogo && safeUrl(item.companyLogo) !== '#'
-          ? `<img src="${esc(safeUrl(item.companyLogo))}" alt="${esc(item.company)}" class="w-7 h-7 rounded-lg object-contain border border-[var(--border)] bg-[var(--muted-bg)] p-0.5 shrink-0" />`
+          ? `<img src="${esc(safeUrl(item.companyLogo))}" alt="${esc(item.company)}" class="w-8 h-8 rounded-lg object-contain border border-[var(--border)] bg-white p-1 shrink-0" />`
           : '';
       const validPhotos = (item.workplacePhotos || []).filter((ph) => safeUrl(ph?.src) !== '#');
       const photosMarkup = validPhotos.length
@@ -318,7 +318,7 @@ export function renderEducation(items: EducationItem[] = [], emptyLabel = 'No pu
     .map((edu, idx) => {
       const hasLogo = Boolean(edu.schoolLogo && safeUrl(edu.schoolLogo) !== '#');
       const badgeContent = hasLogo
-        ? `<img src="${esc(safeUrl(edu.schoolLogo))}" alt="${esc(edu.school)}" class="w-full h-full object-contain rounded-lg p-1" />`
+        ? `<img src="${esc(safeUrl(edu.schoolLogo))}" alt="${esc(edu.school)}" class="w-full h-full object-contain" />`
         : esc(edu.badge || 'EDU');
       const validPhotos = (edu.schoolPhotos || []).filter((ph) => safeUrl(ph?.src) !== '#');
       const photosMarkup = validPhotos.length
@@ -335,15 +335,15 @@ export function renderEducation(items: EducationItem[] = [], emptyLabel = 'No pu
         : '';
 
       return `<li class="reveal is-visible grid grid-cols-[auto_1fr] gap-x-5 gap-y-1 border-t border-[var(--border)] py-6" style="--d: ${(idx * 0.08).toFixed(2)}s">
-  <span class="grid size-12 shrink-0 place-items-center overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)] row-span-6 font-mono text-xs font-bold ${
-    idx === 0 ? 'text-[var(--primary)]' : 'text-[var(--signal)]'
-  } squircle">
+  <span class="grid size-12 shrink-0 place-items-center overflow-hidden rounded-xl border border-[var(--border)] ${
+    hasLogo ? 'bg-white p-1.5 shadow-xs' : `bg-[var(--card)] ${idx === 0 ? 'text-[var(--primary)]' : 'text-[var(--signal)]'}`
+  } row-span-6 font-mono text-xs font-bold squircle">
     ${badgeContent}
   </span>
   <p class="font-mono text-xs text-[var(--signal)]">${esc(edu.period)}</p>
   <p class="text-h3 text-[var(--fg)]">${esc(edu.degree)}</p>
   <p class="text-sm font-medium text-[var(--fg)]">${esc(edu.school)}</p>
-  <p class="text-sm text-[var(--muted-fg)] mt-1">${esc(edu.description)}</p>
+  <p class="text-sm text-[var(--muted-fg)] mt-1 leading-relaxed whitespace-pre-line">${esc(edu.description)}</p>
   ${photosMarkup}
 </li>`;
     })
@@ -578,7 +578,7 @@ export function renderCvSheetHtml(d: PortfolioData): string {
         <span class="font-normal text-zinc-600 text-xs">${esc(ed.period)}</span>
       </div>
       <div class="text-zinc-800 text-xs sm:text-[13px] mt-0.5 font-medium">${esc(ed.degree)}</div>
-      ${ed.description ? `<p class="text-zinc-700 text-xs mt-0.5">${esc(ed.description)}</p>` : ''}
+      ${ed.description ? `<p class="text-zinc-700 text-xs mt-0.5 leading-relaxed whitespace-pre-line">${esc(ed.description)}</p>` : ''}
     </div>`;
     })
     .join('');

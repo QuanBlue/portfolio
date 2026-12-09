@@ -153,7 +153,7 @@ export function renderBlueprintExperienceHtml(items: ExperienceItem[], locale: L
     .map((exp, idx) => {
       const logo =
         exp.companyLogo && safeUrl(exp.companyLogo) !== '#'
-          ? `<img src="${esc(safeUrl(exp.companyLogo))}" alt="${esc(exp.company)}" class="w-9 h-9 object-contain border border-[var(--bp-rule)] bg-[var(--bp-bg)] p-1 shrink-0" />`
+          ? `<img src="${esc(safeUrl(exp.companyLogo))}" alt="${esc(exp.company)}" class="w-9 h-9 object-contain border border-[var(--bp-rule)] bg-white p-1 shrink-0" />`
           : '';
       return `<article class="bp-frame p-5 sm:p-6">
         <div class="flex flex-wrap items-start justify-between gap-3 pb-3 mb-3 border-b border-[var(--bp-rule)]">
@@ -211,7 +211,7 @@ export function renderBlueprintEducationHtml(items: EducationItem[], locale: Loc
           </div>
           <span class="font-mono text-xs text-[var(--bp-muted)] shrink-0">${esc(edu.period)}</span>
         </div>
-        ${edu.description ? `<p class="text-sm text-[var(--bp-muted)] leading-relaxed">${esc(edu.description)}</p>` : ''}
+        ${edu.description ? `<p class="text-sm text-[var(--bp-muted)] leading-relaxed whitespace-pre-line">${esc(edu.description)}</p>` : ''}
         ${renderThemePhotoStrip(
           edu.schoolPhotos,
           'data-edu-photo',

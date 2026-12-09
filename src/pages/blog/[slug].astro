@@ -298,18 +298,14 @@ const dateVi = post.data.pubDate.toLocaleDateString('vi-VN', { year: 'numeric', 
     });
   }
 
-  applyPostLocale(getLocale());
-  window.addEventListener('locale-changed', (e) => {
-    const loc = (e as CustomEvent).detail?.locale === 'vi' ? 'vi' : 'en';
-    applyPostLocale(loc);
-  });
+  applyPostLocale('en');
   window.addEventListener('portfolio:data', (e) => {
     const raw = (e as CustomEvent<PortfolioData & { _raw?: PortfolioData }>).detail;
     const list = raw?._raw?.blog || raw?.blog || [];
     const found = list.find((p) => p.slug === slug);
     if (found && !found.draft) {
       livePost = found;
-      applyPostLocale(getLocale());
+      applyPostLocale('en');
     }
   });
 </script>

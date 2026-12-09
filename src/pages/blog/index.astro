@@ -167,16 +167,11 @@ const staticSlugs = sortedPosts.map((p) => p.id.replace(/\.(md|mdx)$/i, ''));
     grid.classList.toggle('hidden', visibleCount === 0);
   }
 
-  renderBlogListUi(getLocale());
-
-  window.addEventListener('locale-changed', (e) => {
-    const loc = (e as CustomEvent).detail?.locale === 'vi' ? 'vi' : 'en';
-    renderBlogListUi(loc);
-  });
+  renderBlogListUi('en');
 
   window.addEventListener('portfolio:data', (e) => {
     const raw = (e as CustomEvent<PortfolioData & { _raw?: PortfolioData; _locale?: 'en' | 'vi' }>).detail;
     liveBlogList = raw?._raw?.blog || raw?.blog || null;
-    renderBlogListUi(getLocale());
+    renderBlogListUi('en');
   });
 </script>

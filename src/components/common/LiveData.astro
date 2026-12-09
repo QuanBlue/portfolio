@@ -119,11 +119,11 @@
     html('bind-editorial-hero-socials', renderEditorialHeroSocials(i));
     html('bind-editorial-footer-socials', renderEditorialFooterSocials(i));
 
-    html('bind-skills', renderSkills(d.skills || [], locale === 'vi' ? '[ Chưa có kỹ năng đăng tải ]' : '[ No published skills ]'));
-    html('bind-certs', renderCerts(d.certifications || [], locale === 'vi' ? '[ Chưa có chứng chỉ đăng tải ]' : '[ No published certifications ]'));
-    html('bind-experience', renderExperience(d.experience || [], locale === 'vi' ? '[ Chưa có kinh nghiệm đăng tải ]' : '[ No published experience ]'));
-    html('bind-education', renderEducation(d.education || [], locale === 'vi' ? '[ Chưa có học vấn đăng tải ]' : '[ No published education ]'));
-    html('bind-projects', renderProjects(d.projects || [], locale === 'vi' ? '[ Chưa có dự án đăng tải ]' : '[ No published projects ]'));
+    html('bind-skills', renderSkills(d.skills || [], '[ No published skills ]'));
+    html('bind-certs', renderCerts(d.certifications || [], '[ No published certifications ]'));
+    html('bind-experience', renderExperience(d.experience || [], '[ No published experience ]'));
+    html('bind-education', renderEducation(d.education || [], '[ No published education ]'));
+    html('bind-projects', renderProjects(d.projects || [], '[ No published projects ]'));
 
     text('#count-projects', String((d.projects || []).length));
     text('#count-skills', String((d.skills || []).length));
@@ -154,18 +154,11 @@
           localStorage.setItem('user-theme-variant', remotePublishedTheme);
         } catch (e) {}
       }
-      const currentLocale = getLocale();
+      const currentLocale = 'en';
       applyPortfolioData(rawData, currentLocale);
       (window as any).__resolvePortfolioReady__?.(d);
     })
     .catch(() => {
       (window as any).__resolvePortfolioReady__?.(null);
     });
-
-  window.addEventListener('locale:changed', (e: Event) => {
-    const loc = ((e as CustomEvent).detail?.locale as 'en' | 'vi') || 'en';
-    if (rawData) {
-      applyPortfolioData(rawData, loc);
-    }
-  });
 </script>

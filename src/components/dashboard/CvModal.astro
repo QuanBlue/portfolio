@@ -45,7 +45,7 @@ const initialCvHtml = renderCvSheetHtml(portfolioData);
           id="cv-print-btn"
           type="button"
           class="hidden sm:inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 text-xs font-mono font-medium text-[var(--fg)] hover:border-[var(--line-strong)] cursor-pointer transition"
-          title="In CV ra khổ A4 / Lưu PDF trình duyệt"
+          title="Print CV to A4 / Save browser PDF"
         >
           <i class="fa-solid fa-print text-xs"></i>
           <span>Print</span>
@@ -56,7 +56,7 @@ const initialCvHtml = renderCvSheetHtml(portfolioData);
           id="cv-download-btn"
           type="button"
           class="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[var(--signal)] px-3 text-xs font-mono font-semibold text-zinc-950 hover:opacity-90 active:scale-[0.98] cursor-pointer transition"
-          title="Tải file PDF tự động gen từ dữ liệu"
+          title="Download dynamically generated PDF from portfolio data"
         >
           <i class="fa-solid fa-download text-xs"></i>
           <span id="cv-download-btn-text">Download CV</span>
@@ -91,7 +91,7 @@ const initialCvHtml = renderCvSheetHtml(portfolioData);
           <div class="flex items-center gap-2">
             <span class="size-2 rounded-full bg-emerald-500 animate-pulse"></span>
             <span id="cv-pdf-filename" class="text-zinc-200 font-semibold">CV-Generated.pdf</span>
-            <span class="text-emerald-400 text-[11px] hidden sm:inline">(Tự động gen từ dữ liệu Portfolio)</span>
+            <span class="text-emerald-400 text-[11px] hidden sm:inline">(Generated automatically from Portfolio data)</span>
           </div>
           <div class="flex items-center gap-2">
             <a
@@ -101,7 +101,7 @@ const initialCvHtml = renderCvSheetHtml(portfolioData);
               rel="noopener noreferrer"
               class="inline-flex items-center gap-1.5 px-3 py-1 rounded border border-zinc-700 hover:border-zinc-500 text-zinc-200 hover:text-white transition cursor-pointer"
             >
-              <span>Mở tab mới ↗</span>
+              <span>Open in new tab ↗</span>
             </a>
             <button
               id="cv-pdf-direct-download"
@@ -109,7 +109,7 @@ const initialCvHtml = renderCvSheetHtml(portfolioData);
               class="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30 transition font-semibold cursor-pointer"
             >
               <i class="fa-solid fa-download text-[11px]"></i>
-              <span>Tải file PDF</span>
+              <span>Download PDF</span>
             </button>
           </div>
         </div>
@@ -119,8 +119,8 @@ const initialCvHtml = renderCvSheetHtml(portfolioData);
           <!-- Loading State -->
           <div id="cv-pdf-loading" class="absolute inset-0 flex flex-col items-center justify-center p-8 text-center gap-3 bg-zinc-900 z-10">
             <div class="size-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin"></div>
-            <p class="font-mono text-xs text-zinc-300">Đang tạo file PDF trực tiếp từ dữ liệu Portfolio...</p>
-            <p class="font-mono text-[11px] text-zinc-500">Render đồ họa A4 độ phân giải cao</p>
+            <p class="font-mono text-xs text-zinc-300">Generating PDF directly from Portfolio data...</p>
+            <p class="font-mono text-[11px] text-zinc-500">Rendering high-resolution A4 document</p>
           </div>
 
           <!-- PDF Iframe -->
@@ -264,8 +264,8 @@ const initialCvHtml = renderCvSheetHtml(portfolioData);
         if (pdfLoading) {
           pdfLoading.innerHTML = `
             <div class="text-amber-400 font-mono text-xs space-y-2">
-              <p>⚠️ Không thể kết xuất PDF trong trình duyệt.</p>
-              <button id="cv-pdf-retry" type="button" class="px-3 py-1 rounded bg-zinc-800 text-white hover:bg-zinc-700">Thử lại</button>
+              <p>⚠️ Unable to render PDF in browser.</p>
+              <button id="cv-pdf-retry" type="button" class="px-3 py-1 rounded bg-zinc-800 text-white hover:bg-zinc-700">Retry</button>
             </div>
           `;
           document.getElementById('cv-pdf-retry')?.addEventListener('click', loadPdfPreview);

@@ -1,8 +1,25 @@
 import { describe, it, expect } from 'vitest';
-import { esc, safeUrl, renderProjects, renderGalleryGrid, renderCvSheetHtml } from '../src/lib/render';
+import { esc, safeUrl, renderProjects, renderGalleryGrid, renderCvSheetHtml, renderEducation } from '../src/lib/render';
 import { defaultPortfolioData, mergePortfolioData } from '../src/data/portfolio';
 
 describe('render helpers', () => {
+  it('preserves line breaks and clean transparent logo framing in renderEducation', () => {
+    const html = renderEducation([
+      {
+        id: 'edu-1',
+        badge: 'B.Eng',
+        period: '09/2019 - 11/2023',
+        degree: 'Bachelor of Science',
+        school: 'VNUHCM - University of Science',
+        schoolLogo: 'https://example.com/hcmus.png',
+        description: 'Major: Computer Networking and Information Security\nGrade: 3.64/4.0',
+      },
+    ]);
+    expect(html).toContain('whitespace-pre-line');
+    expect(html).toContain('bg-white p-1.5');
+    expect(html).not.toContain('object-contain rounded-lg p-1');
+  });
+
   it('escapes HTML in user content', () => {
     expect(esc('<img onerror=x>"')).toBe('&lt;img onerror=x&gt;&quot;');
     const html = renderProjects([{ ...defaultPortfolioData.projects[0], title: '<script>x</script>' }]);

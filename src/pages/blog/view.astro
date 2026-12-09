@@ -103,13 +103,10 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
       .join('');
   }
 
-  renderView(getLocale());
-  window.addEventListener('locale-changed', (e) => {
-    renderView((e as CustomEvent).detail?.locale === 'vi' ? 'vi' : 'en');
-  });
+  renderView('en');
   window.addEventListener('portfolio:data', (e) => {
     const raw = (e as CustomEvent<PortfolioData & { _raw?: PortfolioData }>).detail;
     posts = raw?._raw?.blog || raw?.blog || posts;
-    renderView(getLocale());
+    renderView('en');
   });
 </script>

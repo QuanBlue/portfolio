@@ -107,32 +107,62 @@ export async function loadAdminData(): Promise<{ data: PortfolioData; fromDraft:
 export { defaultPortfolioData, portfolioData };
 
 /** Resize + compress an image file to a JPEG/WebP data URL. */
-export async function fileToDataUrl(file: File, maxDim = 1600, quality = 0.82): Promise<string> {
+function resolveImageEncodeFormat(file: File): { mime: string; ext: 'png' | 'webp' | 'jpg' } {
+  const name = file.name.toLowerCase();
+  if (file.type === 'image/png' || file.type === 'image/svg+xml' || name.endsWith('.png') || name.endsWith('.svg')) {
+    return { mime: 'image/png', ext: 'png' };
+  }
+  if (file.type === 'image/webp' || name.endsWith('.webp')) {
+    return { mime: 'image/webp', ext: 'webp' };
+  }
+  return { mime: 'image/jpeg', ext: 'jpg' };
+}
+
+export async function fileToDataUrl(file: File, maxDim = 1600, quality = 0.85): Promise<string> {
+  const { mime } = resolveImageEncodeFormat(file);
   const bmp = await createImageBitmap(file);
   const scale = Math.min(1, maxDim / Math.max(bmp.width, bmp.height));
-  const w = Math.round(bmp.width * scale);
-  const h = Math.round(bmp.height * scale);
+  const w = Math.max(1, Math.round(bmp.width * scale));
+  const h = Math.max(1, Math.round(bmp.height * scale));
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext('2d')!;
+  if (mime === 'image/png' || mime === 'image/webp') {
+    ctx.clearRect(0, 0, w, h);
+  }
   ctx.drawImage(bmp, 0, 0, w, h);
   bmp.close();
-  return canvas.toDataURL('image/jpeg', quality);
+  return canvas.toDataURL(mime, quality);
 }
 
-/** Same as fileToDataUrl but returns a JPEG Blob (for uploading to storage). */
-export async function fileToBlob(file: File, maxDim = 1600, quality = 0.82): Promise<Blob> {
+/**
+ * Resizes and encodes an image file into a Blob (preserving PNG/WebP alpha transparency
+ * for transparent logos & UI graphics while JPEG-compressing photos).
+ */
+export async function fileToBlob(
+  file: File,
+  maxDim = 1600,
+  quality = 0.85,
+): Promise<{ blob: Blob; ext: 'png' | 'webp' | 'jpg'; contentType: string }> {
+  const { mime, ext } = resolveImageEncodeFormat(file);
   const bmp = await createImageBitmap(file);
   const scale = Math.min(1, maxDim / Math.max(bmp.width, bmp.height));
+  const w = Math.max(1, Math.round(bmp.width * scale));
+  const h = Math.max(1, Math.round(bmp.height * scale));
   const canvas = document.createElement('canvas');
-  canvas.width = Math.round(bmp.width * scale);
-  canvas.height = Math.round(bmp.height * scale);
-  canvas.getContext('2d')!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+  if (mime === 'image/png' || mime === 'image/webp') {
+    ctx.clearRect(0, 0, w, h);
+  }
+  ctx.drawImage(bmp, 0, 0, w, h);
   bmp.close();
-  return new Promise((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('encode failed'))), 'image/jpeg', quality),
+  const blob = await new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('encode failed'))), mime, quality),
   );
+  return { blob, ext, contentType: mime };
 }
 
 /** Read a file as-is (keeps GIF animation). */

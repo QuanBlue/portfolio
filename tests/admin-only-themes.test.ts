@@ -104,8 +104,8 @@ describe('Admin-Only Theme Management — All Registered Themes', () => {
       // Admin link remains available across desktop & (where separate) mobile nav
       expect(headerSrc, `${theme.id} missing /admin link`).toContain('href="/admin"');
 
-      // Language switcher remains available in public header
-      expect(headerSrc, `${theme.id} missing LanguageSwitcher`).toContain('<LanguageSwitcher');
+      // Language switcher has been removed in favor of English-only unification
+      expect(headerSrc, `${theme.id} should not render LanguageSwitcher`).not.toContain('<LanguageSwitcher');
 
       // Color mode (Light/Dark) toggle preserved cleanly on themes that support color mode
       if (theme.supportsColorMode) {

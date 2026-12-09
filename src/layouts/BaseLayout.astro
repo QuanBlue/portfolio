@@ -88,12 +88,11 @@ const initialThemeVariant = portfolioData.identity?.themeVariant || 'ascii';
         document.documentElement.classList.add('dark');
       }
 
-      // Early locale detection (Zero-CLS & prevent flash of incorrect language)
+      // Single unified language (English)
       try {
-        var sLoc = localStorage.getItem('portfolio-locale');
-        var activeLoc = (sLoc === 'vi' || sLoc === 'en') ? sLoc : 'en';
-        document.documentElement.lang = activeLoc;
-        document.documentElement.dataset.portfolioLocale = activeLoc;
+        localStorage.removeItem('portfolio-locale');
+        document.documentElement.lang = 'en';
+        document.documentElement.dataset.portfolioLocale = 'en';
       } catch (e) {}
 
       // Synchronous theme resolution prior to DOM parsing/rendering:

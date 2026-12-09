@@ -85,7 +85,7 @@ export function renderKnightExperience(items: ExperienceItem[] = [], locale: 'en
             : '';
         const logoHtml =
           exp.companyLogo && safeUrl(exp.companyLogo) !== '#'
-            ? `<img src="${esc(safeUrl(exp.companyLogo))}" alt="${company}" class="inline-block w-6 h-6 object-contain mr-2 align-middle rounded border border-[#3a3833] bg-[#141416] p-0.5" />`
+            ? `<img src="${esc(safeUrl(exp.companyLogo))}" alt="${company}" class="inline-block w-7 h-7 object-contain mr-2 align-middle rounded-md border border-[#3a3833] bg-white p-0.5" />`
             : '';
         const validPhotos = (exp.workplacePhotos || []).filter((ph) => safeUrl(ph?.src) !== '#');
         const photosHtml = validPhotos.length
@@ -155,10 +155,10 @@ export function renderKnightEducation(
         const degree = esc((locale === 'vi' && edu.degree_vi ? edu.degree_vi : edu.degree) || '');
         const school = esc((locale === 'vi' && edu.school_vi ? edu.school_vi : edu.school) || '');
         const desc = (locale === 'vi' && edu.description_vi ? edu.description_vi : edu.description) || '';
-        const descHtml = desc ? `<p class="kn-tl-desc kn-edu-desc">${esc(desc)}</p>` : '';
+        const descHtml = desc ? `<p class="kn-tl-desc kn-edu-desc whitespace-pre-line">${esc(desc)}</p>` : '';
         const logoHtml =
           edu.schoolLogo && safeUrl(edu.schoolLogo) !== '#'
-            ? `<img src="${esc(safeUrl(edu.schoolLogo))}" alt="${school}" class="inline-block w-6 h-6 object-contain mr-2 align-middle rounded border border-[#3a3833] bg-[#141416] p-0.5" />`
+            ? `<img src="${esc(safeUrl(edu.schoolLogo))}" alt="${school}" class="inline-block w-7 h-7 object-contain mr-2 align-middle rounded-md border border-[#3a3833] bg-white p-0.5" />`
             : '';
         const validPhotos = (edu.schoolPhotos || []).filter((ph) => safeUrl(ph?.src) !== '#');
         const photosHtml = validPhotos.length

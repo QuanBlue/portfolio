@@ -108,7 +108,6 @@ const topSkills = skills.slice(0, 5).map((s) => s.name).join(', ');
   window.addEventListener('portfolio:data', (e: Event) => {
     const detail = (e as CustomEvent).detail;
     if (!detail) return;
-    const isVi = detail._locale === 'vi';
     const root = document.getElementById('ed-about-pillars');
     if (root) {
       const roleTitle = root.querySelector('[data-ed-pillar-title="role"]');
@@ -124,28 +123,24 @@ const topSkills = skills.slice(0, 5).map((s) => s.name).join(', ');
       const eduLen = (detail.education || []).length;
       const skillLen = (detail.skills || []).length;
 
-      if (roleTitle) roleTitle.textContent = isVi ? 'Vai trò hiện tại' : 'Current Focus';
+      if (roleTitle) roleTitle.textContent = 'Current Focus';
       if (roleBody) {
         roleBody.textContent = exp0
           ? `${exp0.role} @ ${exp0.company} (${exp0.period})`
           : (detail.identity?.role || '');
       }
-      if (stackTitle) stackTitle.textContent = isVi ? 'Công nghệ chính' : 'Core Stack';
+      if (stackTitle) stackTitle.textContent = 'Core Stack';
       if (stackBody) {
-        stackBody.textContent = skillNames || (isVi ? 'Chưa có kỹ năng đăng tải' : 'No published skills');
+        stackBody.textContent = skillNames || 'No published skills';
       }
-      if (profileTitle) profileTitle.textContent = isVi ? 'Hồ sơ công khai' : 'Published Record';
+      if (profileTitle) profileTitle.textContent = 'Published Record';
       if (profileBody) {
-        profileBody.textContent = isVi
-          ? `${projLen} dự án · ${eduLen} học vấn · ${skillLen} kỹ năng`
-          : `${projLen} projects · ${eduLen} education · ${skillLen} skills`;
+        profileBody.textContent = `${projLen} projects · ${eduLen} education · ${skillLen} skills`;
       }
     }
     const cvSub = document.querySelector('#about [data-ed-cv-sub]');
     if (cvSub) {
-      cvSub.textContent = isVi
-        ? 'Tóm tắt kinh nghiệm, dự án và kỹ năng đã công khai.'
-        : 'Summary of published experience, projects, and technical skills.';
+      cvSub.textContent = 'Summary of published experience, projects, and technical skills.';
     }
   });
 </script>

@@ -83,15 +83,10 @@ const shellHandle = deriveShortHandle(portfolioData);
 
     var currentActiveId = 'top';
 
-    function getLocale() {
-      return localStorage.getItem('portfolio-locale') === 'vi' ? 'vi' : 'en';
-    }
-
     function updateSectionLabel(id) {
       if (!id) id = currentActiveId;
-      var loc = getLocale();
       var item = sectionList.find(function (s) { return s.id === id; });
-      var text = item ? (loc === 'vi' ? item.vi : item.en) : (loc === 'vi' ? 'Giới thiệu' : 'About');
+      var text = item ? item.en : 'About';
       var labelEl = document.getElementById('ff-sb-section');
       if (labelEl && labelEl.textContent !== text) {
         labelEl.textContent = text;
@@ -200,11 +195,6 @@ const shellHandle = deriveShortHandle(portfolioData);
     } else {
       initStatusRail();
     }
-
-    // Locale Changed Listener
-    window.addEventListener('locale:changed', function () {
-      updateSectionLabel(currentActiveId);
-    });
 
     // Theme Changed Listener
     window.addEventListener('theme:changed', function (e) {

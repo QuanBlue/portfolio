@@ -170,7 +170,7 @@ export function renderTelemetryExperienceHtml(items: ExperienceItem[], locale: L
     .map((exp, idx) => {
       const logo =
         exp.companyLogo && safeUrl(exp.companyLogo) !== '#'
-          ? `<img src="${esc(safeUrl(exp.companyLogo))}" alt="${esc(exp.company)}" class="w-9 h-9 rounded-lg object-contain border border-[var(--tm-border)] bg-[var(--tm-bg)] p-1 shrink-0" />`
+          ? `<img src="${esc(safeUrl(exp.companyLogo))}" alt="${esc(exp.company)}" class="w-9 h-9 rounded-lg object-contain border border-[var(--tm-border)] bg-white p-1 shrink-0" />`
           : '';
       return `<article class="tm-widget p-5 sm:p-6">
         <div class="flex flex-wrap items-start justify-between gap-3 mb-3">
@@ -228,7 +228,7 @@ export function renderTelemetryEducationHtml(items: EducationItem[], locale: Loc
           </div>
           <span class="font-mono text-xs text-[var(--tm-muted)] shrink-0">${esc(edu.period)}</span>
         </div>
-        ${edu.description ? `<p class="text-sm text-[var(--tm-muted)] leading-relaxed">${esc(edu.description)}</p>` : ''}
+        ${edu.description ? `<p class="text-sm text-[var(--tm-muted)] leading-relaxed whitespace-pre-line">${esc(edu.description)}</p>` : ''}
         ${renderThemePhotoStrip(
           edu.schoolPhotos,
           'data-edu-photo',
