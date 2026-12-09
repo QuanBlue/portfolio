@@ -1,7 +1,7 @@
 ---
 import { portfolioData } from '../../data/portfolio';
 import { safeUrl } from '../../lib/render';
-import { deriveShortHandle } from './forkfolio-renderers';
+import { deriveShortHandle, renderForkfolioFooterLinksHtml } from './forkfolio-renderers';
 import TerminalPrompt from './terminal/TerminalPrompt.astro';
 const { identity } = portfolioData;
 const shortHandle = deriveShortHandle(portfolioData);
@@ -36,23 +36,7 @@ const shortHandle = deriveShortHandle(portfolioData);
         © {new Date().getFullYear()} <strong class="text-[var(--fg)]"><span data-bind="name">{identity.name}</span></strong> · thanhquan.dev
       </div>
 
-      <div class="flex items-center gap-4">
-        <a data-bind="github" href={safeUrl(identity.github.url)} target="_blank" rel="noopener noreferrer" class="hover:text-[var(--fg)] transition">
-          [ github ]
-        </a>
-        <a data-bind="linkedin" href={safeUrl(identity.linkedin.url)} target="_blank" rel="noopener noreferrer" class="hover:text-[var(--fg)] transition">
-          [ linkedin ]
-        </a>
-        <a href="/blog" class="hover:text-[var(--fg)] transition">
-          [ blog ]
-        </a>
-        <a href="/admin" class="hover:text-[var(--fg)] transition">
-          [ admin ]
-        </a>
-        <a href="#top" class="hover:text-[var(--signal)] transition">
-          [ top ↑ ]
-        </a>
-      </div>
+      <div class="flex flex-wrap items-center gap-4" data-ff-footer-socials set:html={renderForkfolioFooterLinksHtml(identity)} />
     </div>
 
     <div class="flex items-center justify-between pt-3 border-t border-[var(--border)] text-[10px] text-[var(--faint)]">

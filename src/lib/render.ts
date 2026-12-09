@@ -13,6 +13,7 @@ import {
   type Skill,
   type PortfolioData,
 } from '../data/portfolio';
+import { resolveIdentitySocials } from './socials';
 
 export function esc(value: unknown): string {
   return String(value ?? '')
@@ -23,12 +24,126 @@ export function esc(value: unknown): string {
     .replace(/'/g, '&#39;');
 }
 
-/** Allow only http(s)/mailto links and images (data:image / relative paths). */
+/** Allow only http(s)/mailto links and images/videos (data:image|video / relative paths). */
 export function safeUrl(url: unknown): string {
   const u = String(url ?? '').trim();
   if (/^(https?:|mailto:|\/|\.\/|#)/i.test(u)) return u;
-  if (/^data:image\//i.test(u)) return u;
+  if (/^data:(image|video)\//i.test(u)) return u;
   return '#';
+}
+
+export interface VideoEmbedInfo {
+  kind: 'iframe' | 'video' | 'external';
+  embedUrl: string;
+  rawUrl: string;
+  provider: string;
+}
+
+/**
+ * Parses a project demo video URL (YouTube, Vimeo, Loom, or direct MP4/WebM/data:video)
+ * into a safe embed descriptor. Returns null for empty or unsafe URLs.
+ */
+export function parseVideoEmbed(rawUrl?: unknown): VideoEmbedInfo | null {
+  const raw = String(rawUrl ?? '').trim();
+  if (!raw) return null;
+  const safe = safeUrl(raw);
+  if (safe === '#' || safe.startsWith('mailto:') || safe.startsWith('#')) return null;
+
+  if (/^data:video\//i.test(safe) || /\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(safe) || /\/videos\/[^/?#]+$/i.test(safe)) {
+    return { kind: 'video', embedUrl: safe, rawUrl: safe, provider: 'Video' };
+  }
+
+  try {
+    const u = new URL(safe);
+    const host = u.hostname.toLowerCase().replace(/^www\./, '');
+    const segs = u.pathname.split('/').filter(Boolean);
+
+    if (host === 'youtu.be' && segs[0]) {
+      return {
+        kind: 'iframe',
+        embedUrl: `https://www.youtube.com/embed/${encodeURIComponent(segs[0])}?rel=0`,
+        rawUrl: safe,
+        provider: 'YouTube',
+      };
+    }
+
+    if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'youtube-nocookie.com') {
+      const vParam = u.searchParams.get('v');
+      const ytId =
+        vParam ||
+        ((segs[0] === 'embed' || segs[0] === 'shorts' || segs[0] === 'live') && segs[1] ? segs[1] : '');
+      if (ytId) {
+        return {
+          kind: 'iframe',
+          embedUrl: `https://www.youtube.com/embed/${encodeURIComponent(ytId)}?rel=0`,
+          rawUrl: safe,
+          provider: 'YouTube',
+        };
+      }
+    }
+
+    if (host === 'vimeo.com' || host === 'player.vimeo.com') {
+      const id = segs.find((s) => /^\d+$/.test(s));
+      if (id) {
+        return {
+          kind: 'iframe',
+          embedUrl: `https://player.vimeo.com/video/${id}`,
+          rawUrl: safe,
+          provider: 'Vimeo',
+        };
+      }
+    }
+
+    if ((host === 'loom.com' || host === 'www.loom.com') && (segs[0] === 'share' || segs[0] === 'embed') && segs[1]) {
+      return {
+        kind: 'iframe',
+        embedUrl: `https://www.loom.com/embed/${encodeURIComponent(segs[1])}`,
+        rawUrl: safe,
+        provider: 'Loom',
+      };
+    }
+  } catch {
+    return null;
+  }
+
+  return { kind: 'external', embedUrl: safe, rawUrl: safe, provider: 'Video' };
+}
+
+/** Renders Hero social icon links dynamically from `identity.socials` (with legacy fallback). */
+export function renderEditorialHeroSocials(identity: Identity): string {
+  const socials = resolveIdentitySocials(identity);
+  const itemsHtml = socials
+    .map((s) => {
+      const bindAttr = s.platform === 'github' || s.platform === 'linkedin' ? ` data-bind="${esc(s.platform)}"` : '';
+      return `<li>
+        <a${bindAttr} href="${esc(safeUrl(s.url))}" target="_blank" rel="noopener noreferrer" class="grid size-11 place-items-center rounded-xl text-[var(--muted-fg)] hover:bg-[var(--muted-bg)] hover:text-[var(--fg)] transition" aria-label="${esc(s.label)}" title="${esc(s.handle ? `${s.label} (${s.handle})` : s.label)}">
+          <i class="${esc(s.icon)} text-lg"></i>
+        </a>
+      </li>`;
+    })
+    .join('');
+
+  const emailHtml = identity.email
+    ? `<li>
+        <a data-bind="email" data-bind-keep-text="true" href="mailto:${esc(identity.email)}" class="grid size-11 place-items-center rounded-xl text-[var(--muted-fg)] hover:bg-[var(--muted-bg)] hover:text-[var(--fg)] transition" aria-label="Email">
+          <i class="fa-regular fa-envelope text-lg"></i>
+        </a>
+      </li>`
+    : '';
+
+  return itemsHtml + emailHtml;
+}
+
+/** Renders footer social links dynamically from `identity.socials` while preserving Blog & Admin links. */
+export function renderEditorialFooterSocials(identity: Identity): string {
+  const socials = resolveIdentitySocials(identity);
+  const linksHtml = socials
+    .map((s) => {
+      const bindAttr = s.platform === 'github' || s.platform === 'linkedin' ? ` data-bind="${esc(s.platform)}"` : '';
+      return `<a${bindAttr} href="${esc(safeUrl(s.url))}" target="_blank" rel="noopener noreferrer" class="hover:text-[var(--fg)] transition">${esc(s.label)}</a>`;
+    })
+    .join('');
+  return `${linksHtml}<a href="/blog" class="hover:text-[var(--fg)] transition">Blog</a><a href="/admin" class="hover:text-[var(--fg)] transition">Admin</a>`;
 }
 
 export function initials(name: string): string {
@@ -113,7 +228,7 @@ export function renderCerts(certs: Certification[], emptyLabel = 'No published c
   }">★</span>
   <div class="min-w-0 flex-1">
     <p class="text-sm font-semibold text-[var(--fg)]">${esc(c.name)}</p>
-    <p class="text-xs text-[var(--muted-fg)] mt-0.5">${esc(c.issuer)}${c.issueDate ? ` · ${esc(c.issueDate)}` : ''}</p>
+    <p class="text-xs text-[var(--muted-fg)] mt-0.5">${esc(c.issuer)}${c.issueDate ? ` · ${esc(c.issueDate)}${c.expiryDate ? ` → ${esc(c.expiryDate)}` : ''}` : ''}</p>
     ${c.credentialId ? `<p class="text-[11px] font-mono text-[var(--muted-fg)] mt-1">ID: ${esc(c.credentialId)}</p>` : ''}
     ${
       c.credentialUrl
@@ -134,10 +249,30 @@ export function renderExperience(items: ExperienceItem[], emptyLabel = 'No publi
     .map((item, idx) => {
       const isLeft = idx % 2 === 0;
       const num = String(idx + 1).padStart(2, '0');
+      const logoMarkup =
+        item.companyLogo && safeUrl(item.companyLogo) !== '#'
+          ? `<img src="${esc(safeUrl(item.companyLogo))}" alt="${esc(item.company)}" class="w-7 h-7 rounded-lg object-contain border border-[var(--border)] bg-[var(--muted-bg)] p-0.5 shrink-0" />`
+          : '';
+      const validPhotos = (item.workplacePhotos || []).filter((ph) => safeUrl(ph?.src) !== '#');
+      const photosMarkup = validPhotos.length
+        ? `<div class="grid grid-cols-3 gap-2 mt-3 pt-3 border-t border-[var(--border)]">
+            ${validPhotos
+              .slice(0, 6)
+              .map(
+                (ph, pi) => `<button type="button" data-exp-photo="${idx}:${pi}" class="relative aspect-video rounded-lg overflow-hidden border border-[var(--border)] bg-[var(--muted-bg)] hover:border-[var(--signal)] transition cursor-zoom-in">
+                  <img src="${esc(safeUrl(ph.src))}" alt="${esc(ph.caption || item.company)}" loading="lazy" class="w-full h-full object-cover" />
+                </button>`,
+              )
+              .join('')}
+          </div>`
+        : '';
       const cardMarkup = `<div class="book-page ${isLeft ? 'book-page-left' : 'book-page-right'} panel card-interactive p-6 relative">
-  <div class="flex items-center justify-between mb-3">
-    <span class="devops-tag">${esc(item.company)}</span>
-    <span class="timeline-number">${num}</span>
+  <div class="flex items-center justify-between gap-2 mb-3">
+    <div class="flex items-center gap-2 min-w-0">
+      ${logoMarkup}
+      <span class="devops-tag truncate">${esc(item.company)}</span>
+    </div>
+    <span class="timeline-number shrink-0">${num}</span>
   </div>
   <h3 class="text-lg font-bold text-[var(--fg)]">${esc(item.role)}</h3>
   <p class="text-xs font-mono ${item.isCurrent ? 'text-[var(--signal)]' : 'text-[var(--muted-fg)]'} mt-0.5 md:hidden">${esc(item.period)}</p>
@@ -147,6 +282,7 @@ export function renderExperience(items: ExperienceItem[], emptyLabel = 'No publi
   <div class="flex flex-wrap gap-1.5 mt-4 pt-3 border-t border-[var(--border)] font-mono text-[11px] text-[var(--faint)]">
     ${item.tags.map((t, ti) => `${ti > 0 ? '<span>·</span>' : ''}<span>#${esc(t.replace(/\s+/g, ''))}</span>`).join('')}
   </div>
+  ${photosMarkup}
 </div>`;
 
       const dateMarkup = `<span class="book-date ${
@@ -179,19 +315,38 @@ export function renderEducation(items: EducationItem[] = [], emptyLabel = 'No pu
     return `<li class="py-6 text-sm font-mono text-[var(--muted-fg)]">${esc(emptyLabel)}</li>`;
   }
   return items
-    .map(
-      (edu, idx) => `<li class="reveal is-visible grid grid-cols-[auto_1fr] gap-x-5 gap-y-1 border-t border-[var(--border)] py-6" style="--d: ${(idx * 0.08).toFixed(2)}s">
-  <span class="grid size-12 shrink-0 place-items-center rounded-xl border border-[var(--border)] bg-[var(--card)] row-span-5 font-mono text-xs font-bold ${
+    .map((edu, idx) => {
+      const hasLogo = Boolean(edu.schoolLogo && safeUrl(edu.schoolLogo) !== '#');
+      const badgeContent = hasLogo
+        ? `<img src="${esc(safeUrl(edu.schoolLogo))}" alt="${esc(edu.school)}" class="w-full h-full object-contain rounded-lg p-1" />`
+        : esc(edu.badge || 'EDU');
+      const validPhotos = (edu.schoolPhotos || []).filter((ph) => safeUrl(ph?.src) !== '#');
+      const photosMarkup = validPhotos.length
+        ? `<div class="flex flex-wrap gap-2 mt-2.5">
+            ${validPhotos
+              .slice(0, 6)
+              .map(
+                (ph, pi) => `<button type="button" data-edu-photo="${idx}:${pi}" class="relative w-24 aspect-video rounded-lg overflow-hidden border border-[var(--border)] bg-[var(--muted-bg)] hover:border-[var(--signal)] transition cursor-zoom-in">
+                  <img src="${esc(safeUrl(ph.src))}" alt="${esc(ph.caption || edu.school)}" loading="lazy" class="w-full h-full object-cover" />
+                </button>`,
+              )
+              .join('')}
+          </div>`
+        : '';
+
+      return `<li class="reveal is-visible grid grid-cols-[auto_1fr] gap-x-5 gap-y-1 border-t border-[var(--border)] py-6" style="--d: ${(idx * 0.08).toFixed(2)}s">
+  <span class="grid size-12 shrink-0 place-items-center overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)] row-span-6 font-mono text-xs font-bold ${
     idx === 0 ? 'text-[var(--primary)]' : 'text-[var(--signal)]'
   } squircle">
-    ${esc(edu.badge || 'EDU')}
+    ${badgeContent}
   </span>
   <p class="font-mono text-xs text-[var(--signal)]">${esc(edu.period)}</p>
   <p class="text-h3 text-[var(--fg)]">${esc(edu.degree)}</p>
   <p class="text-sm font-medium text-[var(--fg)]">${esc(edu.school)}</p>
   <p class="text-sm text-[var(--muted-fg)] mt-1">${esc(edu.description)}</p>
-</li>`,
-    )
+  ${photosMarkup}
+</li>`;
+    })
     .join('');
 }
 
@@ -203,18 +358,32 @@ export function renderProjects(projects: Project[], emptyLabel = 'No published p
     .map((p, idx) => {
       const cover = p.media?.[0];
       const count = p.media?.length ?? 0;
+      const video = parseVideoEmbed(p.videoUrl);
       const online = p.status === 'ONLINE';
       const num = String(idx + 1).padStart(2, '0');
       const total = String(projects.length).padStart(2, '0');
       const primaryTag = p.tags?.[0] || 'Engineering';
+      const badgesMarkup =
+        count > 1 || video
+          ? `<div class="absolute bottom-2 right-2 flex items-center gap-1.5">
+              ${video ? `<span class="chip font-mono !bg-emerald-600/90 !text-white !border-emerald-300/30">▶ Video</span>` : ''}
+              ${count > 1 ? `<span class="chip font-mono !bg-black/60 !text-white !border-white/10">${count} media</span>` : ''}
+            </div>`
+          : '';
+      const videoBtnMarkup = video
+        ? `<button type="button" data-project-video="${esc(p.id)}" onclick="event.stopPropagation()" class="inline-flex items-center gap-1.5 text-[var(--signal)] hover:underline cursor-pointer">
+            <i class="fa-solid fa-circle-play text-xs"></i>
+            <span>Video demo</span>
+          </button>`
+        : '';
 
       if (idx === 0) {
         return `<article class="project-card-trigger reveal is-visible card-interactive md:col-span-2 panel p-6 sm:p-8 grid gap-8 lg:grid-cols-12 lg:items-center group cursor-pointer" data-project-id="${esc(p.id)}">
   ${
     cover
-      ? `<div class="lg:col-span-6 relative aspect-video overflow-hidden rounded-xl bg-[var(--muted-bg)] border border-[var(--border)]">
-    <img src="${esc(safeUrl(cover.src))}" alt="${esc(cover.caption || p.title)}" loading="lazy" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
-    ${count > 1 ? `<span class="absolute bottom-2 right-2 chip font-mono !bg-black/60 !text-white !border-white/10">${count} media</span>` : ''}
+      ? `<div class="lg:col-span-6 relative aspect-[2/1] overflow-hidden rounded-xl bg-[var(--muted-bg)] border border-[var(--border)]">
+    <img src="${esc(safeUrl(cover.src))}" alt="${esc(cover.caption || p.title)}" loading="lazy" class="w-full h-full object-contain transition-transform duration-500 group-hover:scale-[1.015]" />
+    ${badgesMarkup}
   </div>`
       : `<div class="lg:col-span-6 rounded-xl border border-[var(--border)] bg-[var(--muted-bg)] p-5 font-mono text-xs space-y-3 transition-shadow duration-250 group-hover:shadow-[var(--shadow-raised)]">
     <div class="flex items-center justify-between border-b border-[var(--border)] pb-2.5 text-[11px] text-[var(--muted-fg)]">
@@ -237,11 +406,12 @@ export function renderProjects(projects: Project[], emptyLabel = 'No published p
     <ul class="flex flex-wrap gap-y-1 text-xs font-mono text-[var(--muted-fg)] pt-1">
       ${p.tags.map((t) => `<li class="sep">${esc(t)}</li>`).join('')}
     </ul>
-    <div class="pt-2 flex items-center gap-5 text-sm font-medium">
+    <div class="pt-2 flex flex-wrap items-center gap-5 text-sm font-medium">
       <a href="${esc(safeUrl(p.link))}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="inline-flex items-center gap-1.5 text-[var(--fg)] hover:text-[var(--primary)] underline-offset-4 hover:underline">
         <i class="fa-brands fa-github"></i>
         <span>Source code</span>
       </a>
+      ${videoBtnMarkup}
     </div>
   </div>
 </article>`;
@@ -250,9 +420,9 @@ export function renderProjects(projects: Project[], emptyLabel = 'No published p
       return `<article class="project-card-trigger reveal is-visible card-interactive panel p-6 flex flex-col justify-between gap-4 text-left cursor-pointer" data-project-id="${esc(p.id)}">
   ${
     cover
-      ? `<div class="relative aspect-video overflow-hidden rounded-xl bg-[var(--muted-bg)] border border-[var(--border)] mb-2">
-    <img src="${esc(safeUrl(cover.src))}" alt="${esc(cover.caption || p.title)}" loading="lazy" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" />
-    ${count > 1 ? `<span class="absolute bottom-2 right-2 chip font-mono !bg-black/60 !text-white !border-white/10">${count} media</span>` : ''}
+      ? `<div class="relative aspect-[2/1] overflow-hidden rounded-xl bg-[var(--muted-bg)] border border-[var(--border)] mb-2">
+    <img src="${esc(safeUrl(cover.src))}" alt="${esc(cover.caption || p.title)}" loading="lazy" class="w-full h-full object-contain transition-transform duration-500 hover:scale-[1.015]" />
+    ${badgesMarkup}
   </div>`
       : ''
   }
@@ -268,11 +438,12 @@ export function renderProjects(projects: Project[], emptyLabel = 'No published p
     <ul class="flex flex-wrap gap-y-1 text-xs font-mono text-[var(--muted-fg)]">
       ${p.tags.map((t) => `<li class="sep">${esc(t)}</li>`).join('')}
     </ul>
-    <div class="flex items-center gap-4 text-sm font-medium">
+    <div class="flex flex-wrap items-center gap-4 text-sm font-medium">
       <a href="${esc(safeUrl(p.link))}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="inline-flex items-center gap-1.5 text-[var(--fg)] hover:text-[var(--primary)] hover:underline">
         <i class="fa-brands fa-github text-xs"></i>
         <span>Source code</span>
       </a>
+      ${videoBtnMarkup}
     </div>
   </div>
 </article>`;
@@ -311,10 +482,22 @@ export function renderCvSheetHtml(d: PortfolioData): string {
   ].filter(Boolean);
 
   const links: { label: string; url: string }[] = [];
-  if (i.github?.url) links.push({ label: 'GITHUB', url: i.github.url });
-  links.push({ label: 'PORTFOLIO', url: 'https://thanhquan.dev/' });
-  if (i.youtube?.url) links.push({ label: 'YOUTUBE', url: i.youtube.url });
-  if (i.linkedin?.url) links.push({ label: 'LINKEDIN', url: i.linkedin.url });
+  const seenLabels = new Set<string>();
+  const resolvedSocials = resolveIdentitySocials(i);
+  for (const s of resolvedSocials) {
+    const lbl = s.label.toUpperCase();
+    if (!seenLabels.has(lbl)) {
+      seenLabels.add(lbl);
+      links.push({ label: lbl, url: s.url });
+    }
+    if (lbl === 'GITHUB' && !seenLabels.has('PORTFOLIO')) {
+      seenLabels.add('PORTFOLIO');
+      links.push({ label: 'PORTFOLIO', url: 'https://thanhquan.dev/' });
+    }
+  }
+  if (!seenLabels.has('PORTFOLIO')) {
+    links.push({ label: 'PORTFOLIO', url: 'https://thanhquan.dev/' });
+  }
 
   const linksMarkup = links
     .map(

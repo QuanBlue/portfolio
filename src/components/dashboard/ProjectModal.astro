@@ -27,20 +27,98 @@ import { portfolioData } from '../../data/portfolio';
 
     <div id="modal-media" class="hidden mb-6">
       <div class="rounded-2xl overflow-hidden border border-[var(--card-border)] bg-zinc-200 dark:bg-zinc-900">
-        <img id="modal-media-main" src="" alt="" class="w-full max-h-[50vh] object-contain bg-black/5" />
+        <div id="modal-image-stage" class="relative group">
+          <img
+            id="modal-media-main"
+            src=""
+            alt=""
+            title="Click to zoom"
+            class="w-full max-h-[54vh] object-contain bg-black/5 cursor-zoom-in"
+          />
+          <button
+            id="modal-zoom-btn"
+            type="button"
+            aria-label="Zoom image"
+            class="absolute top-3 right-3 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-black/70 hover:bg-black/90 text-white border border-white/15 font-mono text-[11px] backdrop-blur-sm transition cursor-zoom-in"
+          >
+            <i class="fa-solid fa-magnifying-glass-plus text-xs"></i>
+            <span>Zoom</span>
+          </button>
+        </div>
+        <div id="modal-video-wrap" class="hidden aspect-video w-full bg-black">
+          <iframe
+            id="modal-video-iframe"
+            class="hidden w-full h-full border-0"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowfullscreen
+            loading="lazy"
+            title="Project demo video"
+          ></iframe>
+          <video id="modal-video-player" class="hidden w-full h-full" controls playsinline preload="metadata"></video>
+        </div>
       </div>
       <p id="modal-media-caption" class="text-xs text-[var(--muted)] mt-2 min-h-4"></p>
-      <div id="modal-media-thumbs" class="flex gap-2 mt-2 overflow-x-auto pb-1"></div>
+      <div id="modal-media-thumbs" class="flex items-center gap-2 mt-2 overflow-x-auto pb-1"></div>
     </div>
 
     <p id="modal-desc" class="text-sm leading-relaxed text-[var(--text-body)] mb-6"></p>
 
     <div id="modal-tags" class="flex flex-wrap gap-1.5 mb-8 font-mono"></div>
 
-    <div class="flex justify-end gap-3">
+    <div class="flex flex-wrap justify-end gap-3">
       <button id="modal-cancel-btn" type="button" class="btn">Close</button>
+      <a id="modal-video-ext" href="#" target="_blank" rel="noopener noreferrer" class="btn hidden">Watch demo ↗</a>
       <a id="modal-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary">View repository ↗</a>
     </div>
+  </div>
+</div>
+
+<!-- Fullscreen Interactive Image Zoom & Pan Viewer -->
+<div
+  id="project-image-zoom"
+  class="fixed inset-0 z-[70] hidden flex-col bg-black/92 backdrop-blur-md select-none"
+  role="dialog"
+  aria-modal="true"
+  aria-label="Image zoom viewer"
+>
+  <div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-white/10 text-zinc-200 font-mono text-xs shrink-0">
+    <div class="flex items-center gap-3 min-w-0">
+      <span id="zoom-counter" class="text-emerald-400 font-semibold shrink-0">1 / 1</span>
+      <span id="zoom-caption" class="text-zinc-300 truncate max-w-[46vw]"></span>
+    </div>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button id="zoom-out-btn" type="button" aria-label="Zoom out" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer transition">−</button>
+      <button id="zoom-reset-btn" type="button" aria-label="Reset zoom" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white min-w-[54px] cursor-pointer transition">100%</button>
+      <button id="zoom-in-btn" type="button" aria-label="Zoom in" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer transition">+</button>
+      <a id="zoom-raw-link" href="#" target="_blank" rel="noopener noreferrer" aria-label="Open original image" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white transition">Original ↗</a>
+      <button id="zoom-close-btn" type="button" aria-label="Close zoom" class="ml-1 w-8 h-8 rounded-lg bg-white/10 hover:bg-red-500/80 text-white flex items-center justify-center cursor-pointer transition">✕</button>
+    </div>
+  </div>
+
+  <div id="zoom-viewport" class="relative flex-1 overflow-hidden flex items-center justify-center p-4">
+    <button
+      id="zoom-prev-btn"
+      type="button"
+      aria-label="Previous image"
+      class="hidden absolute left-3 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-black/70 hover:bg-black/90 border border-white/15 text-zinc-100 text-2xl leading-none flex items-center justify-center cursor-pointer transition"
+    >&#8249;</button>
+    <img
+      id="zoom-img"
+      src=""
+      alt=""
+      draggable="false"
+      class="max-w-[94vw] max-h-[84vh] object-contain rounded-lg shadow-2xl select-none cursor-zoom-in transition-transform duration-75"
+    />
+    <button
+      id="zoom-next-btn"
+      type="button"
+      aria-label="Next image"
+      class="hidden absolute right-3 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-black/70 hover:bg-black/90 border border-white/15 text-zinc-100 text-2xl leading-none flex items-center justify-center cursor-pointer transition"
+    >&#8250;</button>
+  </div>
+
+  <div class="px-4 py-2 text-center font-mono text-[11px] text-zinc-400 border-t border-white/10 shrink-0">
+    Click image or scroll wheel to zoom · Drag to pan · Esc to close
   </div>
 </div>
 <script define:vars={{ projects: portfolioData.projects }}>
@@ -62,46 +140,263 @@ import { portfolioData } from '../../data/portfolio';
       ).find((p) => p.id === id);
 
     const mediaBox = document.getElementById('modal-media');
+    const imageStage = document.getElementById('modal-image-stage');
     const mediaMain = document.getElementById('modal-media-main');
+    const modalZoomBtn = document.getElementById('modal-zoom-btn');
+    const videoWrap = document.getElementById('modal-video-wrap');
+    const videoIframe = document.getElementById('modal-video-iframe');
+    const videoPlayer = document.getElementById('modal-video-player');
+    const videoExt = document.getElementById('modal-video-ext');
     const mediaCaption = document.getElementById('modal-media-caption');
     const mediaThumbs = document.getElementById('modal-media-thumbs');
-    const okSrc = (s) => /^(https?:\/\/|\/|data:image\/)/i.test(String(s || ''));
 
-    function showMedia(m) {
-      mediaMain.src = m.src;
-      mediaMain.alt = m.caption || '';
+    const zoomOverlay = document.getElementById('project-image-zoom');
+    const zoomViewport = document.getElementById('zoom-viewport');
+    const zoomImg = document.getElementById('zoom-img');
+    const zoomCounter = document.getElementById('zoom-counter');
+    const zoomCaption = document.getElementById('zoom-caption');
+    const zoomInBtn = document.getElementById('zoom-in-btn');
+    const zoomOutBtn = document.getElementById('zoom-out-btn');
+    const zoomResetBtn = document.getElementById('zoom-reset-btn');
+    const zoomRawLink = document.getElementById('zoom-raw-link');
+    const zoomCloseBtn = document.getElementById('zoom-close-btn');
+    const zoomPrevBtn = document.getElementById('zoom-prev-btn');
+    const zoomNextBtn = document.getElementById('zoom-next-btn');
+
+    let currentMediaItems = [];
+    let currentMediaIndex = 0;
+    let zoomScale = 1;
+    let panX = 0;
+    let panY = 0;
+    let isDragging = false;
+    let dragMoved = false;
+    let dragStartX = 0;
+    let dragStartY = 0;
+    let dragOriginX = 0;
+    let dragOriginY = 0;
+
+    const okSrc = (s) => /^(https?:\/\/|\/|data:(image|video)\/)/i.test(String(s || ''));
+
+    function parseVideoUrl(rawUrl) {
+      const raw = String(rawUrl || '').trim();
+      if (!raw || !okSrc(raw)) return null;
+      if (/^data:video\//i.test(raw) || /\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(raw) || /\/videos\/[^/?#]+$/i.test(raw)) {
+        return { kind: 'video', embedUrl: raw, rawUrl: raw, provider: 'Video' };
+      }
+      try {
+        const u = new URL(raw);
+        const host = u.hostname.toLowerCase().replace(/^www\./, '');
+        const segs = u.pathname.split('/').filter(Boolean);
+        if (host === 'youtu.be' && segs[0]) {
+          return { kind: 'iframe', embedUrl: `https://www.youtube.com/embed/${encodeURIComponent(segs[0])}?rel=0`, rawUrl: raw, provider: 'YouTube' };
+        }
+        if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'youtube-nocookie.com') {
+          const vid = u.searchParams.get('v') || ((segs[0] === 'embed' || segs[0] === 'shorts' || segs[0] === 'live') && segs[1] ? segs[1] : '');
+          if (vid) return { kind: 'iframe', embedUrl: `https://www.youtube.com/embed/${encodeURIComponent(vid)}?rel=0`, rawUrl: raw, provider: 'YouTube' };
+        }
+        if ((host === 'vimeo.com' || host === 'player.vimeo.com')) {
+          const id = segs.find((s) => /^\d+$/.test(s));
+          if (id) return { kind: 'iframe', embedUrl: `https://player.vimeo.com/video/${id}`, rawUrl: raw, provider: 'Vimeo' };
+        }
+        if ((host === 'loom.com' || host === 'www.loom.com') && (segs[0] === 'share' || segs[0] === 'embed') && segs[1]) {
+          return { kind: 'iframe', embedUrl: `https://www.loom.com/embed/${encodeURIComponent(segs[1])}`, rawUrl: raw, provider: 'Loom' };
+        }
+      } catch {
+        return null;
+      }
+      return { kind: 'external', embedUrl: raw, rawUrl: raw, provider: 'Video' };
+    }
+
+    function stopVideo() {
+      if (videoIframe) {
+        videoIframe.removeAttribute('src');
+        videoIframe.classList.add('hidden');
+      }
+      if (videoPlayer) {
+        try {
+          videoPlayer.pause();
+        } catch {}
+        videoPlayer.removeAttribute('src');
+        videoPlayer.classList.add('hidden');
+      }
+      if (videoWrap) videoWrap.classList.add('hidden');
+    }
+
+    function applyZoomTransform() {
+      if (zoomImg) {
+        zoomImg.style.transform = `translate(${panX}px, ${panY}px) scale(${zoomScale})`;
+        zoomImg.style.cursor = zoomScale > 1 ? (isDragging ? 'grabbing' : 'grab') : 'zoom-in';
+      }
+      if (zoomResetBtn) {
+        zoomResetBtn.textContent = `${Math.round(zoomScale * 100)}%`;
+      }
+    }
+
+    function setZoom(nextScale) {
+      const clamped = Math.round(Math.max(1, Math.min(4, Number(nextScale) || 1)) * 100) / 100;
+      zoomScale = clamped;
+      if (zoomScale === 1) {
+        panX = 0;
+        panY = 0;
+      }
+      applyZoomTransform();
+    }
+
+    function renderZoomImage() {
+      if (!currentMediaItems.length) return;
+      const item = currentMediaItems[currentMediaIndex] || currentMediaItems[0];
+      if (!item) return;
+      if (zoomImg) {
+        zoomImg.src = item.src;
+        zoomImg.alt = item.caption || '';
+      }
+      if (zoomCounter) {
+        zoomCounter.textContent = `${currentMediaIndex + 1} / ${currentMediaItems.length}`;
+      }
+      if (zoomCaption) {
+        zoomCaption.textContent = item.caption || '';
+      }
+      if (zoomRawLink) {
+        zoomRawLink.href = okSrc(item.src) ? item.src : '#';
+      }
+      const multi = currentMediaItems.length > 1;
+      if (zoomPrevBtn) zoomPrevBtn.classList.toggle('hidden', !multi);
+      if (zoomNextBtn) zoomNextBtn.classList.toggle('hidden', !multi);
+      setZoom(1);
+    }
+
+    function isZoomOpen() {
+      return Boolean(zoomOverlay && !zoomOverlay.classList.contains('hidden'));
+    }
+
+    function openZoom(idx) {
+      if (!zoomOverlay || !currentMediaItems.length) return;
+      if (typeof idx === 'number' && idx >= 0 && idx < currentMediaItems.length) {
+        currentMediaIndex = idx;
+      }
+      renderZoomImage();
+      zoomOverlay.classList.remove('hidden');
+      zoomOverlay.classList.add('flex');
+    }
+
+    function closeZoom() {
+      if (!zoomOverlay) return;
+      isDragging = false;
+      zoomOverlay.classList.add('hidden');
+      zoomOverlay.classList.remove('flex');
+      setZoom(1);
+    }
+
+    function stepZoomMedia(delta) {
+      if (!currentMediaItems.length) return;
+      currentMediaIndex = (currentMediaIndex + delta + currentMediaItems.length) % currentMediaItems.length;
+      showMedia(currentMediaItems[currentMediaIndex], currentMediaIndex);
+      renderZoomImage();
+    }
+
+    function showMedia(m, idx) {
+      stopVideo();
+      if (typeof idx === 'number') {
+        currentMediaIndex = idx;
+      } else {
+        const foundIdx = currentMediaItems.findIndex((it) => it.src === m.src);
+        if (foundIdx >= 0) currentMediaIndex = foundIdx;
+      }
+      if (imageStage) imageStage.classList.remove('hidden');
+      if (mediaMain) {
+        mediaMain.classList.remove('hidden');
+        mediaMain.src = m.src;
+        mediaMain.alt = m.caption || '';
+      }
       mediaCaption.textContent = m.caption || '';
       mediaThumbs.querySelectorAll('button').forEach((b) => {
         b.classList.toggle('ring-2', b.dataset.src === m.src);
       });
     }
 
-    function renderMedia(data) {
+    function showVideo(videoInfo, projectTitle) {
+      stopVideo();
+      if (imageStage) imageStage.classList.add('hidden');
+      if (mediaMain) {
+        mediaMain.classList.add('hidden');
+        mediaMain.removeAttribute('src');
+      }
+      if (videoWrap) videoWrap.classList.remove('hidden');
+      if (videoInfo.kind === 'iframe' && videoIframe) {
+        videoIframe.src = videoInfo.embedUrl;
+        videoIframe.classList.remove('hidden');
+      } else if (videoInfo.kind === 'video' && videoPlayer) {
+        videoPlayer.src = videoInfo.embedUrl;
+        videoPlayer.classList.remove('hidden');
+      }
+      mediaCaption.textContent = `${projectTitle || 'Project'} — ${videoInfo.provider} Demo`;
+      mediaThumbs.querySelectorAll('button').forEach((b) => {
+        b.classList.toggle('ring-2', b.dataset.videoThumb === '1');
+      });
+    }
+
+    function renderMedia(data, preferVideo) {
+      stopVideo();
+      closeZoom();
       const items = (data.media || []).filter((m) => okSrc(m.src));
+      currentMediaItems = items;
+      currentMediaIndex = 0;
+      const videoInfo = parseVideoUrl(data.videoUrl);
+      const embeddable = Boolean(videoInfo && videoInfo.kind !== 'external');
+
+      if (videoExt) {
+        if (videoInfo) {
+          videoExt.href = videoInfo.rawUrl;
+          videoExt.classList.remove('hidden');
+        } else {
+          videoExt.href = '#';
+          videoExt.classList.add('hidden');
+        }
+      }
+
       mediaThumbs.innerHTML = '';
-      if (!items.length) {
+      if (!items.length && !embeddable) {
         mediaBox.classList.add('hidden');
+        if (imageStage) imageStage.classList.add('hidden');
         mediaMain.removeAttribute('src');
         return;
       }
+
       mediaBox.classList.remove('hidden');
-      items.forEach((m) => {
+      const showThumbBar = items.length + (embeddable ? 1 : 0) > 1;
+
+      items.forEach((m, idx) => {
         const b = document.createElement('button');
         b.type = 'button';
         b.dataset.src = m.src;
-        b.className = 'shrink-0 w-16 h-12 rounded-lg overflow-hidden border border-[var(--card-border)] ring-emerald-500 cursor-pointer' + (items.length < 2 ? ' hidden' : '');
+        b.className = 'shrink-0 w-16 h-12 rounded-lg overflow-hidden border border-[var(--card-border)] ring-emerald-500 cursor-pointer' + (!showThumbBar ? ' hidden' : '');
         const im = document.createElement('img');
         im.src = m.src;
         im.alt = '';
         im.className = 'w-full h-full object-cover';
         b.appendChild(im);
-        b.addEventListener('click', () => showMedia(m));
+        b.addEventListener('click', () => showMedia(m, idx));
         mediaThumbs.appendChild(b);
       });
-      showMedia(items[0]);
+
+      if (embeddable && videoInfo) {
+        const vb = document.createElement('button');
+        vb.type = 'button';
+        vb.dataset.videoThumb = '1';
+        vb.className = 'shrink-0 h-12 px-3 rounded-lg border border-emerald-500/40 bg-emerald-500/10 text-emerald-500 font-mono text-xs font-semibold flex items-center gap-1.5 ring-emerald-500 cursor-pointer' + (!showThumbBar ? ' hidden' : '');
+        vb.textContent = '▶ Video Demo';
+        vb.addEventListener('click', () => showVideo(videoInfo, data.title));
+        mediaThumbs.appendChild(vb);
+      }
+
+      if (embeddable && videoInfo && (preferVideo || !items.length)) {
+        showVideo(videoInfo, data.title);
+      } else if (items.length) {
+        showMedia(items[0], 0);
+      }
     }
 
-    function openModal(id) {
+    function openModal(id, opts) {
       const data = findProject(id);
       if (!data || !modal || !modalContent) return;
 
@@ -109,7 +404,7 @@ import { portfolioData } from '../../data/portfolio';
       if (modalDesc) modalDesc.textContent = data.description;
       if (modalLink) modalLink.href = /^https?:\/\//i.test(data.link) ? data.link : '#';
 
-      renderMedia(data);
+      renderMedia(data, Boolean(opts && opts.preferVideo));
 
       if (modalTags) {
         modalTags.innerHTML = '';
@@ -129,6 +424,8 @@ import { portfolioData } from '../../data/portfolio';
 
     function closeModal() {
       if (!modal || !modalContent) return;
+      closeZoom();
+      stopVideo();
       modal.classList.add('opacity-0');
       modalContent.classList.add('scale-95');
       setTimeout(() => {
@@ -136,10 +433,92 @@ import { portfolioData } from '../../data/portfolio';
       }, 300);
     }
 
+    if (mediaMain) {
+      mediaMain.addEventListener('click', () => openZoom(currentMediaIndex));
+    }
+    if (modalZoomBtn) {
+      modalZoomBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openZoom(currentMediaIndex);
+      });
+    }
+    if (zoomCloseBtn) zoomCloseBtn.addEventListener('click', closeZoom);
+    if (zoomInBtn) zoomInBtn.addEventListener('click', () => setZoom(zoomScale + 0.5));
+    if (zoomOutBtn) zoomOutBtn.addEventListener('click', () => setZoom(zoomScale - 0.5));
+    if (zoomResetBtn) zoomResetBtn.addEventListener('click', () => setZoom(1));
+    if (zoomPrevBtn) zoomPrevBtn.addEventListener('click', () => stepZoomMedia(-1));
+    if (zoomNextBtn) zoomNextBtn.addEventListener('click', () => stepZoomMedia(1));
+
+    if (zoomViewport) {
+      zoomViewport.addEventListener('click', (e) => {
+        if (e.target === zoomViewport) closeZoom();
+      });
+      zoomViewport.addEventListener(
+        'wheel',
+        (e) => {
+          if (!isZoomOpen()) return;
+          e.preventDefault();
+          setZoom(zoomScale + (e.deltaY < 0 ? 0.25 : -0.25));
+        },
+        { passive: false },
+      );
+    }
+
+    if (zoomImg) {
+      zoomImg.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        isDragging = true;
+        dragMoved = false;
+        dragStartX = e.clientX;
+        dragStartY = e.clientY;
+        dragOriginX = panX;
+        dragOriginY = panY;
+        try {
+          zoomImg.setPointerCapture(e.pointerId);
+        } catch {}
+        applyZoomTransform();
+      });
+      zoomImg.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - dragStartX;
+        const dy = e.clientY - dragStartY;
+        if (Math.hypot(dx, dy) > 4) dragMoved = true;
+        if (zoomScale > 1) {
+          panX = dragOriginX + dx;
+          panY = dragOriginY + dy;
+          applyZoomTransform();
+        }
+      });
+      const endDrag = (e) => {
+        if (!isDragging) return;
+        isDragging = false;
+        try {
+          zoomImg.releasePointerCapture(e.pointerId);
+        } catch {}
+        if (!dragMoved) {
+          setZoom(zoomScale > 1 ? 1 : 2);
+        } else {
+          applyZoomTransform();
+        }
+      };
+      zoomImg.addEventListener('pointerup', endDrag);
+      zoomImg.addEventListener('pointercancel', () => {
+        isDragging = false;
+        applyZoomTransform();
+      });
+    }
+
     // Attach delegated click listeners for static & dynamically re-rendered triggers
     document.addEventListener('click', (e) => {
       const target = e.target;
       if (!target || typeof target.closest !== 'function') return;
+      const videoTrigger = target.closest('[data-project-video]');
+      if (videoTrigger) {
+        e.stopPropagation();
+        const id = videoTrigger.getAttribute('data-project-video');
+        if (id) openModal(id, { preferVideo: true });
+        return;
+      }
       const card = target.closest('.project-card-trigger');
       if (card) {
         const id = card.getAttribute('data-project-id');
@@ -163,6 +542,15 @@ import { portfolioData } from '../../data/portfolio';
     }
 
     document.addEventListener('keydown', (e) => {
+      if (isZoomOpen()) {
+        if (e.key === 'Escape') closeZoom();
+        else if (e.key === 'ArrowLeft') stepZoomMedia(-1);
+        else if (e.key === 'ArrowRight') stepZoomMedia(1);
+        else if (e.key === '+' || e.key === '=') setZoom(zoomScale + 0.5);
+        else if (e.key === '-') setZoom(zoomScale - 0.5);
+        else if (e.key === '0') setZoom(1);
+        return;
+      }
       if (e.key === 'Escape' && modal && !modal.classList.contains('hidden')) {
         closeModal();
       }

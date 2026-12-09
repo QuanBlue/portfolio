@@ -1,7 +1,7 @@
 ---
 import { portfolioData, getCareerSettings, resolveAvatarUrl } from '../../data/portfolio';
 import { safeUrl } from '../../lib/render';
-import { renderAsciiAvatarImgOrFallback } from './ascii-renderers';
+import { renderAsciiAvatarImgOrFallback, renderAsciiSocialButtonsHtml } from './ascii-renderers';
 import { DEFAULT_SLANT_BANNER, buildAsciiBannerText } from './ascii-live';
 
 const { identity, projects, skills, experience, education } = portfolioData;
@@ -94,12 +94,7 @@ const avatarUrl = resolveAvatarUrl(portfolioData);
           >
             [ view_cv.pdf ]
           </button>
-          <a data-bind="github" href={safeUrl(identity.github.url)} target="_blank" rel="noopener noreferrer" class="ff-btn">
-            [ github: <span data-bind-handle="github">{identity.github.handle}</span> ↗ ]
-          </a>
-          <a data-bind="linkedin" href={safeUrl(identity.linkedin.url)} target="_blank" rel="noopener noreferrer" class="ff-btn">
-            [ linkedin: <span data-bind-handle="linkedin">{identity.linkedin.handle}</span> ↗ ]
-          </a>
+          <span class="inline-flex flex-wrap items-center gap-2.5" data-ascii-hero-socials set:html={renderAsciiSocialButtonsHtml(identity)} />
         </div>
 
         <!-- System Node Info Box (Factual Published Metadata Only) -->

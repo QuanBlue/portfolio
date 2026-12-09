@@ -7,7 +7,7 @@ import type { Certification, EducationItem, ExperienceItem, Skill } from '../../
 import type { ActivityResolution } from '../../lib/github-activity';
 import { formatIsoTimestampDate, formatUtcDate } from '../../lib/github-activity';
 import { getTranslations } from '../../i18n/translate';
-import { esc, safeUrl } from '../../lib/render';
+import { esc, parseVideoEmbed, safeUrl } from '../../lib/render';
 import { formatKnightAsciiTitle } from './ascii-title';
 import type { KnightMoreProjectItem, KnightProjectItem } from './data-adapter';
 
@@ -83,6 +83,20 @@ export function renderKnightExperience(items: ExperienceItem[] = [], locale: 'en
           exp.tags && exp.tags.length > 0
             ? `<div class="kn-tl-tags kn-exp-tags">${exp.tags.map((t) => esc(t)).join(' · ')}</div>`
             : '';
+        const logoHtml =
+          exp.companyLogo && safeUrl(exp.companyLogo) !== '#'
+            ? `<img src="${esc(safeUrl(exp.companyLogo))}" alt="${company}" class="inline-block w-6 h-6 object-contain mr-2 align-middle rounded border border-[#3a3833] bg-[#141416] p-0.5" />`
+            : '';
+        const validPhotos = (exp.workplacePhotos || []).filter((ph) => safeUrl(ph?.src) !== '#');
+        const photosHtml = validPhotos.length
+          ? `<div class="flex flex-wrap gap-2 mt-2">${validPhotos
+              .slice(0, 4)
+              .map(
+                (ph, pi) =>
+                  `<button type="button" data-exp-photo="${idx}:${pi}" class="w-20 h-12 overflow-hidden border border-[#3a3833] hover:border-[#e9e6df] transition cursor-zoom-in"><img src="${esc(safeUrl(ph.src))}" alt="${esc(ph.caption || exp.company)}" loading="lazy" class="w-full h-full object-cover" /></button>`,
+              )
+              .join('')}</div>`
+          : '';
 
         return `
           <article class="kn-tl-item kn-exp-item" data-last="${isLast ? 'true' : 'false'}" data-kn-exp-item="${esc(exp.id)}">
@@ -97,11 +111,12 @@ export function renderKnightExperience(items: ExperienceItem[] = [], locale: 'en
               <div class="kn-tl-content kn-exp-content">
                 <div class="kn-tl-title-wrap kn-exp-role-wrap">
                   <h3 class="kn-tl-title kn-exp-role">${role}</h3>
-                  <div class="kn-tl-subtitle kn-exp-company">${company}</div>
+                  <div class="kn-tl-subtitle kn-exp-company">${logoHtml}${company}</div>
                 </div>
                 <div class="kn-tl-details kn-exp-details">
                   ${bulletsHtml}
                   ${tagsHtml}
+                  ${photosHtml}
                 </div>
               </div>
             </div>
@@ -141,6 +156,20 @@ export function renderKnightEducation(
         const school = esc((locale === 'vi' && edu.school_vi ? edu.school_vi : edu.school) || '');
         const desc = (locale === 'vi' && edu.description_vi ? edu.description_vi : edu.description) || '';
         const descHtml = desc ? `<p class="kn-tl-desc kn-edu-desc">${esc(desc)}</p>` : '';
+        const logoHtml =
+          edu.schoolLogo && safeUrl(edu.schoolLogo) !== '#'
+            ? `<img src="${esc(safeUrl(edu.schoolLogo))}" alt="${school}" class="inline-block w-6 h-6 object-contain mr-2 align-middle rounded border border-[#3a3833] bg-[#141416] p-0.5" />`
+            : '';
+        const validPhotos = (edu.schoolPhotos || []).filter((ph) => safeUrl(ph?.src) !== '#');
+        const photosHtml = validPhotos.length
+          ? `<div class="flex flex-wrap gap-2 mt-2">${validPhotos
+              .slice(0, 4)
+              .map(
+                (ph, pi) =>
+                  `<button type="button" data-edu-photo="${idx}:${pi}" class="w-20 h-12 overflow-hidden border border-[#3a3833] hover:border-[#e9e6df] transition cursor-zoom-in"><img src="${esc(safeUrl(ph.src))}" alt="${esc(ph.caption || edu.school)}" loading="lazy" class="w-full h-full object-cover" /></button>`,
+              )
+              .join('')}</div>`
+          : '';
 
         return `
           <article class="kn-tl-item kn-exp-item kn-edu-item" data-last="${isLast ? 'true' : 'false'}" data-kn-edu-item="${esc(edu.id)}">
@@ -154,11 +183,12 @@ export function renderKnightEducation(
               </div>
               <div class="kn-tl-content kn-exp-content">
                 <div class="kn-tl-title-wrap kn-exp-role-wrap">
-                  <h3 class="kn-tl-title kn-exp-role">${school}</h3>
+                  <h3 class="kn-tl-title kn-exp-role">${logoHtml}${school}</h3>
                   <div class="kn-tl-subtitle kn-exp-company">${degree}</div>
                 </div>
                 <div class="kn-tl-details kn-exp-details">
                   ${descHtml}
+                  ${photosHtml}
                 </div>
               </div>
             </div>
@@ -224,7 +254,9 @@ export function renderKnightCertifications(certs: Certification[] = [], locale: 
         const isLast = idx === certs.length - 1;
         const name = esc((locale === 'vi' && c.name_vi ? c.name_vi : c.name) || '');
         const issuer = esc((locale === 'vi' && c.issuer_vi ? c.issuer_vi : c.issuer) || '');
-        const date = esc(c.issueDate || '');
+        const date = esc(
+          c.issueDate ? `${c.issueDate}${c.expiryDate ? ` → ${c.expiryDate}` : ''}` : '',
+        );
         const badge = c.badge ? `<span class="kn-tl-badge kn-exp-badge">[${esc(c.badge.toUpperCase())}]</span>` : '';
         const verifyLink = c.credentialUrl
           ? `<a href="${esc(c.credentialUrl)}" target="_blank" rel="noopener noreferrer" class="kn-cert-verify">${verifyLabel}</a>`
@@ -347,7 +379,8 @@ export function renderKnightProjects(projects: KnightProjectItem[] = [], locale:
           ? `${project.stars} stars`
           : '';
 
-      return `<article class="kn-p ${project.isFlip ? 'is-flip' : ''}" data-kn-p="${index}" aria-labelledby="kn-p-${index}">
+    const video = parseVideoEmbed(project.videoUrl);
+    return `<article class="kn-p ${project.isFlip ? 'is-flip' : ''}" data-kn-p="${index}" aria-labelledby="kn-p-${index}">
   <div class="kn-p-txt">
     <p class="kn-idx" data-kn-r="idx" data-kn-rm="${move}" data-kn-rg="${index + 1}6/">${esc(project.index)}</p>
     <h3
@@ -359,7 +392,7 @@ export function renderKnightProjects(projects: KnightProjectItem[] = [], locale:
       style="--kd:${titleInfo.kd};--ld:${titleInfo.ld};--km:${titleInfo.km};--lm:${titleInfo.lm}"
     >${esc(project.title)}</h3>
     <p class="kn-desc" data-kn-r="desc" data-kn-rm="${move}" data-kn-rg="${esc(project.glyphs)}" data-kn-occ="true">${esc(project.description)}</p>
-    <p class="kn-meta" data-kn-r="meta" data-kn-rm="${move}" data-kn-rg="${esc(project.glyphs)}" data-kn-occ="true">${project.language ? `${esc(project.language)} ` : ''}${project.stars > 0 ? `· ${project.stars} stars ` : ''}${formattedLink ? `· <a href="${esc(safeUrl(project.link))}" target="_blank" rel="noopener noreferrer" class="kn-br">${esc(formattedLink)}</a>` : ''}</p>
+    <p class="kn-meta" data-kn-r="meta" data-kn-rm="${move}" data-kn-rg="${esc(project.glyphs)}" data-kn-occ="true">${project.language ? `${esc(project.language)} ` : ''}${project.stars > 0 ? `· ${project.stars} stars ` : ''}${formattedLink ? `· <a href="${esc(safeUrl(project.link))}" target="_blank" rel="noopener noreferrer" class="kn-br">${esc(formattedLink)}</a>` : ''}${video ? ` · <button type="button" data-project-video="${esc(project.id)}" class="kn-br cursor-pointer">${locale === 'vi' ? 'video demo ▶' : 'watch demo ▶'}</button>` : ''}</p>
   </div>
   <div
     class="kn-plate is-cover"

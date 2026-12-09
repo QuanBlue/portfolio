@@ -78,7 +78,8 @@ const activity = getKnightActivityResolution(portfolioData, 'en');
     renderKnightActivity,
   } from '../core/render-knight';
   import { getCareerSettings, portfolioData, resolveAvatarUrl, type PortfolioData } from '../../data/portfolio';
-  import { initials, safeUrl } from '../../lib/render';
+  import { esc, initials, safeUrl } from '../../lib/render';
+  import { resolveIdentitySocials } from '../../lib/socials';
   import { localizePortfolioData } from '../../i18n/translate';
 
   // Knight Theme Interactive Runtime Controller
@@ -302,12 +303,23 @@ const activity = getKnightActivityResolution(portfolioData, 'en');
       }
 
       // Update Contact links and form action
-      const contactGh = root.querySelector<HTMLAnchorElement>('[data-kn-contact-github="true"]');
-      if (contactGh && i.github) contactGh.href = safeUrl(i.github.url);
-      const contactLi = root.querySelector<HTMLAnchorElement>('[data-kn-contact-linkedin="true"]');
-      if (contactLi && i.linkedin) contactLi.href = safeUrl(i.linkedin.url);
-      const contactEm = root.querySelector<HTMLAnchorElement>('[data-kn-contact-email="true"]');
-      if (contactEm) contactEm.href = i.email ? `mailto:${i.email}` : '#';
+      const knLinksEl = root.querySelector<HTMLElement>('.kn-links[data-kn-r="links"]');
+      if (knLinksEl) {
+        const socials = resolveIdentitySocials(i);
+        const linkParts = socials.map((s) => {
+          const attr =
+            s.platform === 'github'
+              ? ' data-kn-contact-github="true"'
+              : s.platform === 'linkedin'
+                ? ' data-kn-contact-linkedin="true"'
+                : '';
+          return `<a${attr} href="${esc(safeUrl(s.url))}" target="_blank" rel="noopener noreferrer">${esc(s.label.toLowerCase())}</a>`;
+        });
+        if (i.email) {
+          linkParts.push(`<a data-kn-contact-email="true" href="mailto:${esc(i.email)}">email</a>`);
+        }
+        knLinksEl.innerHTML = linkParts.join(' <span> · </span> ');
+      }
       const contactForm = root.querySelector<HTMLFormElement>('#knight-contact-form');
       if (contactForm) contactForm.action = i.email ? `mailto:${i.email}` : '';
 

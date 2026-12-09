@@ -1,4 +1,6 @@
 import type { ActivitySourceType, ContributionDay } from '../lib/github-activity';
+import { syncLegacySocialFields, type SocialLink } from '../lib/socials';
+export type { SocialLink };
 
 export interface Identity {
   name: string;
@@ -22,6 +24,8 @@ export interface Identity {
     handle: string;
     url: string;
   };
+  /** Unified social & developer network links (auto-detected & verified from URLs) */
+  socials?: SocialLink[];
   bio: string;
   bio_vi?: string;
   /** Avatar image (data URL or public storage URL). Optional. */
@@ -106,17 +110,26 @@ export interface ExperienceItem {
   role: string;
   role_vi?: string;
   company: string;
+  companyLogo?: string;
+  startDate?: string;
+  endDate?: string;
   period: string;
   period_vi?: string;
   isCurrent: boolean;
   bullets: string[];
   bullets_vi?: string[];
   tags: string[];
+  /** Workplace photos shown as clickable thumbnails */
+  workplacePhotos?: ProjectMedia[];
 }
 
 export interface EducationItem {
   id: string;
   badge: string;
+  schoolLogo?: string;
+  startDate?: string;
+  endDate?: string;
+  isCurrent?: boolean;
   period: string;
   period_vi?: string;
   degree: string;
@@ -125,6 +138,8 @@ export interface EducationItem {
   school_vi?: string;
   description: string;
   description_vi?: string;
+  /** Campus / research photos shown as clickable thumbnails */
+  schoolPhotos?: ProjectMedia[];
 }
 
 export interface ProjectMedia {
@@ -147,6 +162,8 @@ export interface Project {
   status: 'ONLINE' | 'MAINTENANCE';
   /** Screenshots / GIFs shown in the project detail modal */
   media?: ProjectMedia[];
+  /** Demo video URL (YouTube, Vimeo, Loom, or MP4/WebM) */
+  videoUrl?: string;
 }
 
 export interface APMSpan {
@@ -404,6 +421,9 @@ export function mergePortfolioData(
     ...base.identity,
     ...(override.identity ?? {}),
   };
+  if (Array.isArray(mergedIdentity.socials)) {
+    syncLegacySocialFields(mergedIdentity);
+  }
 
   const hasCareerOpen = override.careerSettings && typeof override.careerSettings.openToWork === 'boolean';
   const hasIdentOpen = override.identity && typeof override.identity.openToWork === 'boolean';

@@ -1,6 +1,6 @@
 ---
 import { portfolioData } from '../../data/portfolio';
-import { safeUrl } from '../../lib/render';
+import { renderEditorialFooterSocials, safeUrl } from '../../lib/render';
 const { identity } = portfolioData;
 ---
 
@@ -40,12 +40,7 @@ const { identity } = portfolioData;
 <footer class="border-t border-[var(--border)] py-8 text-xs font-mono text-[var(--muted-fg)]">
   <div class="mx-auto max-w-[76rem] px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
     <div>© {new Date().getFullYear()} <span data-bind="name">{identity.name}</span> · thanhquan.dev</div>
-    <div class="flex items-center gap-5">
-      <a data-bind="github" href={safeUrl(identity.github.url)} target="_blank" rel="noopener noreferrer" class="hover:text-[var(--fg)] transition">GitHub</a>
-      <a data-bind="linkedin" href={safeUrl(identity.linkedin.url)} target="_blank" rel="noopener noreferrer" class="hover:text-[var(--fg)] transition">LinkedIn</a>
-      <a href="/blog" class="hover:text-[var(--fg)] transition">Blog</a>
-      <a href="/admin" class="hover:text-[var(--fg)] transition">Admin</a>
-    </div>
+    <div id="bind-editorial-footer-socials" class="flex flex-wrap items-center gap-5" set:html={renderEditorialFooterSocials(identity)}></div>
   </div>
 </footer>
 

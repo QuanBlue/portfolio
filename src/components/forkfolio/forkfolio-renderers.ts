@@ -7,7 +7,9 @@ import {
   type Project,
   type Skill,
 } from '../../data/portfolio';
-import { esc, groupSkillsByCategory, safeUrl } from '../../lib/render';
+import { esc, groupSkillsByCategory, parseVideoEmbed, safeUrl } from '../../lib/render';
+import { resolveIdentitySocials } from '../../lib/socials';
+import type { Identity } from '../../data/portfolio';
 import { getKnightActivity, parseHeatmapWeeks } from '../../themes/core/data-adapter';
 import { deriveRepoLabel, MONTH_MARKERS } from '../ascii/ascii-renderers';
 
@@ -106,6 +108,18 @@ export function renderForkfolioProjectsHtml(
       const safeTitle = p.title || 'project';
       const desc = p.description || p.shortDesc || '';
       const safeHref = safeUrl(p.link);
+      const video = parseVideoEmbed(p.videoUrl);
+      const cover = (p.media || []).find((m) => safeUrl(m?.src) !== '#');
+      const rightMediaBox = cover
+        ? `<div class="w-full aspect-[2/1] rounded-xl border border-[var(--border)] bg-[var(--muted-bg)]/60 overflow-hidden relative group">
+            <img src="${esc(safeUrl(cover.src))}" alt="${esc(cover.caption || safeTitle)}" loading="lazy" class="w-full h-full object-contain transition-transform duration-500 group-hover:scale-[1.015]" />
+            ${(p.media?.length || 0) > 1 ? `<span class="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-black/70 text-[10px] font-mono text-white">${p.media!.length} media</span>` : ''}
+          </div>`
+        : `<div class="w-full aspect-video sm:aspect-square rounded-xl border border-dashed border-[var(--border)] bg-[var(--muted-bg)]/60 flex flex-col items-center justify-center p-6 text-center group hover:border-[var(--signal)]/50 transition-colors">
+            <span class="font-mono text-4xl sm:text-6xl font-black text-[var(--fg)] tracking-tight group-hover:text-[var(--signal)] transition-colors">${esc(abbr)}</span>
+            <span class="font-mono text-xs text-[var(--muted-fg)] mt-2">${esc(primaryTag)} · ${esc(p.status)}</span>
+            <span class="font-mono text-[11px] text-[var(--signal)] mt-1 opacity-80 truncate max-w-full px-2">${esc(repoLabel)}</span>
+          </div>`;
 
       return `<article class="ff-cross-box rounded-2xl border border-[var(--border)] bg-[var(--card)] overflow-hidden shadow-sm hover:border-[var(--line-strong)] transition-all">
         <span class="ff-cross-tl">+</span>
@@ -159,17 +173,20 @@ export function renderForkfolioProjectsHtml(
                 <a href="${esc(safeHref)}" target="_blank" rel="noopener noreferrer" class="ff-btn ff-btn-primary">
                   <span>[ ${isVi ? 'xem_repo' : 'view_repository'} ↗ ]</span>
                 </a>
+                ${
+                  video
+                    ? `<button type="button" data-project-video="${esc(p.id)}" class="ff-btn cursor-pointer text-[var(--signal)] border-[var(--signal)]/40">
+                        <span>[ ▶ ${isVi ? 'xem_demo' : 'watch_demo'} ]</span>
+                      </button>`
+                    : ''
+                }
                 <button type="button" data-project-trigger="${esc(p.id)}" class="ff-btn cursor-pointer">
                   <span>[ ${isVi ? 'chi_tiết' : 'view_details_modal'} ]</span>
                 </button>
               </div>
             </div>
             <div class="lg:col-span-4 space-y-4">
-              <div class="w-full aspect-video sm:aspect-square rounded-xl border border-dashed border-[var(--border)] bg-[var(--muted-bg)]/60 flex flex-col items-center justify-center p-6 text-center group hover:border-[var(--signal)]/50 transition-colors">
-                <span class="font-mono text-4xl sm:text-6xl font-black text-[var(--fg)] tracking-tight group-hover:text-[var(--signal)] transition-colors">${esc(abbr)}</span>
-                <span class="font-mono text-xs text-[var(--muted-fg)] mt-2">${esc(primaryTag)} · ${esc(p.status)}</span>
-                <span class="font-mono text-[11px] text-[var(--signal)] mt-1 opacity-80 truncate max-w-full px-2">${esc(repoLabel)}</span>
-              </div>
+              ${rightMediaBox}
               <div class="p-3 rounded-lg border border-[var(--border)] bg-[var(--card)] font-mono text-[11px] space-y-1.5 text-[var(--muted-fg)]">
                 <div class="flex justify-between"><span>Source</span><strong class="text-[var(--fg)] truncate max-w-[160px]">${esc(repoLabel)}</strong></div>
                 <div class="flex justify-between"><span>Primary Tag</span><strong class="text-[var(--signal)]">${esc(primaryTag)}</strong></div>
@@ -199,6 +216,7 @@ export function renderForkfolioMoreProjectsHtml(projects: Project[], locale: 'en
           .join('')}</div></td>
         <td class="text-right"><div class="inline-flex items-center gap-2">
           <a href="${esc(safeUrl(p.link))}" target="_blank" rel="noopener noreferrer" class="text-[var(--signal)] hover:underline">[repo ↗]</a>
+          ${parseVideoEmbed(p.videoUrl) ? `<button type="button" data-project-video="${esc(p.id)}" class="text-[var(--signal)] hover:underline cursor-pointer">[demo ▶]</button>` : ''}
           <button type="button" data-project-trigger="${esc(p.id)}" class="text-[var(--muted-fg)] hover:text-[var(--fg)] cursor-pointer">[details]</button>
         </div></td>
       </tr>`,
@@ -246,6 +264,23 @@ export function renderForkfolioExperienceHtml(experience: ExperienceItem[], loca
     .map((exp, idx) => {
       const num = String(idx + 1).padStart(2, '0');
       const currentText = isVi ? 'VỊ TRÍ HIỆN TẠI' : 'CURRENT ROLE';
+      const logoMarkup =
+        exp.companyLogo && safeUrl(exp.companyLogo) !== '#'
+          ? `<img src="${esc(safeUrl(exp.companyLogo))}" alt="${esc(exp.company)}" class="w-8 h-8 rounded-lg object-contain border border-[var(--border)] bg-[var(--muted-bg)] p-0.5 shrink-0" />`
+          : '';
+      const validPhotos = (exp.workplacePhotos || []).filter((ph) => safeUrl(ph?.src) !== '#');
+      const photosMarkup = validPhotos.length
+        ? `<div class="grid grid-cols-3 sm:grid-cols-4 gap-2 pt-2">
+            ${validPhotos
+              .slice(0, 6)
+              .map(
+                (ph, pi) => `<button type="button" data-exp-photo="${idx}:${pi}" class="relative aspect-video rounded-lg overflow-hidden border border-[var(--border)] bg-[var(--muted-bg)] hover:border-[var(--signal)] transition cursor-zoom-in">
+                  <img src="${esc(safeUrl(ph.src))}" alt="${esc(ph.caption || exp.company)}" loading="lazy" class="w-full h-full object-cover" />
+                </button>`,
+              )
+              .join('')}
+          </div>`
+        : '';
       return `<div class="relative group">
         <div class="absolute -left-6 sm:-left-10 top-6 size-5 sm:size-8 flex items-center justify-center">
           <span class="size-2.5 sm:size-3 rounded-full border-2 border-[var(--signal)] bg-[var(--card)] ${exp.isCurrent ? 'ring-4 ring-emerald-500/20 animate-pulse' : ''}"></span>
@@ -263,9 +298,12 @@ export function renderForkfolioExperienceHtml(experience: ExperienceItem[], loca
               }
             </div>
             <div class="md:col-span-8 space-y-4">
-              <div>
-                <h3 class="font-mono text-xl sm:text-2xl font-black text-[var(--fg)] tracking-tight">${esc(exp.role)}</h3>
-                <p class="font-mono text-sm font-semibold text-[var(--signal)] mt-0.5">@ ${esc(exp.company)}</p>
+              <div class="flex items-start gap-3">
+                ${logoMarkup}
+                <div>
+                  <h3 class="font-mono text-xl sm:text-2xl font-black text-[var(--fg)] tracking-tight">${esc(exp.role)}</h3>
+                  <p class="font-mono text-sm font-semibold text-[var(--signal)] mt-0.5">@ ${esc(exp.company)}</p>
+                </div>
               </div>
               <ul class="space-y-2 text-sm text-[var(--muted-fg)] leading-relaxed font-mono">
                 ${(exp.bullets || [])
@@ -278,6 +316,7 @@ export function renderForkfolioExperienceHtml(experience: ExperienceItem[], loca
               <div class="flex flex-wrap gap-2 pt-2 border-t border-[var(--border)]">
                 ${(exp.tags || []).map((t) => `<span class="ff-tag"><span class="text-[var(--signal)]">#</span><span>${esc(t)}</span></span>`).join('')}
               </div>
+              ${photosMarkup}
             </div>
           </div>
         </article>
@@ -292,20 +331,41 @@ export function renderForkfolioEducationHtml(education: EducationItem[], locale:
     return `<div class="md:col-span-2 p-6 rounded-2xl border border-dashed border-[var(--border)] bg-[var(--card)] font-mono text-xs text-[var(--muted-fg)]">${esc(isVi ? '[ CHƯA CÓ HỌC VẤN ĐĂNG TẢI ]' : '[ NO PUBLISHED EDUCATION ]')}</div>`;
   }
   return education
-    .map(
-      (ed, idx) => `<article class="ff-cross-box rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 sm:p-7 space-y-4 hover:border-[var(--line-strong)] transition shadow-sm">
+    .map((ed, idx) => {
+      const logoMarkup =
+        ed.schoolLogo && safeUrl(ed.schoolLogo) !== '#'
+          ? `<img src="${esc(safeUrl(ed.schoolLogo))}" alt="${esc(ed.school)}" class="w-7 h-7 rounded-md object-contain border border-[var(--border)] bg-[var(--muted-bg)] p-0.5 shrink-0" />`
+          : '';
+      const validPhotos = (ed.schoolPhotos || []).filter((ph) => safeUrl(ph?.src) !== '#');
+      const photosMarkup = validPhotos.length
+        ? `<div class="grid grid-cols-3 gap-2 pt-2">
+            ${validPhotos
+              .slice(0, 6)
+              .map(
+                (ph, pi) => `<button type="button" data-edu-photo="${idx}:${pi}" class="relative aspect-video rounded-lg overflow-hidden border border-[var(--border)] bg-[var(--muted-bg)] hover:border-[var(--signal)] transition cursor-zoom-in">
+                  <img src="${esc(safeUrl(ph.src))}" alt="${esc(ph.caption || ed.school)}" loading="lazy" class="w-full h-full object-cover" />
+                </button>`,
+              )
+              .join('')}
+          </div>`
+        : '';
+      return `<article class="ff-cross-box rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 sm:p-7 space-y-4 hover:border-[var(--line-strong)] transition shadow-sm">
         <span class="ff-cross-tl">+</span><span class="ff-cross-tr">+</span><span class="ff-cross-bl">+</span><span class="ff-cross-br">+</span>
         <div class="flex items-center justify-between font-mono text-xs border-b border-[var(--border)] pb-3">
           <span class="px-2.5 py-0.5 rounded bg-[var(--muted-bg)] text-[var(--signal)] font-bold">[${esc(ed.badge || `0${idx + 1}`)}]</span>
           <span class="text-[var(--muted-fg)]">${esc(ed.period)}</span>
         </div>
-        <div>
-          <h3 class="font-mono text-lg sm:text-xl font-bold text-[var(--fg)]">${esc(ed.degree)}</h3>
-          <p class="font-mono text-xs text-[var(--signal)] font-medium mt-1">${esc(ed.school)}</p>
+        <div class="flex items-start gap-3">
+          ${logoMarkup}
+          <div>
+            <h3 class="font-mono text-lg sm:text-xl font-bold text-[var(--fg)]">${esc(ed.degree)}</h3>
+            <p class="font-mono text-xs text-[var(--signal)] font-medium mt-1">${esc(ed.school)}</p>
+          </div>
         </div>
         <p class="text-xs sm:text-sm text-[var(--muted-fg)] leading-relaxed font-mono">${esc(ed.description)}</p>
-      </article>`,
-    )
+        ${photosMarkup}
+      </article>`;
+    })
     .join('');
 }
 
@@ -320,7 +380,7 @@ export function renderForkfolioCertificationsHtml(certs: Certification[], locale
         <span class="ff-cross-tl">+</span><span class="ff-cross-tr">+</span><span class="ff-cross-bl">+</span><span class="ff-cross-br">+</span>
         <div class="flex items-center justify-between font-mono text-xs border-b border-[var(--border)] pb-3">
           <span class="px-2.5 py-0.5 rounded bg-[var(--muted-bg)] text-[var(--signal)] font-bold">[${esc(c.badge || `CERT-${idx + 1}`)}]</span>
-          <span class="text-[var(--muted-fg)] font-mono">${esc(c.issueDate || 'ISSUED')}</span>
+          <span class="text-[var(--muted-fg)] font-mono">${esc(c.issueDate || 'ISSUED')}${c.expiryDate ? ` → ${esc(c.expiryDate)}` : ''}</span>
         </div>
         <div>
           <h3 class="font-mono text-lg sm:text-xl font-bold text-[var(--fg)]">${esc(c.name)}</h3>
@@ -498,4 +558,30 @@ export function renderForkfolioActivityHtml(data: PortfolioData, locale: 'en' | 
       </div>
     </div>
   </div>`;
+}
+
+/** Renders Forkfolio monospace bracket social links from `identity.socials`. */
+export function renderForkfolioSocialButtonsHtml(identity: Identity): string {
+  return resolveIdentitySocials(identity)
+    .map((s) => {
+      const bindAttr = s.platform === 'github' || s.platform === 'linkedin' ? ` data-bind="${esc(s.platform)}"` : '';
+      const handleAttr =
+        s.platform === 'github' || s.platform === 'linkedin' ? ` data-bind-handle="${esc(s.platform)}"` : '';
+      return `<a${bindAttr} href="${esc(safeUrl(s.url))}" target="_blank" rel="noopener noreferrer" class="ff-btn">
+        <i class="${esc(s.icon)} text-xs"></i>
+        <span>[ ${esc(s.platform)}: <span${handleAttr}>${esc(s.handle || s.label)}</span> ↗ ]</span>
+      </a>`;
+    })
+    .join('');
+}
+
+/** Renders Forkfolio footer bracket social links from `identity.socials`. */
+export function renderForkfolioFooterLinksHtml(identity: Identity): string {
+  const socials = resolveIdentitySocials(identity)
+    .map((s) => {
+      const bindAttr = s.platform === 'github' || s.platform === 'linkedin' ? ` data-bind="${esc(s.platform)}"` : '';
+      return `<a${bindAttr} href="${esc(safeUrl(s.url))}" target="_blank" rel="noopener noreferrer" class="hover:text-[var(--fg)] transition">[ ${esc(s.platform)} ]</a>`;
+    })
+    .join('');
+  return `${socials}<a href="/blog" class="hover:text-[var(--fg)] transition">[ blog ]</a><a href="/admin" class="hover:text-[var(--fg)] transition">[ admin ]</a><a href="#top" class="hover:text-[var(--signal)] transition">[ top ↑ ]</a>`;
 }

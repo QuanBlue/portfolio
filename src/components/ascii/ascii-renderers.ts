@@ -8,7 +8,9 @@ import {
   type Project,
   type Skill,
 } from '../../data/portfolio';
-import { esc, groupSkillsByCategory, initials, safeUrl } from '../../lib/render';
+import { esc, groupSkillsByCategory, initials, parseVideoEmbed, safeUrl } from '../../lib/render';
+import { resolveIdentitySocials } from '../../lib/socials';
+import type { Identity } from '../../data/portfolio';
 import { getKnightActivity, parseHeatmapWeeks } from '../../themes/core/data-adapter';
 
 export const MONTH_MARKERS = [
@@ -78,6 +80,20 @@ export function renderAsciiProjectsHtml(
             : '● PRODUCTION ACTIVE'
           : esc(p.status || 'MAINTENANCE');
       const repoLabel = deriveRepoLabel(p.link, fallbackHandle, p.title);
+      const video = parseVideoEmbed(p.videoUrl);
+      const cover = (p.media || []).find((m) => safeUrl(m?.src) !== '#');
+      const rightPreview = cover
+        ? `<div class="w-full sm:w-64 aspect-[2/1] rounded-xl border border-[var(--line-strong)] bg-[var(--muted-bg)]/60 overflow-hidden relative group">
+            <img src="${esc(safeUrl(cover.src))}" alt="${esc(cover.caption || p.title)}" loading="lazy" class="w-full h-full object-contain transition-transform duration-500 group-hover:scale-[1.015]" />
+            ${(p.media?.length || 0) > 1 ? `<span class="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-black/70 text-[10px] font-mono text-white">${p.media!.length} media</span>` : ''}
+          </div>`
+        : `<div class="w-full sm:w-64 aspect-video sm:aspect-square rounded-xl border border-dashed border-[var(--line-strong)] bg-[var(--muted-bg)]/60 flex flex-col items-center justify-center p-6 text-center group">
+              <div class="text-[10px] text-[var(--muted-fg)] uppercase tracking-wider mb-2">+--- NODE_TARGET ---+</div>
+              <span class="text-4xl sm:text-6xl font-black text-[var(--fg)] tracking-tight group-hover:text-[var(--signal)] transition-colors">${esc(abbr)}</span>
+              <span class="text-xs text-[var(--muted-fg)] mt-2">${esc((p.tags || [])[0] || 'Project')} · ${esc(p.status)}</span>
+              <span class="text-[11px] text-[var(--signal)] mt-1 opacity-80 break-all max-w-full">${esc(repoLabel)}</span>
+              <div class="text-[10px] text-[var(--muted-fg)] uppercase tracking-wider mt-2">+-------------------+</div>
+            </div>`;
       return `<article class="ff-cross-box rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 sm:p-8 hover:border-[var(--line-strong)] transition shadow-sm">
         <span class="ff-cross-tl">+</span>
         <span class="ff-cross-tr">+</span>
@@ -104,19 +120,20 @@ export function renderAsciiProjectsHtml(
               <a href="${esc(safeUrl(p.link))}" target="_blank" rel="noopener noreferrer" class="ff-btn ff-btn-primary">
                 <span>[ view_repo ↗ ]</span>
               </a>
+              ${
+                video
+                  ? `<button type="button" data-project-video="${esc(p.id)}" class="ff-btn text-[var(--signal)] border-[var(--signal)]/40 cursor-pointer">
+                      <span>[ ▶ watch_demo ]</span>
+                    </button>`
+                  : ''
+              }
               <button type="button" data-project-trigger="${esc(p.id)}" class="ff-btn">
                 <span>[ inspect_details ]</span>
               </button>
             </div>
           </div>
           <div class="lg:col-span-4 flex justify-center lg:justify-end">
-            <div class="w-full sm:w-64 aspect-video sm:aspect-square rounded-xl border border-dashed border-[var(--line-strong)] bg-[var(--muted-bg)]/60 flex flex-col items-center justify-center p-6 text-center group">
-              <div class="text-[10px] text-[var(--muted-fg)] uppercase tracking-wider mb-2">+--- NODE_TARGET ---+</div>
-              <span class="text-4xl sm:text-6xl font-black text-[var(--fg)] tracking-tight group-hover:text-[var(--signal)] transition-colors">${esc(abbr)}</span>
-              <span class="text-xs text-[var(--muted-fg)] mt-2">${esc((p.tags || [])[0] || 'Project')} · ${esc(p.status)}</span>
-              <span class="text-[11px] text-[var(--signal)] mt-1 opacity-80 break-all max-w-full">${esc(repoLabel)}</span>
-              <div class="text-[10px] text-[var(--muted-fg)] uppercase tracking-wider mt-2">+-------------------+</div>
-            </div>
+            ${rightPreview}
           </div>
         </div>
       </article>`;
@@ -137,6 +154,23 @@ export function renderAsciiExperienceHtml(
     .map((exp, idx) => {
       const num = String(idx + 1).padStart(2, '0');
       const currentLabel = locale === 'vi' ? 'VỊ TRÍ HIỆN TẠI' : 'CURRENT ROLE';
+      const logoMarkup =
+        exp.companyLogo && safeUrl(exp.companyLogo) !== '#'
+          ? `<img src="${esc(safeUrl(exp.companyLogo))}" alt="${esc(exp.company)}" class="w-8 h-8 rounded-lg object-contain border border-[var(--border)] bg-[var(--muted-bg)] p-0.5 shrink-0" />`
+          : '';
+      const validPhotos = (exp.workplacePhotos || []).filter((ph) => safeUrl(ph?.src) !== '#');
+      const photosMarkup = validPhotos.length
+        ? `<div class="grid grid-cols-3 sm:grid-cols-4 gap-2 pt-2">
+            ${validPhotos
+              .slice(0, 6)
+              .map(
+                (ph, pi) => `<button type="button" data-exp-photo="${idx}:${pi}" class="relative aspect-video rounded-lg overflow-hidden border border-[var(--border)] bg-[var(--muted-bg)] hover:border-[var(--signal)] transition cursor-zoom-in">
+                  <img src="${esc(safeUrl(ph.src))}" alt="${esc(ph.caption || exp.company)}" loading="lazy" class="w-full h-full object-cover" />
+                </button>`,
+              )
+              .join('')}
+          </div>`
+        : '';
       return `<article class="ff-cross-box rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 sm:p-8 hover:border-[var(--line-strong)] transition">
         <span class="ff-cross-tl">+</span>
         <span class="ff-cross-tr">+</span>
@@ -153,9 +187,12 @@ export function renderAsciiExperienceHtml(
             }
           </div>
           <div class="md:col-span-8 space-y-4">
-            <div>
-              <h3 class="text-xl sm:text-2xl font-black text-[var(--fg)] tracking-tight">${esc(exp.role)}</h3>
-              <p class="text-sm font-semibold text-[var(--signal)] mt-0.5">&gt; @ ${esc(exp.company)}</p>
+            <div class="flex items-start gap-3">
+              ${logoMarkup}
+              <div>
+                <h3 class="text-xl sm:text-2xl font-black text-[var(--fg)] tracking-tight">${esc(exp.role)}</h3>
+                <p class="text-sm font-semibold text-[var(--signal)] mt-0.5">&gt; @ ${esc(exp.company)}</p>
+              </div>
             </div>
             <ul class="space-y-2 text-xs sm:text-sm text-[var(--muted-fg)] leading-relaxed font-sans">
               ${(exp.bullets || [])
@@ -173,6 +210,7 @@ export function renderAsciiExperienceHtml(
                 )
                 .join('')}
             </div>
+            ${photosMarkup}
           </div>
         </div>
       </article>`;
@@ -189,8 +227,25 @@ export function renderAsciiEducationHtml(
   }
 
   return education
-    .map(
-      (ed, idx) => `<article class="ff-cross-box rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 sm:p-7 space-y-4 hover:border-[var(--line-strong)] transition">
+    .map((ed, idx) => {
+      const logoMarkup =
+        ed.schoolLogo && safeUrl(ed.schoolLogo) !== '#'
+          ? `<img src="${esc(safeUrl(ed.schoolLogo))}" alt="${esc(ed.school)}" class="w-7 h-7 rounded-md object-contain border border-[var(--border)] bg-[var(--muted-bg)] p-0.5 shrink-0" />`
+          : '';
+      const validPhotos = (ed.schoolPhotos || []).filter((ph) => safeUrl(ph?.src) !== '#');
+      const photosMarkup = validPhotos.length
+        ? `<div class="grid grid-cols-3 gap-2 pt-2">
+            ${validPhotos
+              .slice(0, 6)
+              .map(
+                (ph, pi) => `<button type="button" data-edu-photo="${idx}:${pi}" class="relative aspect-video rounded-lg overflow-hidden border border-[var(--border)] bg-[var(--muted-bg)] hover:border-[var(--signal)] transition cursor-zoom-in">
+                  <img src="${esc(safeUrl(ph.src))}" alt="${esc(ph.caption || ed.school)}" loading="lazy" class="w-full h-full object-cover" />
+                </button>`,
+              )
+              .join('')}
+          </div>`
+        : '';
+      return `<article class="ff-cross-box rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 sm:p-7 space-y-4 hover:border-[var(--line-strong)] transition">
         <span class="ff-cross-tl">+</span>
         <span class="ff-cross-tr">+</span>
         <span class="ff-cross-bl">+</span>
@@ -199,13 +254,17 @@ export function renderAsciiEducationHtml(
           <span class="px-2.5 py-0.5 rounded bg-[var(--muted-bg)] text-[var(--signal)] font-bold">[${esc(ed.badge || `DEGREE_0${idx + 1}`)}]</span>
           <span class="text-[var(--muted-fg)]">${esc(ed.period)}</span>
         </div>
-        <div>
-          <h3 class="text-lg sm:text-xl font-bold text-[var(--fg)]">${esc(ed.degree)}</h3>
-          <p class="text-xs text-[var(--signal)] font-medium mt-1">&gt; ${esc(ed.school)}</p>
+        <div class="flex items-start gap-3">
+          ${logoMarkup}
+          <div>
+            <h3 class="text-lg sm:text-xl font-bold text-[var(--fg)]">${esc(ed.degree)}</h3>
+            <p class="text-xs text-[var(--signal)] font-medium mt-1">&gt; ${esc(ed.school)}</p>
+          </div>
         </div>
         <p class="text-xs sm:text-sm text-[var(--muted-fg)] leading-relaxed font-sans">${esc(ed.description)}</p>
-      </article>`,
-    )
+        ${photosMarkup}
+      </article>`;
+    })
     .join('');
 }
 
@@ -225,7 +284,7 @@ export function renderAsciiCertificationsHtml(
         <span class="ff-cross-br">+</span>
         <div class="flex items-center justify-between text-[11px] font-mono">
           <span class="text-[var(--signal)] font-bold">[ CREDENTIAL ]</span>
-          ${c.issueDate ? `<span class="text-[var(--muted-fg)]">${esc(c.issueDate)}</span>` : ''}
+          ${c.issueDate ? `<span class="text-[var(--muted-fg)]">${esc(c.issueDate)}${c.expiryDate ? ` → ${esc(c.expiryDate)}` : ''}</span>` : ''}
         </div>
         <h4 class="text-sm font-bold text-[var(--fg)]">${esc(c.name)}</h4>
         <p class="text-xs text-[var(--muted-fg)]">${esc(c.issuer)}</p>
@@ -416,4 +475,27 @@ export function renderAsciiActivityHtml(data: PortfolioData, locale: 'en' | 'vi'
       </div>
     </div>
   </div>`;
+}
+
+/** Renders ASCII hero social bracket action links from `identity.socials`. */
+export function renderAsciiSocialButtonsHtml(identity: Identity): string {
+  return resolveIdentitySocials(identity)
+    .map((s) => {
+      const bindAttr = s.platform === 'github' || s.platform === 'linkedin' ? ` data-bind="${esc(s.platform)}"` : '';
+      const handleAttr =
+        s.platform === 'github' || s.platform === 'linkedin' ? ` data-bind-handle="${esc(s.platform)}"` : '';
+      return `<a${bindAttr} href="${esc(safeUrl(s.url))}" target="_blank" rel="noopener noreferrer" class="ff-btn">[ ${esc(s.platform)}: <span${handleAttr}>${esc(s.handle || s.label)}</span> ↗ ]</a>`;
+    })
+    .join('');
+}
+
+/** Renders ASCII footer social bracket links from `identity.socials`. */
+export function renderAsciiFooterLinksHtml(identity: Identity): string {
+  const socials = resolveIdentitySocials(identity)
+    .map((s) => {
+      const bindAttr = s.platform === 'github' || s.platform === 'linkedin' ? ` data-bind="${esc(s.platform)}"` : '';
+      return `<a${bindAttr} href="${esc(safeUrl(s.url))}" target="_blank" rel="noopener noreferrer" class="hover:text-[var(--fg)] transition">[ ${esc(s.platform)} ]</a>`;
+    })
+    .join('');
+  return `${socials}<a href="/blog" class="hover:text-[var(--fg)] transition">[ blog ]</a><a href="/admin" class="hover:text-[var(--signal)] transition">[ admin_edit ]</a>`;
 }

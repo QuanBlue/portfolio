@@ -14,6 +14,8 @@
     renderExperience,
     renderEducation,
     renderProjects,
+    renderEditorialHeroSocials,
+    renderEditorialFooterSocials,
   } from '../../lib/render';
   import { getCareerSettings, resolveAvatarUrl, type PortfolioData } from '../../data/portfolio';
   import { getLocale } from '../../i18n/locale-store';
@@ -113,6 +115,9 @@
         img.classList.add('hidden');
       }
     });
+
+    html('bind-editorial-hero-socials', renderEditorialHeroSocials(i));
+    html('bind-editorial-footer-socials', renderEditorialFooterSocials(i));
 
     html('bind-skills', renderSkills(d.skills || [], locale === 'vi' ? '[ Chưa có kỹ năng đăng tải ]' : '[ No published skills ]'));
     html('bind-certs', renderCerts(d.certifications || [], locale === 'vi' ? '[ Chưa có chứng chỉ đăng tải ]' : '[ No published certifications ]'));

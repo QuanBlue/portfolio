@@ -1,7 +1,7 @@
 ---
 import { portfolioData, getCareerSettings } from '../../data/portfolio';
 import { renderAvatar, safeUrl } from '../../lib/render';
-import { deriveShortHandle, renderForkfolioQuickProjectsHtml } from './forkfolio-renderers';
+import { deriveShortHandle, renderForkfolioQuickProjectsHtml, renderForkfolioSocialButtonsHtml } from './forkfolio-renderers';
 import TerminalPrompt from './terminal/TerminalPrompt.astro';
 import TerminalStatus from './terminal/TerminalStatus.astro';
 import './terminal/terminal.css';
@@ -80,26 +80,7 @@ const shortHandle = deriveShortHandle(portfolioData);
               <i class="fa-regular fa-file-lines text-xs"></i>
               <span>[ view_cv.pdf ]</span>
             </button>
-            <a
-              data-bind="github"
-              href={safeUrl(identity.github.url)}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="ff-btn"
-            >
-              <i class="fa-brands fa-github text-xs"></i>
-              <span>[ github: <span data-bind-handle="github">{identity.github.handle}</span> ↗ ]</span>
-            </a>
-            <a
-              data-bind="linkedin"
-              href={safeUrl(identity.linkedin.url)}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="ff-btn"
-            >
-              <i class="fa-brands fa-linkedin text-xs"></i>
-              <span>[ linkedin: <span data-bind-handle="linkedin">{identity.linkedin.handle}</span> ↗ ]</span>
-            </a>
+            <span class="inline-flex flex-wrap items-center gap-2.5" data-ff-hero-socials set:html={renderForkfolioSocialButtonsHtml(identity)} />
           </div>
 
           <!-- Secondary Quick Preview Command: ls -t ~/projects | head -3 -->

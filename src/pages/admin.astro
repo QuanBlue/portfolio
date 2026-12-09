@@ -162,11 +162,40 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   } from '../lib/supabase';
   import { mergePortfolioData } from '../data/portfolio';
   import type { PortfolioData } from '../data/portfolio';
-  import { esc } from '../lib/render';
+  import { esc, parseVideoEmbed, safeUrl } from '../lib/render';
   import { ADMIN_PREVIEW_GRANT_KEY, getAllThemes } from '../themes/core';
   import type { ThemeDefinition } from '../themes/core/types';
+  import {
+    parseSocialUrl,
+    resolveIdentitySocials,
+    syncLegacySocialFields,
+    verifySocialLinkLive,
+    type SocialLink,
+  } from '../lib/socials';
+  import {
+    inferMonthRange,
+    formatMonthRangePeriod,
+    normalizeDateInputValue,
+  } from '../lib/date-range';
 
-  type FieldType = 'text' | 'number' | 'textarea' | 'select' | 'bool' | 'csv' | 'lines' | 'kv' | 'image' | 'media' | 'pdf' | 'themeSelector';
+  type FieldType =
+    | 'text'
+    | 'number'
+    | 'textarea'
+    | 'select'
+    | 'bool'
+    | 'csv'
+    | 'lines'
+    | 'kv'
+    | 'json'
+    | 'image'
+    | 'media'
+    | 'pdf'
+    | 'video'
+    | 'monthRange'
+    | 'date'
+    | 'socials'
+    | 'themeSelector';
   type SelectOption = string | { value: string; label: string };
   interface Field {
     key: string;
@@ -227,10 +256,12 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         { key: 'ip', label: 'IP (header)', type: 'text' },
         { key: 'location', label: 'Location', type: 'text', translatable: true },
         { key: 'email', label: 'Email', type: 'text' },
-        { key: 'linkedin.handle', label: 'LinkedIn handle', type: 'text' },
-        { key: 'linkedin.url', label: 'LinkedIn URL', type: 'text' },
-        { key: 'github.handle', label: 'GitHub handle', type: 'text' },
-        { key: 'github.url', label: 'GitHub URL', type: 'text' },
+        {
+          key: 'socials',
+          label: 'Social & Professional Links (paste any URL — auto-detects platform, icon, handle & verifies)',
+          type: 'socials',
+          wide: true,
+        },
         { key: 'bio', label: 'Bio', type: 'textarea', wide: true, translatable: true },
       ],
     },
@@ -259,13 +290,14 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         { key: 'title', label: 'Title', type: 'text', translatable: true },
         { key: 'shortDesc', label: 'Short description', type: 'text', wide: true, translatable: true },
         { key: 'description', label: 'Description', type: 'textarea', wide: true, translatable: true },
-        { key: 'media', label: 'Images / GIFs (shown in the project details)', type: 'media', wide: true },
+        { key: 'media', label: 'Images / GIFs (first item is thumbnail)', type: 'media', wide: true },
+        { key: 'videoUrl', label: 'Demo Video (YouTube / Vimeo / Loom URL or upload MP4/WebM)', type: 'video', wide: true },
         { key: 'tags', label: 'Tags (comma separated)', type: 'csv' },
         { key: 'link', label: 'Link (https://…)', type: 'text' },
         { key: 'color', label: 'Color', type: 'select', options: ['emerald', 'blue', 'purple', 'orange'] },
         { key: 'status', label: 'Status', type: 'select', options: ['ONLINE', 'MAINTENANCE'] },
       ],
-      create: () => ({ id: uid(), title: 'new-project', shortDesc: '', description: '', tags: [], link: 'https://', color: 'emerald', status: 'ONLINE', media: [] }),
+      create: () => ({ id: uid(), title: 'new-project', shortDesc: '', description: '', tags: [], link: 'https://', color: 'emerald', status: 'ONLINE', media: [], videoUrl: '' }),
     },
     {
       kind: 'list',
@@ -275,12 +307,25 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       fields: [
         { key: 'role', label: 'Role', type: 'text', translatable: true },
         { key: 'company', label: 'Company', type: 'text' },
-        { key: 'period', label: 'Period', type: 'text', translatable: true },
-        { key: 'isCurrent', label: 'Current job', type: 'bool' },
+        { key: 'companyLogo', label: 'Company Logo', type: 'image', maxDim: 320 },
+        { key: 'period', label: 'Work Period (From Month/Year — To Month/Year or Present)', type: 'monthRange', wide: true },
+        { key: 'workplacePhotos', label: 'Workplace Photos (nơi làm việc)', type: 'media', wide: true },
         { key: 'tags', label: 'Tags (comma separated)', type: 'csv', wide: true },
         { key: 'bullets', label: 'Bullets (one per line)', type: 'lines', wide: true, translatable: true },
       ],
-      create: () => ({ id: uid(), role: 'Role', company: '', period: '', isCurrent: false, bullets: [], tags: [] }),
+      create: () => ({
+        id: uid(),
+        role: 'Role',
+        company: '',
+        companyLogo: '',
+        startDate: '',
+        endDate: '',
+        period: '',
+        isCurrent: false,
+        bullets: [],
+        tags: [],
+        workplacePhotos: [],
+      }),
     },
     {
       kind: 'list',
@@ -288,13 +333,27 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       title: 'Education',
       titleKey: 'degree',
       fields: [
-        { key: 'badge', label: 'Badge (e.g. B.Eng, LAB)', type: 'text' },
-        { key: 'period', label: 'Period (e.g. 2019 — 2023)', type: 'text', translatable: true },
+        { key: 'badge', label: 'Badge (e.g. B.Eng, M.Sc, LAB)', type: 'text' },
+        { key: 'schoolLogo', label: 'School / Institution Logo', type: 'image', maxDim: 320 },
+        { key: 'period', label: 'Study Period (From Month/Year — To Month/Year or Present)', type: 'monthRange', wide: true },
         { key: 'degree', label: 'Degree / Title', type: 'text', wide: true, translatable: true },
         { key: 'school', label: 'School / Subtitle', type: 'text', wide: true, translatable: true },
         { key: 'description', label: 'Description', type: 'textarea', wide: true, translatable: true },
+        { key: 'schoolPhotos', label: 'Campus & Research Photos', type: 'media', wide: true },
       ],
-      create: () => ({ id: uid(), badge: 'B.Eng', period: '2019 — 2023', degree: 'Degree', school: 'University', description: '' }),
+      create: () => ({
+        id: uid(),
+        badge: 'B.Eng',
+        schoolLogo: '',
+        startDate: '2019-09',
+        endDate: '2023-11',
+        isCurrent: false,
+        period: '09/2019 ─ 11/2023',
+        degree: 'Degree',
+        school: 'University',
+        description: '',
+        schoolPhotos: [],
+      }),
     },
     {
       kind: 'list',
@@ -317,8 +376,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       fields: [
         { key: 'name', label: 'Certification Name', type: 'text', wide: true, translatable: true },
         { key: 'issuer', label: 'Issuing Organization', type: 'text', wide: true },
-        { key: 'issueDate', label: 'Issue Date (e.g. 2024)', type: 'text' },
-        { key: 'expiryDate', label: 'Expiry Date (optional)', type: 'text' },
+        { key: 'issueDate', label: 'Issue Date', type: 'date' },
+        { key: 'expiryDate', label: 'Expiry Date (optional)', type: 'date' },
         { key: 'credentialId', label: 'Credential ID (optional)', type: 'text' },
         { key: 'credentialUrl', label: 'Verification URL (optional)', type: 'text', wide: true },
         { key: 'badge', label: 'Badge / Code (e.g. CKA, AWS-SAA)', type: 'text' },
@@ -526,6 +585,122 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         </div>`;
         break;
       }
+      case 'video': {
+        const vidInfo = parseVideoEmbed(value);
+        const hasVid = Boolean(value && String(value).trim());
+        const isDataVid = hasVid && String(value).startsWith('data:');
+        control = `<div class="rounded-xl border border-[var(--border)] bg-[var(--muted-bg)]/40 p-3.5 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 text-xs">
+              <span class="grid size-8 place-items-center rounded-lg border border-[var(--signal)]/40 bg-emerald-500/10 text-[var(--signal)] font-mono font-bold">▶</span>
+              <div>
+                <div class="font-semibold text-[var(--fg)]">${vidInfo ? `${esc(vidInfo.provider)} Demo Video attached` : 'No demo video attached'}</div>
+                <div class="text-[11px] text-[var(--muted-fg)]">${isDataVid ? 'Embedded MP4/WebM video' : vidInfo ? esc(vidInfo.rawUrl) : 'Paste YouTube, Vimeo, Loom URL or upload an MP4/WebM clip'}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 text-xs">
+              <label class="adm-btn bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700 cursor-pointer font-semibold">
+                Upload Video (.mp4/.webm)
+                <input type="file" accept="video/mp4,video/webm,video/ogg,video/*" class="hidden" data-upload-video="${esc(path)}" />
+              </label>
+              ${vidInfo ? `<a href="${esc(vidInfo.rawUrl)}" target="_blank" rel="noopener noreferrer" class="adm-btn">Watch ↗</a>` : ''}
+              ${hasVid ? `<button type="button" class="adm-btn text-red-600 dark:text-red-400" data-clear="${esc(path)}">Remove</button>` : ''}
+            </div>
+          </div>
+          <input class="adm-input" placeholder="Paste YouTube / Vimeo / Loom / MP4 link (https://…)" ${attrs} value="${esc(isDataVid ? '' : (value ?? ''))}" />
+          <p class="text-[10px] text-zinc-500">MP4/WebM upload max ${isSupabaseConfigured ? '50' : '5'} MB, or link any YouTube / Vimeo / Loom demo video.</p>
+        </div>`;
+        break;
+      }
+      case 'monthRange': {
+        const itemPath = base.replace(/\.$/, '');
+        const mr = inferMonthRange(item || {});
+        const previewLabel =
+          mr.startDate || mr.endDate || mr.isCurrent
+            ? (adminLocale === 'vi'
+                ? formatMonthRangePeriod(mr.startDate, mr.endDate, mr.isCurrent).period_vi
+                : formatMonthRangePeriod(mr.startDate, mr.endDate, mr.isCurrent).period)
+            : (item?.period || 'Not set');
+        control = `<div class="rounded-xl border border-[var(--border)] bg-[var(--muted-bg)]/30 p-3.5 space-y-2.5">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+            <div>
+              <span class="block text-[10px] font-mono uppercase tracking-wider text-[var(--muted-fg)] mb-1">From (Month / Year)</span>
+              <input type="month" class="adm-input" data-mr-start="${esc(itemPath)}" value="${esc(mr.startDate)}" onclick="this.showPicker&&this.showPicker()" />
+            </div>
+            <div>
+              <span class="block text-[10px] font-mono uppercase tracking-wider text-[var(--muted-fg)] mb-1">To (Month / Year)</span>
+              <input type="month" class="adm-input ${mr.isCurrent ? 'opacity-50' : ''}" data-mr-end="${esc(itemPath)}" value="${esc(mr.endDate)}" ${mr.isCurrent ? 'disabled' : ''} onclick="this.showPicker&&this.showPicker()" />
+            </div>
+            <div>
+              <label class="flex items-center gap-2 px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-mono cursor-pointer select-none">
+                <input type="checkbox" data-mr-present="${esc(itemPath)}" ${mr.isCurrent ? 'checked' : ''} />
+                <span class="text-[var(--fg)] font-semibold">Present (Đang làm/học)</span>
+              </label>
+            </div>
+          </div>
+          <div class="flex items-center justify-between text-[11px] font-mono text-[var(--muted-fg)]">
+            <span>Display: <strong data-mr-preview="${esc(itemPath)}" class="text-[var(--signal)]">${esc(previewLabel)}</strong></span>
+          </div>
+        </div>`;
+        break;
+      }
+      case 'date': {
+        const rawStr = String(displayValue ?? '').trim();
+        const normDate = normalizeDateInputValue(rawStr);
+        control = `<div class="space-y-1">
+          <div class="flex items-center gap-2">
+            <input type="date" class="adm-input flex-1" ${attrs} value="${esc(normDate)}" onclick="this.showPicker&&this.showPicker()" />
+            ${rawStr ? `<button type="button" class="adm-btn text-xs shrink-0" data-clear="${esc(path)}">Clear</button>` : ''}
+          </div>
+          ${rawStr && rawStr !== normDate ? `<p class="text-[10px] font-mono text-[var(--muted-fg)]">Stored label: ${esc(rawStr)} (pick a calendar date to update)</p>` : ''}
+        </div>`;
+        break;
+      }
+      case 'socials': {
+        if (!Array.isArray(data.identity.socials)) {
+          data.identity.socials = resolveIdentitySocials(data.identity, { includeEmpty: true });
+        }
+        const socialsList = data.identity.socials as SocialLink[];
+        const badgeClass = (st?: string) =>
+          st === 'verified'
+            ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-500'
+            : st === 'valid'
+              ? 'border-sky-500/40 bg-sky-500/10 text-sky-400'
+              : st === 'checking'
+                ? 'border-amber-500/40 bg-amber-500/10 text-amber-400'
+                : 'border-red-500/40 bg-red-500/10 text-red-400';
+        const badgeText = (st?: string) =>
+          st === 'verified' ? '✓ Verified' : st === 'valid' ? '✓ Valid' : st === 'checking' ? '… Checking' : '✗ Invalid';
+
+        control = `<div class="space-y-2.5">
+          ${socialsList
+            .map(
+              (s, si) => `<div class="flex flex-wrap sm:flex-nowrap items-center gap-2 p-2.5 rounded-xl border border-[var(--border)] bg-[var(--muted-bg)]/30" data-social-row="${si}">
+                <span data-social-badge="${si}" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-mono font-semibold text-[var(--fg)] shrink-0 min-w-[125px]">
+                  <i class="${esc(s.icon || 'fa-solid fa-link')} text-[var(--signal)]"></i>
+                  <span class="truncate">${esc(s.label || 'Link')}</span>
+                </span>
+                <input type="url" class="adm-input flex-1 min-w-[200px]" placeholder="https://github.com/username, https://linkedin.com/in/handle…" value="${esc(s.url || '')}" data-social-url="${si}" />
+                <span data-social-handle="${si}" class="px-2 py-1 rounded-md bg-[var(--card)] border border-[var(--border)] font-mono text-[11px] text-[var(--fg)] shrink-0 max-w-[150px] truncate" title="Extracted handle">${esc(s.handle || '—')}</span>
+                <span data-social-verify-badge="${si}" title="${esc(s.verifyNote || '')}" class="px-2 py-1 rounded-md border font-mono text-[10px] font-semibold shrink-0 ${badgeClass(s.verified)}">${badgeText(s.verified)}</span>
+                <div class="flex items-center gap-1 text-xs shrink-0">
+                  <button type="button" class="adm-btn" data-social-verify="${si}" title="Verify profile link">Verify</button>
+                  <a data-social-open="${si}" href="${esc(safeUrl(s.url))}" target="_blank" rel="noopener noreferrer" class="adm-btn ${s.url && s.verified !== 'invalid' ? '' : 'hidden'}" title="Open link">↗</a>
+                  <button type="button" class="adm-btn" data-social-move="${si}:-1" aria-label="Move up">↑</button>
+                  <button type="button" class="adm-btn" data-social-move="${si}:1" aria-label="Move down">↓</button>
+                  <button type="button" class="adm-btn text-red-600 dark:text-red-400" data-social-remove="${si}" aria-label="Remove">✕</button>
+                </div>
+              </div>`,
+            )
+            .join('')}
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <button type="button" class="adm-btn bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700 text-xs font-semibold" data-social-add="1">+ Add social / work link</button>
+            <button type="button" class="adm-btn text-xs" data-social-verify-all="1">Verify all links</button>
+            <span class="text-[10px] font-mono text-[var(--muted-fg)]">Supports GitHub, LinkedIn, YouTube, GitLab, X, Facebook, Telegram, Viblo, LeetCode, Kaggle, Credly, Bento, Zalo &amp; custom sites.</span>
+          </div>
+        </div>`;
+        break;
+      }
       case 'themeSelector': {
         const allThemes = getAllThemes();
         const currentId = value || 'ascii';
@@ -568,10 +743,24 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     const labelBadge = isTranslatable
       ? ` <span class="text-[10px] font-mono text-emerald-500 font-semibold">(Tiếng Việt 🇻🇳)</span>`
       : '';
-    return `<div class="${f.wide || f.type === 'image' || f.type === 'pdf' || f.type === 'themeSelector' ? 'md:col-span-2' : ''}"><span class="adm-label">${esc(f.label)}${labelBadge}</span>${control}</div>`;
+    return `<div class="${f.wide || f.type === 'image' || f.type === 'pdf' || f.type === 'video' || f.type === 'monthRange' || f.type === 'socials' || f.type === 'themeSelector' ? 'md:col-span-2' : ''}"><span class="adm-label">${esc(f.label)}${labelBadge}</span>${control}</div>`;
+  };
+
+  const openDetailsMap = new Map<string, Set<number>>();
+  const captureOpenDetails = () => {
+    const prevSec = panel.dataset.section;
+    if (!prevSec) return;
+    const details = Array.from(panel.querySelectorAll('details'));
+    if (!details.length) return;
+    const set = new Set<number>();
+    details.forEach((d, idx) => {
+      if (d.open) set.add(idx);
+    });
+    openDetailsMap.set(prevSec, set);
   };
 
   const render = () => {
+    captureOpenDetails();
     tabs.innerHTML = SECTIONS.map((s) => {
       const count = s.kind === 'list' ? ` (${(data[s.id] as unknown[]).length})` : '';
       const on = s.id === active;
@@ -669,12 +858,15 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       return;
     }
     if (section.kind === 'object') {
+      panel.dataset.section = section.id;
       panel.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 gap-4">${section.fields
         .map((f) => fieldHtml(f, `${section.id}.`, getPath(data[section.id], f.key), data[section.id]))
         .join('')}</div>`;
       return;
     }
     const list = data[section.id] as any[];
+    panel.dataset.section = section.id;
+    const savedOpen = openDetailsMap.get(section.id);
     panel.innerHTML = `
       <div class="flex justify-between items-center mb-4">
         <h2 class="font-bold text-base text-[var(--heading)]">${section.title}</h2>
@@ -693,7 +885,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       <div class="space-y-3">
       ${list
         .map(
-          (item, i) => `<details class="border border-[var(--border)] bg-[var(--muted-bg)]/40 rounded-xl overflow-hidden" ${list.length <= 3 || i === 0 ? 'open' : ''}>
+          (item, i) => `<details class="border border-[var(--border)] bg-[var(--muted-bg)]/40 rounded-xl overflow-hidden" ${(savedOpen ? savedOpen.has(i) : list.length <= 3 || i === 0) ? 'open' : ''}>
         <summary class="px-4 py-2.5 cursor-pointer flex items-center justify-between gap-2 text-sm text-[var(--heading)] bg-[var(--muted-bg)]/60">
           <span class="truncate font-semibold">${esc(item[section.titleKey] || '(untitled)')}</span>
           <span class="flex gap-1.5 text-xs shrink-0" data-stop>
@@ -765,8 +957,133 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     return remote ? uploadImage(await fileToBlob(file, maxDim), folder) : fileToDataUrl(file, maxDim);
   }
 
+  const socialVerifyTimers = new Map<number, number>();
+  const applySocialRowDom = (idx: number, link: SocialLink) => {
+    const badge = panel.querySelector<HTMLElement>(`[data-social-badge="${idx}"]`);
+    if (badge) {
+      badge.innerHTML = `<i class="${esc(link.icon || 'fa-solid fa-link')} text-[var(--signal)]"></i><span class="truncate">${esc(link.label || 'Link')}</span>`;
+    }
+    const handleEl = panel.querySelector<HTMLElement>(`[data-social-handle="${idx}"]`);
+    if (handleEl) {
+      handleEl.textContent = link.handle || '—';
+    }
+    const statusEl = panel.querySelector<HTMLElement>(`[data-social-verify-badge="${idx}"]`);
+    if (statusEl) {
+      const st = link.verified || 'invalid';
+      statusEl.className =
+        'px-2 py-1 rounded-md border font-mono text-[10px] font-semibold shrink-0 ' +
+        (st === 'verified'
+          ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-500'
+          : st === 'valid'
+            ? 'border-sky-500/40 bg-sky-500/10 text-sky-400'
+            : st === 'checking'
+              ? 'border-amber-500/40 bg-amber-500/10 text-amber-400'
+              : 'border-red-500/40 bg-red-500/10 text-red-400');
+      statusEl.textContent =
+        st === 'verified' ? '✓ Verified' : st === 'valid' ? '✓ Valid' : st === 'checking' ? '… Checking' : '✗ Invalid';
+      statusEl.title = link.verifyNote || '';
+    }
+    const openLink = panel.querySelector<HTMLAnchorElement>(`[data-social-open="${idx}"]`);
+    if (openLink) {
+      openLink.href = safeUrl(link.url);
+      openLink.classList.toggle('hidden', !link.url || link.verified === 'invalid');
+    }
+  };
+
+  async function runSocialVerification(idx: number) {
+    const socials = data.identity.socials;
+    if (!Array.isArray(socials) || !socials[idx]) return;
+    const targetUrl = socials[idx].url;
+    socials[idx].verified = 'checking';
+    socials[idx].verifyNote = 'Verifying…';
+    applySocialRowDom(idx, socials[idx]);
+
+    const res = await verifySocialLinkLive(targetUrl);
+    if (!Array.isArray(data.identity.socials) || !data.identity.socials[idx]) return;
+    if (data.identity.socials[idx].url !== targetUrl) return;
+    data.identity.socials[idx] = {
+      ...data.identity.socials[idx],
+      ...res.parsed,
+      verified: res.verified,
+      verifyNote: res.verifyNote,
+    };
+    syncLegacySocialFields(data.identity);
+    applySocialRowDom(idx, data.identity.socials[idx]);
+    if (isDirty) {
+      try {
+        await saveStored(data);
+      } catch {}
+    }
+  }
+
+  const folderForPath = (path: string, fallback: string) =>
+    path.startsWith('identity')
+      ? 'avatar'
+      : path.startsWith('experience')
+        ? 'experience'
+        : path.startsWith('education')
+          ? 'education'
+          : fallback;
+
   const onEdit = (e: Event) => {
     const el = e.target as HTMLInputElement;
+    if (el.dataset?.socialUrl !== undefined) {
+      const idx = Number(el.dataset.socialUrl);
+      if (!Array.isArray(data.identity.socials)) {
+        data.identity.socials = resolveIdentitySocials(data.identity, { includeEmpty: true });
+      }
+      const existing = data.identity.socials[idx];
+      if (!existing) return;
+      const parsed = parseSocialUrl(el.value);
+      data.identity.socials[idx] = {
+        ...existing,
+        ...parsed,
+        url: el.value.trim(),
+      };
+      syncLegacySocialFields(data.identity);
+      applySocialRowDom(idx, data.identity.socials[idx]);
+      queueSave();
+      clearTimeout(socialVerifyTimers.get(idx));
+      if (parsed.verified !== 'invalid') {
+        socialVerifyTimers.set(
+          idx,
+          window.setTimeout(() => {
+            runSocialVerification(idx);
+          }, 650),
+        );
+      }
+      return;
+    }
+    if (el.dataset?.mrStart !== undefined || el.dataset?.mrEnd !== undefined || el.dataset?.mrPresent !== undefined) {
+      const itemPath = (el.dataset.mrStart ?? el.dataset.mrEnd ?? el.dataset.mrPresent)!;
+      const item = getPath(data, itemPath) as any;
+      if (!item) return;
+      const currentRange = inferMonthRange(item);
+      if (el.dataset.mrStart !== undefined) item.startDate = el.value;
+      if (el.dataset.mrEnd !== undefined) item.endDate = el.value;
+      if (el.dataset.mrPresent !== undefined) {
+        item.isCurrent = el.checked;
+        if (el.checked) item.endDate = '';
+        const endInput = panel.querySelector<HTMLInputElement>(`input[data-mr-end="${CSS.escape(itemPath)}"]`);
+        if (endInput) {
+          endInput.disabled = el.checked;
+          endInput.classList.toggle('opacity-50', el.checked);
+          if (el.checked) endInput.value = '';
+        }
+      }
+      if (item.startDate === undefined) item.startDate = currentRange.startDate;
+      if (item.endDate === undefined) item.endDate = currentRange.endDate;
+      if (item.isCurrent === undefined) item.isCurrent = currentRange.isCurrent;
+      const { period, period_vi } = formatMonthRangePeriod(item.startDate, item.endDate, Boolean(item.isCurrent));
+      item.period = period;
+      item.period_vi = period_vi;
+      const previewEl = panel.querySelector<HTMLElement>(`[data-mr-preview="${CSS.escape(itemPath)}"]`);
+      if (previewEl) {
+        previewEl.textContent = (adminLocale === 'vi' ? period_vi : period) || 'Not set';
+      }
+      queueSave();
+      return;
+    }
     if (el.dataset?.mediaCaption) {
       const [path, idx] = el.dataset.mediaCaption.split(':');
       const list = getPath(data, path) as { caption?: string }[];
@@ -826,16 +1143,38 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       const path = el.dataset.mediaUpload;
       try {
         const list = (getPath(data, path) ?? []) as { src: string; caption?: string }[];
+        const folder = folderForPath(path, 'projects');
         let n = 0;
         for (const file of Array.from(el.files)) {
           setStatus(`Processing ${++n}/${el.files.length}…`);
-          list.push({ src: await processFile(file, 'projects', 1600), caption: '' });
+          list.push({ src: await processFile(file, folder, 1600), caption: '' });
         }
         setPath(data, path, list);
         queueSave();
         render();
       } catch (err) {
         setStatus((err as Error).message || 'Could not process/upload that image');
+      }
+      return;
+    }
+    if (el.dataset?.uploadVideo && el.files?.[0]) {
+      const file = el.files[0];
+      const VIDEO_MAX = isSupabaseConfigured ? 50 * 1024 * 1024 : 5 * 1024 * 1024;
+      try {
+        if (file.size > VIDEO_MAX) {
+          throw new Error(`Video too large (max ${Math.round(VIDEO_MAX / 1048576)} MB)`);
+        }
+        setStatus('Uploading demo video…', 'muted');
+        const ext = (file.name.split('.').pop() || 'mp4').toLowerCase();
+        const remote = isSupabaseConfigured && signedIn;
+        const url = remote
+          ? await uploadImage(file, 'videos', { ext, contentType: file.type || 'video/mp4' })
+          : await fileToRawDataUrl(file);
+        setPath(data, el.dataset.uploadVideo, url);
+        queueSave();
+        render();
+      } catch (err) {
+        setStatus((err as Error).message || 'Could not upload video', 'warn');
       }
       return;
     }
@@ -867,7 +1206,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         setStatus('Processing image…');
         const url = await processFile(
           el.files[0],
-          el.dataset.upload.startsWith('identity') ? 'avatar' : 'gallery',
+          folderForPath(el.dataset.upload, 'gallery'),
           Number(el.dataset.maxdim) || 1600,
         );
         setPath(data, el.dataset.upload, url);
@@ -915,6 +1254,48 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       return;
     }
 
+    const socialBtn = t.closest<HTMLElement>('[data-social-add],[data-social-remove],[data-social-move],[data-social-verify],[data-social-verify-all]');
+    if (socialBtn) {
+      if (!Array.isArray(data.identity.socials)) {
+        data.identity.socials = resolveIdentitySocials(data.identity, { includeEmpty: true });
+      }
+      const list = data.identity.socials;
+      if (socialBtn.dataset.socialAdd) {
+        list.push({
+          id: uid(),
+          url: '',
+          platform: 'website',
+          label: 'Social Link',
+          handle: '',
+          icon: 'fa-solid fa-link',
+          verified: 'invalid',
+          verifyNote: 'Enter a profile URL',
+        });
+        queueSave();
+        render();
+      } else if (socialBtn.dataset.socialRemove !== undefined) {
+        list.splice(Number(socialBtn.dataset.socialRemove), 1);
+        syncLegacySocialFields(data.identity);
+        queueSave();
+        render();
+      } else if (socialBtn.dataset.socialMove) {
+        const [iStr, dStr] = socialBtn.dataset.socialMove.split(':');
+        const from = Number(iStr);
+        const to = from + Number(dStr);
+        if (to >= 0 && to < list.length) {
+          [list[from], list[to]] = [list[to], list[from]];
+          syncLegacySocialFields(data.identity);
+          queueSave();
+          render();
+        }
+      } else if (socialBtn.dataset.socialVerify !== undefined) {
+        runSocialVerification(Number(socialBtn.dataset.socialVerify));
+      } else if (socialBtn.dataset.socialVerifyAll) {
+        list.forEach((_, idx) => runSocialVerification(idx));
+      }
+      return;
+    }
+
     const btn = t.closest<HTMLElement>('[data-add],[data-del],[data-move],[data-clear],[data-media-remove],[data-media-move]');
     if (!btn) return;
     if (btn.dataset.mediaRemove || btn.dataset.mediaMove) {
@@ -929,7 +1310,12 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       }
     } else if (btn.dataset.add) {
       const s = SECTIONS.find((x) => x.id === btn.dataset.add) as ListSection;
-      (data[s.id] as unknown[]).push(s.create());
+      const arr = data[s.id] as unknown[];
+      arr.push(s.create());
+      captureOpenDetails();
+      const set = openDetailsMap.get(s.id) ?? new Set<number>();
+      set.add(arr.length - 1);
+      openDetailsMap.set(s.id, set);
     } else if (btn.dataset.del) {
       const [id, i] = btn.dataset.del.split(':');
       if (!confirm('Delete this item?')) return;
@@ -1255,6 +1641,9 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     if (!Array.isArray(data.skills)) data.skills = [];
     if (!Array.isArray(data.projects)) data.projects = [];
     if (!data.activity) data.activity = { enabled: false };
+    if (!Array.isArray(data.identity.socials)) {
+      data.identity.socials = resolveIdentitySocials(data.identity, { includeEmpty: false });
+    }
     render();
     if (fromDraft) {
       markDirty('Loaded unsaved draft · Click Save to apply');

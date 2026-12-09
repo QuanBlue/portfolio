@@ -8,10 +8,12 @@ import {
   renderForkfolioCertificationsHtml,
   renderForkfolioEducationHtml,
   renderForkfolioExperienceHtml,
+  renderForkfolioFooterLinksHtml,
   renderForkfolioMoreProjectsHtml,
   renderForkfolioProjectsHtml,
   renderForkfolioQuickProjectsHtml,
   renderForkfolioSkillsHtml,
+  renderForkfolioSocialButtonsHtml,
 } from './forkfolio-renderers';
 
 export function initForkfolioLiveUpdates() {
@@ -61,7 +63,15 @@ export function initForkfolioLiveUpdates() {
       el.classList.toggle('hidden', !hasMore);
     });
 
-    // 3. Hero quick projects & stats
+    // 3. Hero quick projects, social links & stats
+    const heroSocialsEl = wrapper.querySelector<HTMLElement>('[data-ff-hero-socials]');
+    if (heroSocialsEl) {
+      heroSocialsEl.innerHTML = renderForkfolioSocialButtonsHtml(i);
+    }
+    const footerSocialsEl = wrapper.querySelector<HTMLElement>('[data-ff-footer-socials]');
+    if (footerSocialsEl) {
+      footerSocialsEl.innerHTML = renderForkfolioFooterLinksHtml(i);
+    }
     const quickProjectsEl = wrapper.querySelector<HTMLElement>('[data-ff-quick-projects]');
     if (quickProjectsEl) {
       quickProjectsEl.innerHTML = renderForkfolioQuickProjectsHtml(projects);

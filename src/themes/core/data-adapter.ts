@@ -25,6 +25,7 @@ export interface KnightProjectItem {
   pattern: number;
   isFlip: boolean;
   coverData: string;
+  videoUrl?: string;
 }
 
 export interface KnightMoreProjectItem {
@@ -450,6 +451,7 @@ export function getKnightProjects(data: PortfolioData): KnightProjectItem[] {
       pattern,
       isFlip: idx % 2 === 1,
       coverData: JSON.stringify({ mark, glyphs, lang, stars: 0, pattern }),
+      videoUrl: p.videoUrl || '',
     };
   });
 }

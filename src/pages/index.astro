@@ -144,6 +144,7 @@ const initialTheme = resolved.theme.id;
   import type { ThemeId } from '../themes/core/types';
   import type { PortfolioData } from '../data/portfolio';
   import { getSession, isOwnerSession, isSupabaseConfigured } from '../lib/supabase';
+  import { openLightbox } from '../lib/lightbox';
 
   const themeWrappers = document.querySelectorAll<HTMLElement>('[data-theme-wrapper]');
   const brandName = document.getElementById('hdr-brand-name');
@@ -339,5 +340,39 @@ const initialTheme = resolved.theme.id;
 
     observeReveals();
     requestAnimationFrame(onExperienceScroll);
+  });
+
+  // 4. Lightbox click delegation for Experience workplace photos & Education campus photos
+  document.addEventListener('click', (e) => {
+    const target = e.target as HTMLElement | null;
+    if (!target || typeof target.closest !== 'function') return;
+    const expBtn = target.closest<HTMLElement>('[data-exp-photo]');
+    const eduBtn = target.closest<HTMLElement>('[data-edu-photo]');
+    const trigger = expBtn || eduBtn;
+    if (!trigger) return;
+
+    const attr = expBtn ? trigger.getAttribute('data-exp-photo') : trigger.getAttribute('data-edu-photo');
+    const [idxStr, photoStr] = String(attr || '').split(':');
+    const itemIdx = Number(idxStr);
+    const photoIdx = Number(photoStr) || 0;
+    const liveData = ((window as any).__PORTFOLIO_LOCALIZED__ || (window as any).__PORTFOLIO__) as PortfolioData | undefined;
+    const item = expBtn ? liveData?.experience?.[itemIdx] : liveData?.education?.[itemIdx];
+    const photos = expBtn ? (item as any)?.workplacePhotos : (item as any)?.schoolPhotos;
+    if (!Array.isArray(photos) || !photos.length) return;
+
+    const lbItems = photos
+      .filter((ph: any) => ph?.src)
+      .map((ph: any, i: number) => ({
+        id: `photo-${itemIdx}-${i}`,
+        title: ph.caption || (expBtn ? (item as any).company : (item as any).school) || 'Photo',
+        description: expBtn ? `${(item as any).role} @ ${(item as any).company}` : `${(item as any).degree} — ${(item as any).school}`,
+        image: ph.src,
+        date: (item as any).period || '',
+        tags: [],
+        details: [],
+      }));
+    if (lbItems.length) {
+      openLightbox(lbItems, Math.min(photoIdx, lbItems.length - 1));
+    }
   });
 </script>

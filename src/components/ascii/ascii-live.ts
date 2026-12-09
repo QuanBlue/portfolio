@@ -7,9 +7,11 @@ import {
   renderAsciiCertificationsHtml,
   renderAsciiEducationHtml,
   renderAsciiExperienceHtml,
+  renderAsciiFooterLinksHtml,
   renderAsciiProjectsHtml,
   renderAsciiSkillChipsHtml,
   renderAsciiSkillGroupsHtml,
+  renderAsciiSocialButtonsHtml,
 } from './ascii-renderers';
 
 export const DEFAULT_SLANT_BANNER = `    _   __________  ____  _________   __   ________  _____    _   ____  __   ____  __  _____    _   __
@@ -82,6 +84,16 @@ export function initAsciiLiveUpdates() {
     wrapper.querySelectorAll<HTMLElement>('[data-ascii-stat="education"]').forEach((el) => {
       el.textContent = String(education.length);
     });
+
+    // Hero social action buttons & footer links
+    const heroSocialsEl = wrapper.querySelector<HTMLElement>('[data-ascii-hero-socials]');
+    if (heroSocialsEl) {
+      heroSocialsEl.innerHTML = renderAsciiSocialButtonsHtml(i);
+    }
+    const footerSocialsEl = wrapper.querySelector<HTMLElement>('[data-ascii-footer-socials]');
+    if (footerSocialsEl) {
+      footerSocialsEl.innerHTML = renderAsciiFooterLinksHtml(i);
+    }
 
     // Hero Banner Title
     const bannerPre = wrapper.querySelector<HTMLElement>('#ascii-banner-pre');

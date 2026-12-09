@@ -1,6 +1,6 @@
 ---
 import { portfolioData, getCareerSettings } from '../../data/portfolio';
-import { renderNameWords, safeUrl } from '../../lib/render';
+import { renderEditorialHeroSocials, renderNameWords } from '../../lib/render';
 const { identity } = portfolioData;
 const career = getCareerSettings(portfolioData);
 const showCv = career.openToWork && Boolean(career.cvUrl);
@@ -73,23 +73,7 @@ const currentCompany = portfolioData.experience[0]?.company ?? '';
           <span>View CV</span>
         </button>
 
-        <ul class="flex items-center gap-1 sm:ml-1">
-          <li>
-            <a data-bind="github" href={safeUrl(identity.github.url)} target="_blank" rel="noopener noreferrer" class="grid size-11 place-items-center rounded-xl text-[var(--muted-fg)] hover:bg-[var(--muted-bg)] hover:text-[var(--fg)] transition" aria-label="GitHub">
-              <i class="fa-brands fa-github text-lg"></i>
-            </a>
-          </li>
-          <li>
-            <a data-bind="linkedin" href={safeUrl(identity.linkedin.url)} target="_blank" rel="noopener noreferrer" class="grid size-11 place-items-center rounded-xl text-[var(--muted-fg)] hover:bg-[var(--muted-bg)] hover:text-[var(--fg)] transition" aria-label="LinkedIn">
-              <i class="fa-brands fa-linkedin text-lg"></i>
-            </a>
-          </li>
-          <li>
-            <a data-bind="email" data-bind-keep-text="true" href={`mailto:${identity.email}`} class="grid size-11 place-items-center rounded-xl text-[var(--muted-fg)] hover:bg-[var(--muted-bg)] hover:text-[var(--fg)] transition" aria-label="Email">
-              <i class="fa-regular fa-envelope text-lg"></i>
-            </a>
-          </li>
-        </ul>
+        <ul id="bind-editorial-hero-socials" class="flex items-center gap-1 sm:ml-1" set:html={renderEditorialHeroSocials(identity)}></ul>
       </div>
     </div>
 
