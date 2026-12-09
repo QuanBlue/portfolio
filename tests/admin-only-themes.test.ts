@@ -53,6 +53,16 @@ const THEME_PUBLIC_SURFACES: Record<
     footer: 'src/components/forkfolio/ForkfolioFooter.astro',
     wrapper: 'src/components/themes/ForkfolioTheme.astro',
   },
+  blueprint: {
+    header: 'src/components/layout/Header.astro',
+    footer: 'src/components/themes/BlueprintTheme.astro',
+    wrapper: 'src/components/themes/BlueprintTheme.astro',
+  },
+  telemetry: {
+    header: 'src/components/layout/Header.astro',
+    footer: 'src/components/themes/TelemetryTheme.astro',
+    wrapper: 'src/components/themes/TelemetryTheme.astro',
+  },
 };
 
 const FORBIDDEN_PUBLIC_SWITCH_PATTERNS = [

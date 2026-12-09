@@ -6,10 +6,10 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   <main class="flex-grow px-5 py-12 max-w-6xl w-full mx-auto">
     <div id="admin-header" class="hidden flex-wrap items-center justify-between gap-3 mb-4">
       <div class="flex items-center gap-3">
-        <a href="/" class="adm-btn inline-flex items-center gap-1.5 text-xs text-[var(--muted-fg)] hover:text-[var(--fg)]" title="Quay lại trang Portfolio">
+        <a href="/" id="admin-back-link" class="adm-btn inline-flex items-center gap-1.5 text-xs text-[var(--muted-fg)] hover:text-[var(--fg)]" title="Back to Portfolio">
           ← Back to Portfolio
         </a>
-        <h1 class="font-display text-3xl font-bold text-[var(--heading)]">
+        <h1 id="admin-heading" class="font-display text-3xl font-bold text-[var(--heading)]">
           Edit content
         </h1>
       </div>
@@ -20,7 +20,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
             🇬🇧 EN
           </button>
           <span class="text-zinc-500 px-1 text-[10px]" aria-hidden="true">|</span>
-          <button type="button" class="admin-lang-btn px-2.5 py-1 rounded font-semibold text-[var(--muted-fg)] hover:text-[var(--fg)] data-[active=true]:bg-[var(--fg)] data-[active=true]:text-[var(--bg)] cursor-pointer transition" data-admin-lang="vi" data-active="false" title="Biên tập Tiếng Việt">
+          <button type="button" class="admin-lang-btn px-2.5 py-1 rounded font-semibold text-[var(--muted-fg)] hover:text-[var(--fg)] data-[active=true]:bg-[var(--fg)] data-[active=true]:text-[var(--bg)] cursor-pointer transition" data-admin-lang="vi" data-active="false" title="Edit Vietnamese Content">
             🇻🇳 VI
           </button>
         </div>
@@ -107,8 +107,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     <!-- Floating Unsaved Bar -->
     <div id="unsaved-bar" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-40 card px-4 py-2.5 shadow-2xl border-emerald-500/40 flex items-center gap-3 text-xs">
       <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-      <span class="text-[var(--heading)] font-medium">Bạn có thay đổi chưa lưu</span>
-      <button id="bar-btn-discard" type="button" class="adm-btn text-red-500 dark:text-red-400">Bỏ thay đổi</button>
+      <span id="unsaved-bar-label" class="text-[var(--heading)] font-medium">You have unsaved changes</span>
+      <button id="bar-btn-discard" type="button" class="adm-btn text-red-500 dark:text-red-400">Discard changes</button>
       <button id="bar-btn-save" type="button" class="adm-btn bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700 font-semibold px-3.5">Save changes</button>
     </div>
 
@@ -118,19 +118,22 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         <div class="flex items-start gap-3">
           <span class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-500 flex items-center justify-center shrink-0 font-bold text-base">!</span>
           <div>
-            <h3 id="unsaved-modal-title" class="font-display text-lg font-bold text-[var(--heading)]">Chưa lưu thay đổi</h3>
-            <p class="text-xs text-[var(--text-body)] mt-1 leading-relaxed">
-              Bạn vừa chỉnh sửa nội dung hoặc tải ảnh lên nhưng chưa bấm <b>Save</b>. Nếu rời đi ngay bây giờ, thay đổi chưa lưu sẽ không hiển thị trên trang chủ.
+            <h3 id="unsaved-modal-title" class="font-display text-lg font-bold text-[var(--heading)]">Unsaved changes</h3>
+            <p id="unsaved-modal-body" class="text-xs text-[var(--text-body)] mt-1 leading-relaxed">
+              You have modified content or uploaded media without clicking <b>Save</b>. Leaving now will discard uncommitted changes from the live portfolio.
             </p>
           </div>
         </div>
         <div class="flex flex-wrap items-center justify-end gap-2 pt-2 text-xs">
-          <button id="modal-btn-stay" type="button" class="adm-btn py-2 px-3">Chỉnh tiếp</button>
-          <button id="modal-btn-discard" type="button" class="adm-btn py-2 px-3 text-red-600 dark:text-red-400">Rời đi (không lưu)</button>
-          <button id="modal-btn-save" type="button" class="adm-btn bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700 py-2 px-4 font-semibold">Save &amp; Rời đi</button>
+          <button id="modal-btn-stay" type="button" class="adm-btn py-2 px-3">Keep editing</button>
+          <button id="modal-btn-discard" type="button" class="adm-btn py-2 px-3 text-red-600 dark:text-red-400">Discard &amp; leave</button>
+          <button id="modal-btn-save" type="button" class="adm-btn bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700 py-2 px-4 font-semibold">Save &amp; leave</button>
         </div>
       </div>
     </div>
+
+    <!-- App-Themed Calendar Popover (Month/Year & Date) -->
+    <div id="admin-calendar-popover" class="hidden fixed z-[80] w-[284px] rounded-xl border border-[var(--line-strong)] bg-[var(--card)] text-[var(--fg)] shadow-2xl p-3 font-mono text-xs select-none" role="dialog" aria-label="Calendar picker"></div>
   </main>
 </BaseLayout>
 
@@ -177,6 +180,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     formatMonthRangePeriod,
     normalizeDateInputValue,
   } from '../lib/date-range';
+  import { extractPhotoMetadata } from '../lib/exif';
 
   type FieldType =
     | 'text'
@@ -243,10 +247,10 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       fields: [
         { key: 'avatar', label: 'Avatar', type: 'image', maxDim: 480 },
         { key: 'cvUrl', label: 'CV / Resume (PDF)', type: 'pdf', wide: true },
-        { key: 'openToWork', label: 'Open to Work (Cho phép xem & tải CV công khai)', type: 'bool', wide: true },
+        { key: 'openToWork', label: 'Open to Work (Allow public CV preview & download)', type: 'bool', wide: true },
         {
           key: 'themeVariant',
-          label: 'Theme hiển thị (Giao diện)',
+          label: 'Display Theme',
           type: 'themeSelector',
           wide: true,
         },
@@ -273,8 +277,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       fields: [
         { key: 'image', label: 'Image', type: 'image', maxDim: 1600 },
         { key: 'title', label: 'Title', type: 'text', translatable: true },
-        { key: 'date', label: 'Date', type: 'text' },
-        { key: 'location', label: 'Location', type: 'text' },
+        { key: 'date', label: 'Date (auto-extracted from photo EXIF)', type: 'date' },
+        { key: 'location', label: 'Location (auto-extracted from GPS EXIF)', type: 'text' },
         { key: 'tags', label: 'Tags (comma separated)', type: 'csv' },
         { key: 'description', label: 'Description', type: 'textarea', wide: true, translatable: true },
         { key: 'details', label: 'Extra info nodes (one per line, "label: value")', type: 'kv', wide: true },
@@ -309,7 +313,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         { key: 'company', label: 'Company', type: 'text' },
         { key: 'companyLogo', label: 'Company Logo', type: 'image', maxDim: 320 },
         { key: 'period', label: 'Work Period (From Month/Year — To Month/Year or Present)', type: 'monthRange', wide: true },
-        { key: 'workplacePhotos', label: 'Workplace Photos (nơi làm việc)', type: 'media', wide: true },
+        { key: 'workplacePhotos', label: 'Workplace Photos', type: 'media', wide: true },
         { key: 'tags', label: 'Tags (comma separated)', type: 'csv', wide: true },
         { key: 'bullets', label: 'Bullets (one per line)', type: 'lines', wide: true, translatable: true },
       ],
@@ -396,6 +400,38 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       }),
     },
     {
+      kind: 'list',
+      id: 'blog',
+      title: 'Blog',
+      titleKey: 'title',
+      fields: [
+        { key: 'title', label: 'Article Title', type: 'text', wide: true, translatable: true },
+        { key: 'slug', label: 'URL Slug (e.g. why-i-built-wikihub)', type: 'text' },
+        { key: 'pubDate', label: 'Publish Date', type: 'date' },
+        { key: 'category', label: 'Category', type: 'text', translatable: true },
+        { key: 'projectRepo', label: 'Repository URL (optional)', type: 'text' },
+        { key: 'coverImage', label: 'Cover Image (optional)', type: 'image', maxDim: 1600 },
+        { key: 'draft', label: 'Hide from public blog (Draft)', type: 'bool' },
+        { key: 'tags', label: 'Tags (comma separated)', type: 'csv', wide: true },
+        { key: 'description', label: 'Summary', type: 'textarea', wide: true, translatable: true },
+        { key: 'content', label: 'Article Body (Markdown)', type: 'textarea', wide: true, translatable: true },
+      ],
+      create: () => {
+        const id = `post-${uid()}`;
+        return {
+          id,
+          slug: id,
+          title: 'New Engineering Article',
+          description: '',
+          pubDate: new Date().toISOString().slice(0, 10),
+          category: 'DevOps',
+          tags: [],
+          draft: false,
+          content: '## Overview\n\nWrite your Markdown content here.',
+        };
+      },
+    },
+    {
       kind: 'object',
       id: 'activity',
       title: 'Activity (Integration)',
@@ -467,6 +503,208 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   };
 
   let adminLocale: 'en' | 'vi' = 'en';
+  const tAdm = (en: string, vi: string) => (adminLocale === 'vi' ? vi : en);
+
+  const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const MONTHS_VI = ['Th1', 'Th2', 'Th3', 'Th4', 'Th5', 'Th6', 'Th7', 'Th8', 'Th9', 'Th10', 'Th11', 'Th12'];
+  const FULL_MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const WEEKDAYS_EN = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
+  const WEEKDAYS_VI = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+
+  const formatMonthButtonLabel = (ym: string) => {
+    const m = /^(\d{4})-(\d{2})$/.exec(String(ym || '').trim());
+    if (!m) return '';
+    const idx = Number(m[2]) - 1;
+    if (idx < 0 || idx > 11) return ym;
+    return adminLocale === 'vi' ? `${MONTHS_VI[idx]} ${m[1]}` : `${MONTHS_EN[idx]} ${m[1]}`;
+  };
+
+  const formatDateButtonLabel = (iso: string) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || '').trim());
+    if (!m) return iso;
+    const idx = Number(m[2]) - 1;
+    if (adminLocale === 'vi') return `${m[3]}/${m[2]}/${m[1]}`;
+    return `${MONTHS_EN[idx] ?? m[2]} ${Number(m[3])}, ${m[1]}`;
+  };
+
+  const syncAdminUiLocale = () => {
+    const back = document.getElementById('admin-back-link');
+    if (back) {
+      back.textContent = tAdm('← Back to Portfolio', '← Quay lại trang Portfolio');
+      back.title = tAdm('Back to Portfolio', 'Quay lại trang Portfolio');
+    }
+    const h = document.getElementById('admin-heading');
+    if (h) h.textContent = tAdm('Edit content', 'Chỉnh sửa nội dung');
+    const barLabel = document.getElementById('unsaved-bar-label');
+    if (barLabel) barLabel.textContent = tAdm('You have unsaved changes', 'Bạn có thay đổi chưa lưu');
+    const barDiscard = document.getElementById('bar-btn-discard');
+    if (barDiscard) barDiscard.textContent = tAdm('Discard changes', 'Bỏ thay đổi');
+    const barSave = document.getElementById('bar-btn-save');
+    if (barSave) barSave.textContent = tAdm('Save changes', 'Lưu thay đổi');
+    const topSave = document.getElementById('btn-save');
+    if (topSave) topSave.textContent = tAdm('Save changes', 'Lưu thay đổi');
+    const mTitle = document.getElementById('unsaved-modal-title');
+    if (mTitle) mTitle.textContent = tAdm('Unsaved changes', 'Chưa lưu thay đổi');
+    const mBody = document.getElementById('unsaved-modal-body');
+    if (mBody) {
+      mBody.innerHTML = adminLocale === 'vi'
+        ? 'Bạn vừa chỉnh sửa nội dung hoặc tải ảnh lên nhưng chưa bấm <b>Lưu</b>. Nếu rời đi ngay bây giờ, thay đổi chưa lưu sẽ không hiển thị trên trang chủ.'
+        : 'You have modified content or uploaded media without clicking <b>Save</b>. Leaving now will discard uncommitted changes from the live portfolio.';
+    }
+    const mStay = document.getElementById('modal-btn-stay');
+    if (mStay) mStay.textContent = tAdm('Keep editing', 'Chỉnh tiếp');
+    const mDisc = document.getElementById('modal-btn-discard');
+    if (mDisc) mDisc.textContent = tAdm('Discard & leave', 'Rời đi (không lưu)');
+    const mSave = document.getElementById('modal-btn-save');
+    if (mSave) mSave.textContent = tAdm('Save & leave', 'Lưu & rời đi');
+  };
+
+  type PopoverState =
+    | { kind: 'month'; itemPath: string; side: 'start' | 'end'; viewYear: number; anchor: HTMLElement }
+    | { kind: 'date'; fieldPath: string; viewYear: number; viewMonth: number; anchor: HTMLElement };
+  let activePopover: PopoverState | null = null;
+  const calendarPopover = document.getElementById('admin-calendar-popover')!;
+
+  const closeCalendarPopover = () => {
+    activePopover = null;
+    calendarPopover.classList.add('hidden');
+    calendarPopover.innerHTML = '';
+  };
+
+  const positionPopover = (anchor: HTMLElement) => {
+    const rect = anchor.getBoundingClientRect();
+    const popW = 284;
+    const estH = activePopover?.kind === 'date' ? 320 : 250;
+    const left = Math.max(12, Math.min(window.innerWidth - popW - 12, rect.left));
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const top = spaceBelow >= estH + 12 ? rect.bottom + 6 : Math.max(12, rect.top - estH - 6);
+    calendarPopover.style.left = `${Math.round(left)}px`;
+    calendarPopover.style.top = `${Math.round(top)}px`;
+  };
+
+  const renderCalendarPopover = () => {
+    if (!activePopover) return;
+    if (activePopover.kind === 'month') {
+      const item = getPath(data, activePopover.itemPath) as any;
+      const mr = inferMonthRange(item || {});
+      const selectedYm = activePopover.side === 'start' ? mr.startDate : mr.isCurrent ? '' : mr.endDate;
+      const now = new Date();
+      const curY = now.getFullYear();
+      const curM = now.getMonth() + 1;
+      const months = adminLocale === 'vi' ? MONTHS_VI : MONTHS_EN;
+      calendarPopover.innerHTML = `
+        <div class="flex items-center justify-between pb-2.5 mb-2.5 border-b border-[var(--border)]">
+          <button type="button" data-pop-nav-year="-1" class="adm-btn px-2 py-1 text-xs" aria-label="Previous year">‹</button>
+          <span class="font-bold text-sm text-[var(--heading)]">${activePopover.viewYear}</span>
+          <button type="button" data-pop-nav-year="1" class="adm-btn px-2 py-1 text-xs" aria-label="Next year">›</button>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5 mb-3">
+          ${months
+            .map((label, idx) => {
+              const ym = `${activePopover!.viewYear}-${String(idx + 1).padStart(2, '0')}`;
+              const isSel = selectedYm === ym;
+              const isNow = curY === activePopover!.viewYear && curM === idx + 1;
+              return `<button type="button" data-pop-pick-month="${ym}" class="py-2 rounded-lg border text-center font-medium transition cursor-pointer ${
+                isSel
+                  ? 'bg-emerald-600 text-white border-emerald-600'
+                  : isNow
+                    ? 'border-emerald-500/60 text-emerald-500 bg-emerald-500/10 hover:bg-emerald-500/20'
+                    : 'border-[var(--border)] bg-[var(--bg)] hover:border-[var(--line-strong)] hover:bg-[var(--muted-bg)]'
+              }">${esc(label)}</button>`;
+            })
+            .join('')}
+        </div>
+        <div class="flex items-center justify-between gap-1.5 pt-2 border-t border-[var(--border)] text-[11px]">
+          <button type="button" data-pop-action="clear" class="adm-btn px-2 py-1 text-[11px]">${esc(tAdm('Clear', 'Xóa'))}</button>
+          <div class="flex items-center gap-1.5">
+            ${
+              activePopover.side === 'end'
+                ? `<button type="button" data-pop-action="present" class="px-2.5 py-1 rounded-lg border font-semibold cursor-pointer ${
+                    mr.isCurrent
+                      ? 'bg-emerald-600 text-white border-emerald-600'
+                      : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20'
+                  }">● ${esc(tAdm('Present', 'Hiện tại'))}</button>`
+                : ''
+            }
+            <button type="button" data-pop-action="this-month" class="adm-btn px-2 py-1 text-[11px]">${esc(tAdm('This month', 'Tháng này'))}</button>
+          </div>
+        </div>
+      `;
+    } else {
+      const rawVal = String(getPath(data, activePopover.fieldPath) ?? '');
+      const selectedIso = normalizeDateInputValue(rawVal);
+      const y = activePopover.viewYear;
+      const m = activePopover.viewMonth; // 0..11
+      const firstDay = new Date(y, m, 1);
+      const offset = (firstDay.getDay() + 6) % 7; // Monday=0 .. Sunday=6
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      const prevDays = new Date(y, m, 0).getDate();
+      const today = new Date();
+      const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+      const weekdays = adminLocale === 'vi' ? WEEKDAYS_VI : WEEKDAYS_EN;
+      const monthTitle = adminLocale === 'vi' ? `Tháng ${m + 1}, ${y}` : `${FULL_MONTHS_EN[m]} ${y}`;
+
+      const cells: string[] = [];
+      for (let i = 0; i < 42; i++) {
+        const dayNum = i - offset + 1;
+        let cy = y;
+        let cm = m;
+        let cd = dayNum;
+        let inCur = true;
+        if (dayNum < 1) {
+          inCur = false;
+          cm = m - 1;
+          if (cm < 0) { cm = 11; cy = y - 1; }
+          cd = prevDays + dayNum;
+        } else if (dayNum > daysInMonth) {
+          inCur = false;
+          cm = m + 1;
+          if (cm > 11) { cm = 0; cy = y + 1; }
+          cd = dayNum - daysInMonth;
+        }
+        const iso = `${cy}-${String(cm + 1).padStart(2, '0')}-${String(cd).padStart(2, '0')}`;
+        const isSel = selectedIso === iso;
+        const isToday = todayIso === iso;
+        cells.push(
+          `<button type="button" data-pop-pick-date="${iso}" class="h-8 rounded-lg flex items-center justify-center border transition cursor-pointer ${
+            isSel
+              ? 'bg-emerald-600 text-white border-emerald-600 font-bold'
+              : isToday
+                ? 'border-emerald-500/60 bg-emerald-500/10 text-emerald-500 font-semibold'
+                : inCur
+                  ? 'border-transparent hover:border-[var(--line-strong)] hover:bg-[var(--muted-bg)] text-[var(--fg)]'
+                  : 'border-transparent text-[var(--faint)] opacity-50 hover:opacity-100 hover:bg-[var(--muted-bg)]'
+          }">${cd}</button>`,
+        );
+      }
+
+      calendarPopover.innerHTML = `
+        <div class="flex items-center justify-between gap-1 pb-2.5 mb-2 border-b border-[var(--border)]">
+          <div class="flex items-center gap-1">
+            <button type="button" data-pop-nav-month="-12" class="adm-btn px-1.5 py-1 text-[11px]" title="Previous year">«</button>
+            <button type="button" data-pop-nav-month="-1" class="adm-btn px-2 py-1 text-[11px]" title="Previous month">‹</button>
+          </div>
+          <span class="font-bold text-xs text-[var(--heading)] truncate">${esc(monthTitle)}</span>
+          <div class="flex items-center gap-1">
+            <button type="button" data-pop-nav-month="1" class="adm-btn px-2 py-1 text-[11px]" title="Next month">›</button>
+            <button type="button" data-pop-nav-month="12" class="adm-btn px-1.5 py-1 text-[11px]" title="Next year">»</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-7 gap-1 mb-1 text-center text-[10px] text-[var(--muted-fg)] font-semibold">
+          ${weekdays.map((d) => `<span class="py-1">${d}</span>`).join('')}
+        </div>
+        <div class="grid grid-cols-7 gap-1 mb-2.5">
+          ${cells.join('')}
+        </div>
+        <div class="flex items-center justify-between gap-2 pt-2 border-t border-[var(--border)] text-[11px]">
+          <button type="button" data-pop-action="clear" class="adm-btn px-2.5 py-1 text-[11px]">${esc(tAdm('Clear', 'Xóa'))}</button>
+          <button type="button" data-pop-action="today" class="adm-btn px-2.5 py-1 text-[11px] border-emerald-500/40 text-emerald-500">${esc(tAdm('Today', 'Hôm nay'))}</button>
+        </div>
+      `;
+    }
+    calendarPopover.classList.remove('hidden');
+    positionPopover(activePopover.anchor);
+  };
 
   // ---- rendering ----
   const fieldHtml = (f: Field, base: string, value: any, item?: any): string => {
@@ -620,26 +858,46 @@ import BaseLayout from '../layouts/BaseLayout.astro';
             ? (adminLocale === 'vi'
                 ? formatMonthRangePeriod(mr.startDate, mr.endDate, mr.isCurrent).period_vi
                 : formatMonthRangePeriod(mr.startDate, mr.endDate, mr.isCurrent).period)
-            : (item?.period || 'Not set');
+            : (item?.period || tAdm('Not set', 'Chưa thiết lập'));
+        const startLabel = mr.startDate ? formatMonthButtonLabel(mr.startDate) : tAdm('Select month…', 'Chọn tháng…');
+        const endLabel = mr.isCurrent
+          ? `● ${tAdm('Present', 'Hiện tại')}`
+          : mr.endDate
+            ? formatMonthButtonLabel(mr.endDate)
+            : tAdm('Select month…', 'Chọn tháng…');
+        const calSvg = `<svg class="w-4 h-4 shrink-0 text-[var(--signal)]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>`;
         control = `<div class="rounded-xl border border-[var(--border)] bg-[var(--muted-bg)]/30 p-3.5 space-y-2.5">
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
             <div>
-              <span class="block text-[10px] font-mono uppercase tracking-wider text-[var(--muted-fg)] mb-1">From (Month / Year)</span>
-              <input type="month" class="adm-input" data-mr-start="${esc(itemPath)}" value="${esc(mr.startDate)}" onclick="this.showPicker&&this.showPicker()" />
+              <span class="block text-[10px] font-mono uppercase tracking-wider text-[var(--muted-fg)] mb-1.5">${esc(tAdm('From (Month / Year)', 'Từ (Tháng / Năm)'))}</span>
+              <div class="flex items-center gap-1.5">
+                <button type="button" class="adm-input flex items-center justify-between gap-2 text-left cursor-pointer" data-picker-open="month" data-mr-side="start" data-mr-path="${esc(itemPath)}">
+                  <span class="truncate ${mr.startDate ? 'text-[var(--fg)] font-medium' : 'text-[var(--muted-fg)]'}">${esc(startLabel)}</span>
+                  ${calSvg}
+                </button>
+                ${mr.startDate ? `<button type="button" class="adm-btn px-2 py-2 text-[11px]" data-mr-clear="${esc(itemPath)}:start" title="${esc(tAdm('Clear', 'Xóa'))}">×</button>` : ''}
+              </div>
             </div>
             <div>
-              <span class="block text-[10px] font-mono uppercase tracking-wider text-[var(--muted-fg)] mb-1">To (Month / Year)</span>
-              <input type="month" class="adm-input ${mr.isCurrent ? 'opacity-50' : ''}" data-mr-end="${esc(itemPath)}" value="${esc(mr.endDate)}" ${mr.isCurrent ? 'disabled' : ''} onclick="this.showPicker&&this.showPicker()" />
-            </div>
-            <div>
-              <label class="flex items-center gap-2 px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-mono cursor-pointer select-none">
-                <input type="checkbox" data-mr-present="${esc(itemPath)}" ${mr.isCurrent ? 'checked' : ''} />
-                <span class="text-[var(--fg)] font-semibold">Present (Đang làm/học)</span>
-              </label>
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <span class="text-[10px] font-mono uppercase tracking-wider text-[var(--muted-fg)]">${esc(tAdm('To (Month / Year)', 'Đến (Tháng / Năm)'))}</span>
+                <button type="button" data-mr-present-btn="${esc(itemPath)}" aria-pressed="${mr.isCurrent ? 'true' : 'false'}" class="px-2 py-0.5 rounded-full border text-[10px] font-mono font-semibold transition cursor-pointer ${
+                  mr.isCurrent
+                    ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-500'
+                    : 'border-[var(--border)] bg-[var(--card)] text-[var(--muted-fg)] hover:border-emerald-500/40 hover:text-[var(--fg)]'
+                }">● ${esc(tAdm('Present', 'Hiện tại'))}</button>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" class="adm-input flex items-center justify-between gap-2 text-left cursor-pointer ${mr.isCurrent ? 'border-emerald-500/45 bg-emerald-500/5 text-emerald-500' : ''}" data-picker-open="month" data-mr-side="end" data-mr-path="${esc(itemPath)}">
+                  <span class="truncate font-medium ${mr.isCurrent ? 'text-emerald-500' : mr.endDate ? 'text-[var(--fg)]' : 'text-[var(--muted-fg)] font-normal'}">${esc(endLabel)}</span>
+                  ${calSvg}
+                </button>
+                ${!mr.isCurrent && mr.endDate ? `<button type="button" class="adm-btn px-2 py-2 text-[11px]" data-mr-clear="${esc(itemPath)}:end" title="${esc(tAdm('Clear', 'Xóa'))}">×</button>` : ''}
+              </div>
             </div>
           </div>
           <div class="flex items-center justify-between text-[11px] font-mono text-[var(--muted-fg)]">
-            <span>Display: <strong data-mr-preview="${esc(itemPath)}" class="text-[var(--signal)]">${esc(previewLabel)}</strong></span>
+            <span>${esc(tAdm('Display:', 'Hiển thị:'))} <strong data-mr-preview="${esc(itemPath)}" class="text-[var(--signal)]">${esc(previewLabel)}</strong></span>
           </div>
         </div>`;
         break;
@@ -647,12 +905,18 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       case 'date': {
         const rawStr = String(displayValue ?? '').trim();
         const normDate = normalizeDateInputValue(rawStr);
+        const btnLabel = normDate
+          ? formatDateButtonLabel(normDate)
+          : rawStr || tAdm('Select date…', 'Chọn ngày…');
         control = `<div class="space-y-1">
-          <div class="flex items-center gap-2">
-            <input type="date" class="adm-input flex-1" ${attrs} value="${esc(normDate)}" onclick="this.showPicker&&this.showPicker()" />
-            ${rawStr ? `<button type="button" class="adm-btn text-xs shrink-0" data-clear="${esc(path)}">Clear</button>` : ''}
+          <div class="flex items-center gap-1.5">
+            <button type="button" class="adm-input flex-1 flex items-center justify-between gap-2 text-left cursor-pointer" data-picker-open="date" data-date-path="${esc(path)}">
+              <span class="truncate ${normDate || rawStr ? 'text-[var(--fg)] font-medium' : 'text-[var(--muted-fg)]'}">${esc(btnLabel)}</span>
+              <svg class="w-4 h-4 shrink-0 text-[var(--signal)]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+            </button>
+            ${rawStr ? `<button type="button" class="adm-btn px-2.5 py-2 text-xs shrink-0" data-clear="${esc(path)}" title="${esc(tAdm('Clear', 'Xóa'))}">×</button>` : ''}
           </div>
-          ${rawStr && rawStr !== normDate ? `<p class="text-[10px] font-mono text-[var(--muted-fg)]">Stored label: ${esc(rawStr)} (pick a calendar date to update)</p>` : ''}
+          ${rawStr && rawStr !== normDate ? `<p class="text-[10px] font-mono text-[var(--muted-fg)]">Stored label: ${esc(rawStr)}</p>` : ''}
         </div>`;
         break;
       }
@@ -726,9 +990,9 @@ import BaseLayout from '../layouts/BaseLayout.astro';
                   </div>
                   <div class="flex items-center gap-2 pt-2 border-t border-zinc-200 dark:border-zinc-800 text-xs">
                     <button type="button" class="adm-btn flex-1 text-center font-medium cursor-pointer ${isSelected ? 'bg-emerald-600 text-white border-emerald-600' : ''}" data-select-theme="${esc(t.id)}">
-                      ${isSelected ? 'Đang chọn' : 'Chọn theme này'}
+                      ${isSelected ? esc(tAdm('Selected', 'Đang chọn')) : esc(tAdm('Select theme', 'Chọn theme này'))}
                     </button>
-                    <a href="/?preview=${esc(t.id)}" data-preview-theme="${esc(t.id)}" target="_blank" rel="noopener noreferrer" class="adm-btn text-center hover:text-emerald-500" title="Mở tab mới xem trước dữ liệu thật">
+                    <a href="/?preview=${esc(t.id)}" data-preview-theme="${esc(t.id)}" target="_blank" rel="noopener noreferrer" class="adm-btn text-center hover:text-emerald-500" title="${esc(tAdm('Open preview in new tab with live data', 'Mở tab mới xem trước dữ liệu thật'))}">
                       Preview ↗
                     </a>
                   </div>
@@ -819,7 +1083,11 @@ import BaseLayout from '../layouts/BaseLayout.astro';
                         : t.id === 'ascii'
                         ? ['ASCII Art', 'CLI Monospace', 'Compact Terminal']
                         : t.id === 'editorial'
-                        ? ['3D Book Unfold', 'CI/CD Pipeline', 'Observability']
+                        ? ['3D Book Unfold', 'CI/CD Pipeline', 'High-Contrast Slate']
+                        : t.id === 'blueprint'
+                        ? ['CAD Grid', 'Title Block', 'Light / Dark']
+                        : t.id === 'telemetry'
+                        ? ['Control Plane', 'Service Catalog', 'Light / Dark']
                         : ['Modern Clean', 'Minimalist', 'Light/Dark']
                       ).map((f) => `<span class="px-2 py-0.5 rounded-md bg-[var(--muted-bg)] text-[10px] font-mono text-[var(--muted-fg)]">${esc(f)}</span>`).join('')}
                     </div>
@@ -831,9 +1099,9 @@ import BaseLayout from '../layouts/BaseLayout.astro';
                         ? 'bg-emerald-600 text-white border-emerald-600'
                         : 'hover:border-emerald-500 hover:text-emerald-500'
                     }" data-select-theme="${esc(t.id)}">
-                      ${isSelected ? '✓ Đang chọn làm mặc định' : 'Đặt làm Theme mặc định'}
+                      ${isSelected ? esc(tAdm('✓ Selected as Default', '✓ Đang chọn làm mặc định')) : esc(tAdm('Set as Default Theme', 'Đặt làm Theme mặc định'))}
                     </button>
-                    <a href="/?preview=${esc(t.id)}" data-preview-theme="${esc(t.id)}" target="_blank" rel="noopener noreferrer" class="adm-btn inline-flex items-center gap-1 text-center hover:text-emerald-500" title="Mở tab mới xem trước giao diện với dữ liệu thật">
+                    <a href="/?preview=${esc(t.id)}" data-preview-theme="${esc(t.id)}" target="_blank" rel="noopener noreferrer" class="adm-btn inline-flex items-center gap-1 text-center hover:text-emerald-500" title="${esc(tAdm('Open preview in a new tab with live data', 'Mở tab mới xem trước giao diện với dữ liệu thật'))}">
                       <span>Preview</span>
                       <span>↗</span>
                     </a>
@@ -846,11 +1114,16 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
           <div class="rounded-xl border border-[var(--border)] bg-[var(--muted-bg)]/40 p-4 text-xs text-[var(--muted-fg)] space-y-2">
             <p class="font-semibold text-[var(--heading)] flex items-center gap-1.5">
-              <span>💡 Hướng dẫn chuyển đổi giao diện:</span>
+              <span>${esc(tAdm('💡 Theme Switching Guide:', '💡 Hướng dẫn chuyển đổi giao diện:'))}</span>
             </p>
             <ul class="list-disc list-inside space-y-1 pl-1">
-              <li><b>Preview ↗:</b> Mở tab mới xem trước giao diện với dữ liệu thật của bạn mà <i>không</i> làm thay đổi trang đang hiển thị với người dùng khác.</li>
-              <li><b>Đặt làm Theme mặc định:</b> Đánh dấu theme này làm mặc định. Nhấn <b>Save changes</b> ở góc trên để lưu lên Supabase/IndexedDB và áp dụng toàn cầu cho khách truy cập.</li>
+              ${
+                adminLocale === 'vi'
+                  ? `<li><b>Preview ↗:</b> Mở tab mới xem trước giao diện với dữ liệu thật mà <i>không</i> thay đổi trang công khai.</li>
+                     <li><b>Đặt làm Theme mặc định:</b> Chọn theme làm mặc định rồi nhấn <b>Lưu thay đổi</b> để xuất bản toàn cầu.</li>`
+                  : `<li><b>Preview ↗:</b> Open a new tab to inspect any theme with your live data <i>without</i> altering what visitors see.</li>
+                     <li><b>Set as Default Theme:</b> Stage a theme as default, then press <b>Save changes</b> above to publish globally.</li>`
+              }
             </ul>
           </div>
         </div>
@@ -1023,7 +1296,9 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         ? 'experience'
         : path.startsWith('education')
           ? 'education'
-          : fallback;
+          : path.startsWith('blog')
+            ? 'blog'
+            : fallback;
 
   const onEdit = (e: Event) => {
     const el = e.target as HTMLInputElement;
@@ -1118,7 +1393,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       try {
         let n = 0;
         for (const file of Array.from(el.files)) {
-          setStatus(`Uploading photo ${++n}/${el.files.length}…`, 'muted');
+          setStatus(tAdm(`Uploading photo ${++n}/${el.files.length}…`, `Đang tải ảnh ${++n}/${el.files.length}…`), 'muted');
+          const exif = await extractPhotoMetadata(file);
           const url = await processFile(file, 'gallery', 1600);
           const baseName = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim() || 'Photo';
           data.gallery.unshift({
@@ -1126,10 +1402,10 @@ import BaseLayout from '../layouts/BaseLayout.astro';
             title: baseName,
             description: '',
             image: url,
-            date: new Date().toISOString().slice(0, 10),
-            location: '',
+            date: exif.date,
+            location: exif.location,
             tags: [],
-            details: [],
+            details: exif.details,
           });
         }
         queueSave();
@@ -1203,15 +1479,23 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     }
     if (el.dataset?.upload && el.files?.[0]) {
       try {
-        setStatus('Processing image…');
+        setStatus(tAdm('Processing image…', 'Đang xử lý ảnh…'));
+        const file = el.files[0];
+        const galleryMatch = /^gallery\.(\d+)\.image$/.exec(el.dataset.upload);
+        const exif = galleryMatch ? await extractPhotoMetadata(file) : null;
         const url = await processFile(
-          el.files[0],
+          file,
           folderForPath(el.dataset.upload, 'gallery'),
           Number(el.dataset.maxdim) || 1600,
         );
         setPath(data, el.dataset.upload, url);
         if (el.dataset.upload === 'identity.avatar') {
           setPath(data, 'identity.avatarUpdatedAt', new Date().toISOString());
+        } else if (galleryMatch && exif && data.gallery[Number(galleryMatch[1])]) {
+          const targetItem = data.gallery[Number(galleryMatch[1])];
+          targetItem.date = exif.date;
+          targetItem.location = exif.location;
+          targetItem.details = exif.details;
         }
         queueSave();
         render();
@@ -1223,9 +1507,171 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     onEdit(e);
   });
 
+  const applyMonthRangeValues = (itemPath: string, updates: { startDate?: string; endDate?: string; isCurrent?: boolean }) => {
+    const item = getPath(data, itemPath) as any;
+    if (!item) return;
+    const cur = inferMonthRange(item);
+    if (updates.startDate !== undefined) item.startDate = updates.startDate;
+    else if (item.startDate === undefined) item.startDate = cur.startDate;
+    if (updates.endDate !== undefined) item.endDate = updates.endDate;
+    else if (item.endDate === undefined) item.endDate = cur.endDate;
+    if (updates.isCurrent !== undefined) {
+      item.isCurrent = updates.isCurrent;
+      if (updates.isCurrent) item.endDate = '';
+    } else if (item.isCurrent === undefined) {
+      item.isCurrent = cur.isCurrent;
+    }
+    const { period, period_vi } = formatMonthRangePeriod(item.startDate, item.endDate, Boolean(item.isCurrent));
+    item.period = period;
+    item.period_vi = period_vi;
+  };
+
+  calendarPopover.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const target = e.target as HTMLElement;
+    const navYearBtn = target.closest<HTMLElement>('[data-pop-nav-year]');
+    if (navYearBtn && activePopover?.kind === 'month') {
+      activePopover.viewYear += Number(navYearBtn.dataset.popNavYear);
+      renderCalendarPopover();
+      return;
+    }
+    const navMonthBtn = target.closest<HTMLElement>('[data-pop-nav-month]');
+    if (navMonthBtn && activePopover?.kind === 'date') {
+      const delta = Number(navMonthBtn.dataset.popNavMonth);
+      const d = new Date(activePopover.viewYear, activePopover.viewMonth + delta, 1);
+      activePopover.viewYear = d.getFullYear();
+      activePopover.viewMonth = d.getMonth();
+      renderCalendarPopover();
+      return;
+    }
+    const pickMonthBtn = target.closest<HTMLElement>('[data-pop-pick-month]');
+    if (pickMonthBtn && activePopover?.kind === 'month') {
+      const ym = pickMonthBtn.dataset.popPickMonth!;
+      if (activePopover.side === 'start') {
+        applyMonthRangeValues(activePopover.itemPath, { startDate: ym });
+      } else {
+        applyMonthRangeValues(activePopover.itemPath, { endDate: ym, isCurrent: false });
+      }
+      closeCalendarPopover();
+      queueSave();
+      render();
+      return;
+    }
+    const pickDateBtn = target.closest<HTMLElement>('[data-pop-pick-date]');
+    if (pickDateBtn && activePopover?.kind === 'date') {
+      setPath(data, activePopover.fieldPath, pickDateBtn.dataset.popPickDate!);
+      closeCalendarPopover();
+      queueSave();
+      render();
+      return;
+    }
+    const actBtn = target.closest<HTMLElement>('[data-pop-action]');
+    if (actBtn && activePopover) {
+      const act = actBtn.dataset.popAction;
+      const now = new Date();
+      if (activePopover.kind === 'month') {
+        if (act === 'clear') {
+          if (activePopover.side === 'start') applyMonthRangeValues(activePopover.itemPath, { startDate: '' });
+          else applyMonthRangeValues(activePopover.itemPath, { endDate: '', isCurrent: false });
+        } else if (act === 'this-month') {
+          const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+          if (activePopover.side === 'start') applyMonthRangeValues(activePopover.itemPath, { startDate: ym });
+          else applyMonthRangeValues(activePopover.itemPath, { endDate: ym, isCurrent: false });
+        } else if (act === 'present') {
+          applyMonthRangeValues(activePopover.itemPath, { isCurrent: true, endDate: '' });
+        }
+      } else {
+        if (act === 'clear') {
+          setPath(data, activePopover.fieldPath, '');
+        } else if (act === 'today') {
+          const iso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+          setPath(data, activePopover.fieldPath, iso);
+        }
+      }
+      closeCalendarPopover();
+      queueSave();
+      render();
+    }
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!activePopover) return;
+    const t = e.target as HTMLElement;
+    if (calendarPopover.contains(t) || t.closest('[data-picker-open]')) return;
+    closeCalendarPopover();
+  });
+
   panel.addEventListener('click', (e) => {
     const t = e.target as HTMLElement;
     if (t.closest('[data-stop]')) e.preventDefault(); // don't toggle <details>
+
+    const pickerBtn = t.closest<HTMLElement>('[data-picker-open]');
+    if (pickerBtn) {
+      e.stopPropagation();
+      const kind = pickerBtn.dataset.pickerOpen;
+      if (kind === 'month') {
+        const itemPath = pickerBtn.dataset.mrPath!;
+        const side = pickerBtn.dataset.mrSide === 'end' ? 'end' : 'start';
+        if (activePopover?.kind === 'month' && activePopover.itemPath === itemPath && activePopover.side === side) {
+          closeCalendarPopover();
+          return;
+        }
+        const item = getPath(data, itemPath) as any;
+        const mr = inferMonthRange(item || {});
+        const val = side === 'start' ? mr.startDate : mr.endDate;
+        const yrMatch = /^(\d{4})-/.exec(val || '');
+        activePopover = {
+          kind: 'month',
+          itemPath,
+          side,
+          viewYear: yrMatch ? Number(yrMatch[1]) : new Date().getFullYear(),
+          anchor: pickerBtn,
+        };
+        renderCalendarPopover();
+      } else if (kind === 'date') {
+        const fieldPath = pickerBtn.dataset.datePath!;
+        if (activePopover?.kind === 'date' && activePopover.fieldPath === fieldPath) {
+          closeCalendarPopover();
+          return;
+        }
+        const rawVal = String(getPath(data, fieldPath) ?? '');
+        const norm = normalizeDateInputValue(rawVal);
+        const now = new Date();
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(norm);
+        activePopover = {
+          kind: 'date',
+          fieldPath,
+          viewYear: m ? Number(m[1]) : now.getFullYear(),
+          viewMonth: m ? Number(m[2]) - 1 : now.getMonth(),
+          anchor: pickerBtn,
+        };
+        renderCalendarPopover();
+      }
+      return;
+    }
+
+    const mrPresentBtn = t.closest<HTMLElement>('[data-mr-present-btn]');
+    if (mrPresentBtn) {
+      const itemPath = mrPresentBtn.dataset.mrPresentBtn!;
+      const item = getPath(data, itemPath) as any;
+      const cur = inferMonthRange(item || {});
+      applyMonthRangeValues(itemPath, { isCurrent: !cur.isCurrent });
+      closeCalendarPopover();
+      queueSave();
+      render();
+      return;
+    }
+
+    const mrClearBtn = t.closest<HTMLElement>('[data-mr-clear]');
+    if (mrClearBtn) {
+      const [itemPath, side] = mrClearBtn.dataset.mrClear!.split(':');
+      if (side === 'start') applyMonthRangeValues(itemPath, { startDate: '' });
+      else applyMonthRangeValues(itemPath, { endDate: '', isCurrent: false });
+      closeCalendarPopover();
+      queueSave();
+      render();
+      return;
+    }
 
     const previewLink = t.closest<HTMLAnchorElement>('[data-preview-theme]');
     if (previewLink) {
@@ -1318,7 +1764,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       openDetailsMap.set(s.id, set);
     } else if (btn.dataset.del) {
       const [id, i] = btn.dataset.del.split(':');
-      if (!confirm('Delete this item?')) return;
+      if (!confirm(tAdm('Delete this item?', 'Xóa mục này?'))) return;
       (data[id as keyof PortfolioData] as unknown[]).splice(Number(i), 1);
     } else if (btn.dataset.move) {
       const [id, i, d] = btn.dataset.move.split(':');
@@ -1347,6 +1793,26 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   });
 
   // Admin Language Switcher (EN | VI)
+  const updateAdminNote = (sessionRole?: string) => {
+    const noteEl = document.getElementById('admin-note');
+    if (!noteEl) return;
+    if (adminLocale === 'vi') {
+      noteEl.textContent =
+        '🇻🇳 Chế độ biên tập Tiếng Việt: Nhập bản dịch tiếng Việt cho các trường nội dung. Trường nào bỏ trống sẽ tự động hiển thị bản Tiếng Anh mặc định.';
+      return;
+    }
+    if (!isSupabaseConfigured) {
+      noteEl.innerHTML =
+        '🇬🇧 Editing English content (global default) in <b>Local Mode</b>. Edits are staged in IndexedDB drafts.';
+    } else if (sessionRole === 'root') {
+      noteEl.innerHTML =
+        '🇬🇧 Editing English content (global default) as <b>Repo Owner (ROOT)</b>. Press <b>Save changes</b> (or <code>Ctrl+S</code>) to publish live.';
+    } else {
+      noteEl.innerHTML =
+        '🇬🇧 Editing English content (global default). Press <b>Save changes</b> (or <code>Ctrl+S</code>) to publish your edits live.';
+    }
+  };
+
   document.querySelectorAll<HTMLElement>('[data-admin-lang]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const targetLang = btn.dataset.adminLang as 'en' | 'vi';
@@ -1355,14 +1821,9 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       document.querySelectorAll<HTMLElement>('[data-admin-lang]').forEach((b) => {
         b.dataset.active = b.dataset.adminLang === adminLocale ? 'true' : 'false';
       });
-      const note = document.getElementById('admin-note');
-      if (note) {
-        note.classList.remove('hidden');
-        note.textContent =
-          adminLocale === 'vi'
-            ? '🇻🇳 Chế độ biên tập Tiếng Việt: Nhập bản dịch tiếng Việt cho các trường nội dung. Nếu bỏ trống trường nào, hệ thống sẽ tự động hiển thị theo tiếng Anh mặc định.'
-            : '🇬🇧 Chế độ biên tập Tiếng Anh (Mặc định toàn cầu cho khách truy cập lần đầu).';
-      }
+      syncAdminUiLocale();
+      updateAdminNote();
+      closeCalendarPopover();
       render();
     });
   });
@@ -1384,7 +1845,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       const parsed = JSON.parse(await file.text());
       if (typeof parsed !== 'object' || !parsed || Array.isArray(parsed)) throw new Error('bad');
       data = mergePortfolioData(defaultPortfolioData, parsed);
-      for (const k of ['skills', 'certifications', 'experience', 'education', 'projects', 'gallery'] as const) {
+      for (const k of ['skills', 'certifications', 'experience', 'education', 'projects', 'gallery', 'blog'] as const) {
         if (!Array.isArray(data[k])) (data as any)[k] = [];
       }
       queueSave();
@@ -1468,12 +1929,12 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   barSaveBtn.addEventListener('click', () => saveAll());
 
   barDiscardBtn.addEventListener('click', async () => {
-    if (!confirm('Bỏ các thay đổi chưa lưu?')) return;
+    if (!confirm(tAdm('Discard unsaved changes?', 'Bỏ các thay đổi chưa lưu?'))) return;
     await clearStored();
     isDirty = false;
     syncDirtyUi();
     await startEditor();
-    setStatus('Changes discarded', 'muted');
+    setStatus(tAdm('Changes discarded', 'Đã bỏ thay đổi'), 'muted');
   });
 
   // Ctrl+S / Cmd+S shortcut to save
@@ -1482,9 +1943,12 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       e.preventDefault();
       saveAll();
     }
-    if (e.key === 'Escape' && !unsavedModal.classList.contains('hidden')) {
-      unsavedModal.classList.add('hidden');
-      pendingHref = null;
+    if (e.key === 'Escape') {
+      closeCalendarPopover();
+      if (!unsavedModal.classList.contains('hidden')) {
+        unsavedModal.classList.add('hidden');
+        pendingHref = null;
+      }
     }
   });
 
@@ -1640,6 +2104,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     if (!Array.isArray(data.experience)) data.experience = [];
     if (!Array.isArray(data.skills)) data.skills = [];
     if (!Array.isArray(data.projects)) data.projects = [];
+    if (!Array.isArray(data.blog)) data.blog = [];
     if (!data.activity) data.activity = { enabled: false };
     if (!Array.isArray(data.identity.socials)) {
       data.identity.socials = resolveIdentitySocials(data.identity, { includeEmpty: false });
@@ -1687,15 +2152,12 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       }
       if (accountLabel) {
         const email = session.user?.email || '';
-        const role = getSessionRole(session);
         const label = getSessionLabel(session);
         accountLabel.textContent = label || email || 'Owner';
         accountLabel.title = email ? `Signed in as ${email}` : '';
       }
-      note.innerHTML =
-        getSessionRole(session) === 'root'
-          ? 'Signed in as <b>Repo Owner (ROOT)</b> via GitHub. Press <b>Save changes</b> (or <code>Ctrl+S</code>) to save your edits live.'
-          : 'Press <b>Save changes</b> (or <code>Ctrl+S</code>) to save your edits and uploaded images to your live site.';
+      syncAdminUiLocale();
+      updateAdminNote(getSessionRole(session));
     } else if (signedIn && !isSupabaseConfigured) {
       if (authGroup) {
         authGroup.classList.add('hidden');
@@ -1705,7 +2167,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         localBadge.classList.remove('hidden');
         localBadge.classList.add('inline-flex');
       }
-      note.innerHTML = 'Running in <b>Local Mode</b> (Supabase not configured). Edits are saved to local IndexedDB drafts. Use <b>Export content.json</b> to commit changes.';
+      syncAdminUiLocale();
+      updateAdminNote();
     } else {
       try {
         localStorage.removeItem(ADMIN_PREVIEW_GRANT_KEY);

@@ -1,0 +1,276 @@
+---
+import { portfolioData } from '../../data/portfolio';
+import {
+  renderBlueprintActivityHtml,
+  renderBlueprintCertsHtml,
+  renderBlueprintEducationHtml,
+  renderBlueprintExperienceHtml,
+  renderBlueprintHeroHtml,
+  renderBlueprintProjectsHtml,
+  renderBlueprintSkillsHtml,
+} from './blueprint-renderers';
+
+const heroHtml = renderBlueprintHeroHtml(portfolioData, 'en');
+const projectsHtml = renderBlueprintProjectsHtml(portfolioData.projects, 'en');
+const expHtml = renderBlueprintExperienceHtml(portfolioData.experience, 'en');
+const eduHtml = renderBlueprintEducationHtml(portfolioData.education ?? [], 'en');
+const certsHtml = renderBlueprintCertsHtml(portfolioData.certifications, 'en');
+const skillsHtml = renderBlueprintSkillsHtml(portfolioData.skills, 'en');
+const activityHtml = renderBlueprintActivityHtml(portfolioData, 'en');
+---
+
+<div class="bp-root min-h-screen" data-bp-root="true">
+  <div class="mx-auto max-w-[74rem] px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-16">
+    <!-- 01. Hero Drafting Plate -->
+    <section id="about" class="scroll-mt-24">
+      <div id="bp-hero-mount" set:html={heroHtml}></div>
+    </section>
+
+    <!-- 02. System Topology (Projects) -->
+    <section id="projects" class="scroll-mt-24 space-y-5">
+      <div class="flex items-end justify-between border-b border-[var(--bp-rule)] pb-3">
+        <div>
+          <p class="font-mono text-xs uppercase tracking-[0.2em] text-[var(--bp-accent)]" data-bp-i18n="projectsTag">01 // SYSTEM BLUEPRINTS</p>
+          <h2 class="text-2xl sm:text-3xl font-bold text-[var(--bp-ink)] mt-1" data-bp-i18n="projectsHeading">Projects</h2>
+        </div>
+        <span class="font-mono text-xs text-[var(--bp-muted)]">SCALE 1:1</span>
+      </div>
+      <div id="bp-projects-mount" class="grid grid-cols-1 md:grid-cols-2 gap-6" set:html={projectsHtml}></div>
+    </section>
+
+    <!-- 03. Execution Log (Experience) -->
+    <section id="experience" class="scroll-mt-24 space-y-5">
+      <div class="border-b border-[var(--bp-rule)] pb-3">
+        <p class="font-mono text-xs uppercase tracking-[0.2em] text-[var(--bp-accent)]" data-bp-i18n="expTag">02 // OPERATIONS LOG</p>
+        <h2 class="text-2xl sm:text-3xl font-bold text-[var(--bp-ink)] mt-1" data-bp-i18n="expHeading">Experience</h2>
+      </div>
+      <div id="bp-experience-mount" class="space-y-5" set:html={expHtml}></div>
+    </section>
+
+    <!-- 04. Academic Foundations & Certifications -->
+    <section id="education" class="scroll-mt-24 grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <div class="lg:col-span-7 space-y-5">
+        <div class="border-b border-[var(--bp-rule)] pb-3">
+          <p class="font-mono text-xs uppercase tracking-[0.2em] text-[var(--bp-accent)]" data-bp-i18n="eduTag">03 // ACADEMIC SPEC</p>
+          <h2 class="text-2xl font-bold text-[var(--bp-ink)] mt-1" data-bp-i18n="eduHeading">Education</h2>
+        </div>
+        <div id="bp-education-mount" class="space-y-4" set:html={eduHtml}></div>
+      </div>
+
+      <div id="certifications" class="lg:col-span-5 space-y-5 scroll-mt-24">
+        <div class="border-b border-[var(--bp-rule)] pb-3">
+          <p class="font-mono text-xs uppercase tracking-[0.2em] text-[var(--bp-accent)]" data-bp-i18n="certTag">04 // COMPLIANCE</p>
+          <h2 class="text-2xl font-bold text-[var(--bp-ink)] mt-1" data-bp-i18n="certHeading">Certifications</h2>
+        </div>
+        <div id="bp-certs-mount" class="space-y-4" set:html={certsHtml}></div>
+      </div>
+    </section>
+
+    <!-- 05. Technical Subsystems (Skills) -->
+    <section id="skills" class="scroll-mt-24 space-y-5">
+      <div class="border-b border-[var(--bp-rule)] pb-3">
+        <p class="font-mono text-xs uppercase tracking-[0.2em] text-[var(--bp-accent)]" data-bp-i18n="skillsTag">05 // SUBSYSTEM MATRIX</p>
+        <h2 class="text-2xl sm:text-3xl font-bold text-[var(--bp-ink)] mt-1" data-bp-i18n="skillsHeading">Skills</h2>
+      </div>
+      <div id="bp-skills-mount" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" set:html={skillsHtml}></div>
+    </section>
+
+    <!-- 06. Telemetry Activity -->
+    <section id="activity" class="scroll-mt-24 space-y-5">
+      <div class="border-b border-[var(--bp-rule)] pb-3">
+        <p class="font-mono text-xs uppercase tracking-[0.2em] text-[var(--bp-accent)]" data-bp-i18n="actTag">06 // COMMIT TELEMETRY</p>
+        <h2 class="text-2xl sm:text-3xl font-bold text-[var(--bp-ink)] mt-1" data-bp-i18n="actHeading">Activity</h2>
+      </div>
+      <div id="bp-activity-mount" set:html={activityHtml}></div>
+    </section>
+
+    <!-- 07. Contact Title Block & Footer -->
+    <footer id="contact" class="scroll-mt-24 bp-frame p-6 sm:p-8 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <p class="font-mono text-xs uppercase tracking-[0.2em] text-[var(--bp-accent)]" data-bp-i18n="contactTag">07 // DISPATCH</p>
+          <h2 class="text-2xl font-bold text-[var(--bp-ink)] mt-1" data-bp-i18n="contactHeading">Let's talk infrastructure.</h2>
+          <p class="text-sm text-[var(--bp-muted)] mt-1" data-bp-i18n="contactSub">Open for DevOps, SRE, and Cloud Native Systems engineering.</p>
+        </div>
+        <div class="flex flex-wrap gap-2.5">
+          <a data-bind="email" data-bind-keep-text="true" href={`mailto:${portfolioData.identity.email}`} class="bp-btn-primary">
+            <i class="fa-regular fa-paper-plane text-xs"></i>
+            <span data-bp-i18n="contactBtn">Send Email</span>
+          </a>
+          <a href="/blog" class="bp-btn-ghost">Blog</a>
+          <a href="/gallery" class="bp-btn-ghost">Gallery</a>
+        </div>
+      </div>
+      <div class="pt-4 border-t border-[var(--bp-rule)] flex flex-wrap items-center justify-between gap-3 font-mono text-xs text-[var(--bp-muted)]">
+        <span data-bind="name">{portfolioData.identity.name}</span>
+        <span>ARCHITECTURAL BLUEPRINT // REV 2.0</span>
+      </div>
+    </footer>
+  </div>
+</div>
+
+<style is:global>
+  html:not(.dark)[data-portfolio-theme="blueprint"] {
+    --bp-bg: #f4f8fc;
+    --bp-surface: #ffffff;
+    --bp-rule: rgba(2, 132, 199, 0.22);
+    --bp-rule-strong: rgba(2, 132, 199, 0.55);
+    --bp-grid: rgba(2, 132, 199, 0.08);
+    --bp-ink: #0b1e36;
+    --bp-muted: #405875;
+    --bp-accent: #0284c7;
+    --bp-ok: #059669;
+    --bp-warn: #d97706;
+    --bg: #f4f8fc;
+    --card: #ffffff;
+    --border: rgba(2, 132, 199, 0.24);
+    --fg: #0b1e36;
+    --muted-fg: #405875;
+    --signal: #0284c7;
+  }
+
+  html.dark[data-portfolio-theme="blueprint"] {
+    --bp-bg: #071324;
+    --bp-surface: #0b1b33;
+    --bp-rule: rgba(56, 189, 248, 0.24);
+    --bp-rule-strong: rgba(56, 189, 248, 0.6);
+    --bp-grid: rgba(56, 189, 248, 0.08);
+    --bp-ink: #edf6ff;
+    --bp-muted: #93b4d7;
+    --bp-accent: #38bdf8;
+    --bp-ok: #34d399;
+    --bp-warn: #fbbf24;
+    --bg: #071324;
+    --card: #0b1b33;
+    --border: rgba(56, 189, 248, 0.25);
+    --fg: #edf6ff;
+    --muted-fg: #93b4d7;
+    --signal: #38bdf8;
+  }
+
+  html[data-portfolio-theme="blueprint"] .bp-root {
+    background-color: var(--bp-bg);
+    background-image:
+      linear-gradient(to right, var(--bp-grid) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--bp-grid) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
+
+  .bp-frame {
+    background-color: var(--bp-surface);
+    border: 1px solid var(--bp-rule);
+    position: relative;
+  }
+
+  .bp-btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.45rem 0.85rem;
+    border: 1px solid var(--bp-rule);
+    background: var(--bp-bg);
+    color: var(--bp-ink);
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.75rem;
+    font-weight: 500;
+    transition: border-color 0.2s ease, color 0.2s ease;
+  }
+  .bp-btn-ghost:hover {
+    border-color: var(--bp-accent);
+    color: var(--bp-accent);
+  }
+
+  .bp-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.45rem 0.95rem;
+    border: 1px solid var(--bp-accent);
+    background: var(--bp-accent);
+    color: #061322;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.2s ease;
+  }
+  .bp-btn-primary:hover {
+    opacity: 0.9;
+  }
+
+  .bp-hm-0 { background: color-mix(in srgb, var(--bp-rule) 40%, transparent); }
+  .bp-hm-1 { background: color-mix(in srgb, var(--bp-accent) 30%, transparent); }
+  .bp-hm-2 { background: color-mix(in srgb, var(--bp-accent) 55%, transparent); }
+  .bp-hm-3 { background: color-mix(in srgb, var(--bp-accent) 80%, transparent); }
+  .bp-hm-4 { background: var(--bp-accent); }
+</style>
+
+<script>
+  import type { PortfolioData } from '../../data/portfolio';
+  import { portfolioData } from '../../data/portfolio';
+  import { getLocale } from '../../i18n/locale-store';
+  import { localizePortfolioData } from '../../i18n/translate';
+  import type { Locale } from '../../i18n/types';
+  import {
+    renderBlueprintActivityHtml,
+    renderBlueprintCertsHtml,
+    renderBlueprintEducationHtml,
+    renderBlueprintExperienceHtml,
+    renderBlueprintHeroHtml,
+    renderBlueprintProjectsHtml,
+    renderBlueprintSkillsHtml,
+  } from './blueprint-renderers';
+
+  const wrapper = document.querySelector<HTMLElement>('[data-bp-root="true"]');
+  if (wrapper) {
+    let latestRaw: PortfolioData = portfolioData;
+
+    const applyBlueprintLocaleAndData = (raw: PortfolioData, locale: Locale) => {
+      const d = localizePortfolioData(raw, locale);
+      const isVi = locale === 'vi';
+
+      const labels: Record<string, string> = {
+        projectsHeading: isVi ? 'Dự án' : 'Projects',
+        expHeading: isVi ? 'Kinh nghiệm' : 'Experience',
+        eduHeading: isVi ? 'Học vấn' : 'Education',
+        certHeading: isVi ? 'Chứng chỉ' : 'Certifications',
+        skillsHeading: isVi ? 'Kỹ năng' : 'Skills',
+        actHeading: isVi ? 'Hoạt động' : 'Activity',
+        contactHeading: isVi ? 'Kết nối hạ tầng.' : "Let's talk infrastructure.",
+        contactSub: isVi
+          ? 'Sẵn sàng cho các cơ hội DevOps, SRE và Cloud Native Systems.'
+          : 'Open for DevOps, SRE, and Cloud Native Systems engineering.',
+        contactBtn: isVi ? 'Gửi Email' : 'Send Email',
+      };
+      wrapper.querySelectorAll<HTMLElement>('[data-bp-i18n]').forEach((el) => {
+        const key = el.dataset.bpI18n;
+        if (key && labels[key]) el.textContent = labels[key];
+      });
+
+      const mount = (id: string, markup: string) => {
+        const el = wrapper.querySelector<HTMLElement>(`#${id}`);
+        if (el) el.innerHTML = markup;
+      };
+      mount('bp-hero-mount', renderBlueprintHeroHtml(d, locale));
+      mount('bp-projects-mount', renderBlueprintProjectsHtml(d.projects || [], locale));
+      mount('bp-experience-mount', renderBlueprintExperienceHtml(d.experience || [], locale));
+      mount('bp-education-mount', renderBlueprintEducationHtml(d.education || [], locale));
+      mount('bp-certs-mount', renderBlueprintCertsHtml(d.certifications || [], locale));
+      mount('bp-skills-mount', renderBlueprintSkillsHtml(d.skills || [], locale));
+      mount('bp-activity-mount', renderBlueprintActivityHtml(raw, locale));
+    };
+
+    window.addEventListener('portfolio:data', (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (!detail) return;
+      latestRaw = detail._raw || detail;
+      const loc: Locale = detail._locale === 'vi' ? 'vi' : 'en';
+      applyBlueprintLocaleAndData(latestRaw, loc);
+    });
+
+    window.addEventListener('locale-changed', (e: Event) => {
+      const loc: Locale = (e as CustomEvent).detail?.locale === 'vi' ? 'vi' : getLocale();
+      applyBlueprintLocaleAndData(latestRaw, loc);
+    });
+  }
+</script>

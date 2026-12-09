@@ -41,6 +41,24 @@ export const BUILTIN_THEMES: ThemeDefinition[] = [
     defaultColorMode: 'dark',
     isDefault: false,
   },
+  {
+    id: 'blueprint',
+    name: 'Architectural Blueprint',
+    description: 'Precision CAD engineering schematic with technical title blocks, coordinate crosshairs, and drafting grid.',
+    previewImage: '/images/themes/blueprint-preview.png',
+    supportsColorMode: true,
+    defaultColorMode: 'dark',
+    isDefault: false,
+  },
+  {
+    id: 'telemetry',
+    name: 'Cloud Telemetry Deck',
+    description: 'High-density SRE observability & Kubernetes control-plane deck with live service health panels and traces.',
+    previewImage: '/images/themes/telemetry-preview.png',
+    supportsColorMode: true,
+    defaultColorMode: 'dark',
+    isDefault: false,
+  },
 ];
 
 // Seed registry

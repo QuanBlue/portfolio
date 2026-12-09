@@ -58,7 +58,9 @@ const initialThemeVariant = portfolioData.identity?.themeVariant || 'ascii';
       html[data-portfolio-theme="ascii"] [data-theme-wrapper="ascii"],
       html[data-portfolio-theme="knight"] [data-theme-wrapper="knight"],
       html[data-portfolio-theme="forkfolio"] [data-theme-wrapper="forkfolio"],
-      html[data-portfolio-theme="editorial"] [data-theme-wrapper="editorial"] {
+      html[data-portfolio-theme="editorial"] [data-theme-wrapper="editorial"],
+      html[data-portfolio-theme="blueprint"] [data-theme-wrapper="blueprint"],
+      html[data-portfolio-theme="telemetry"] [data-theme-wrapper="telemetry"] {
         display: block !important;
       }
 
@@ -101,7 +103,7 @@ const initialThemeVariant = portfolioData.identity?.themeVariant || 'ascii';
       try {
         var p = new URLSearchParams(window.location.search);
         var qTheme = p.get('preview') || p.get('theme');
-        var valid = ['ascii', 'knight', 'editorial', 'forkfolio'];
+        var valid = ['ascii', 'knight', 'editorial', 'forkfolio', 'blueprint', 'telemetry'];
         var isPreviewCandidate = Boolean(qTheme && valid.indexOf(qTheme) !== -1);
         var sTheme = localStorage.getItem('portfolio-published-theme') || localStorage.getItem('user-theme-variant');
         var hasValidCache = Boolean(sTheme && valid.indexOf(sTheme) !== -1);

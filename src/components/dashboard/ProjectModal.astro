@@ -26,14 +26,14 @@ import { portfolioData } from '../../data/portfolio';
     </div>
 
     <div id="modal-media" class="hidden mb-6">
-      <div class="rounded-2xl overflow-hidden border border-[var(--card-border)] bg-zinc-200 dark:bg-zinc-900">
-        <div id="modal-image-stage" class="relative group">
+      <div class="relative w-full h-[220px] sm:h-[320px] md:h-[380px] rounded-2xl overflow-hidden border border-[var(--card-border)] bg-zinc-100 dark:bg-zinc-950/95 flex items-center justify-center">
+        <div id="modal-image-stage" class="relative group w-full h-full flex items-center justify-center">
           <img
             id="modal-media-main"
             src=""
             alt=""
             title="Click to zoom"
-            class="w-full max-h-[54vh] object-contain bg-black/5 cursor-zoom-in"
+            class="w-full h-full object-contain select-none cursor-zoom-in"
           />
           <button
             id="modal-zoom-btn"
@@ -45,7 +45,7 @@ import { portfolioData } from '../../data/portfolio';
             <span>Zoom</span>
           </button>
         </div>
-        <div id="modal-video-wrap" class="hidden aspect-video w-full bg-black">
+        <div id="modal-video-wrap" class="hidden w-full h-full bg-black">
           <iframe
             id="modal-video-iframe"
             class="hidden w-full h-full border-0"
@@ -57,7 +57,7 @@ import { portfolioData } from '../../data/portfolio';
           <video id="modal-video-player" class="hidden w-full h-full" controls playsinline preload="metadata"></video>
         </div>
       </div>
-      <p id="modal-media-caption" class="text-xs text-[var(--muted)] mt-2 min-h-4"></p>
+      <p id="modal-media-caption" class="text-xs text-[var(--muted)] mt-2 h-5 leading-5 truncate"></p>
       <div id="modal-media-thumbs" class="flex items-center gap-2 mt-2 overflow-x-auto pb-1"></div>
     </div>
 
@@ -309,6 +309,7 @@ import { portfolioData } from '../../data/portfolio';
         mediaMain.alt = m.caption || '';
       }
       mediaCaption.textContent = m.caption || '';
+      mediaCaption.title = m.caption || '';
       mediaThumbs.querySelectorAll('button').forEach((b) => {
         b.classList.toggle('ring-2', b.dataset.src === m.src);
       });
@@ -329,7 +330,9 @@ import { portfolioData } from '../../data/portfolio';
         videoPlayer.src = videoInfo.embedUrl;
         videoPlayer.classList.remove('hidden');
       }
-      mediaCaption.textContent = `${projectTitle || 'Project'} — ${videoInfo.provider} Demo`;
+      const videoCaption = `${projectTitle || 'Project'} — ${videoInfo.provider} Demo`;
+      mediaCaption.textContent = videoCaption;
+      mediaCaption.title = videoCaption;
       mediaThumbs.querySelectorAll('button').forEach((b) => {
         b.classList.toggle('ring-2', b.dataset.videoThumb === '1');
       });

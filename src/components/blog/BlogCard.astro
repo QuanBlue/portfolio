@@ -6,33 +6,69 @@ interface Props {
   readingTime?: string;
 }
 
-const { post, readingTime = '3 min read' } = Astro.props;
-const formattedDate = post.data.pubDate.toLocaleDateString('en-GB', {
+const { post, readingTime = '4 min read' } = Astro.props;
+const slug = post.id.replace(/\.(md|mdx)$/i, '');
+const isoDate = post.data.pubDate.toISOString().slice(0, 10);
+const dateEn = post.data.pubDate.toLocaleDateString('en-GB', {
   year: 'numeric',
   month: 'short',
   day: 'numeric',
 });
+const dateVi = post.data.pubDate.toLocaleDateString('vi-VN', {
+  year: 'numeric',
+  month: 'short',
+  day: 'numeric',
+});
+const viMinutes = readingTime.replace(/\s*min read/i, ' phút đọc');
 ---
 
-<article class="dashboard-panel p-5 hover:border-emerald-500 transition group relative">
-  <div class="flex items-center justify-between text-xs font-mono text-zinc-500 mb-2">
-    <time datetime={post.data.pubDate.toISOString()}>{formattedDate}</time>
-    <span class="text-emerald-600 dark:text-emerald-400 font-semibold">{readingTime}</span>
+<article
+  class="dashboard-panel p-5 hover:border-emerald-500 transition group relative flex flex-col justify-between gap-4"
+  data-blog-card
+  data-slug={slug}
+  data-title-en={post.data.title}
+  data-title-vi={post.data.title_vi || post.data.title}
+  data-desc-en={post.data.description}
+  data-desc-vi={post.data.description_vi || post.data.description}
+  data-cat-en={post.data.category}
+  data-cat-vi={post.data.category_vi || post.data.category}
+  data-date-en={dateEn}
+  data-date-vi={dateVi}
+  data-read-en={readingTime}
+  data-read-vi={viMinutes}
+>
+  <div class="space-y-3">
+    {post.data.coverImage && (
+      <a href={`/blog/${slug}`} class="block aspect-[2/1] rounded-xl overflow-hidden border border-[var(--border)] bg-[var(--muted-bg)]">
+        <img src={post.data.coverImage} alt={post.data.title} loading="lazy" class="w-full h-full object-contain" />
+      </a>
+    )}
+
+    <div class="flex items-center justify-between text-xs font-mono text-[var(--muted-fg)]">
+      <span class="px-2 py-0.5 rounded bg-[var(--muted-bg)] border border-[var(--border)] text-[var(--fg)]" data-card-cat>
+        {post.data.category}
+      </span>
+      <span class="text-emerald-600 dark:text-emerald-400 font-semibold" data-card-read>{readingTime}</span>
+    </div>
+
+    <div class="text-[11px] font-mono text-[var(--muted)]">
+      <time datetime={isoDate} data-card-date>{dateEn}</time>
+    </div>
+
+    <h2 class="text-lg font-bold text-[var(--heading)] group-hover:text-emerald-500 transition font-mono leading-snug">
+      <a href={`/blog/${slug}`} data-card-title>
+        {post.data.title}
+      </a>
+    </h2>
+
+    <p class="text-xs text-[var(--text-body)] line-clamp-3 leading-relaxed" data-card-desc>
+      {post.data.description}
+    </p>
   </div>
 
-  <h2 class="text-lg font-bold text-zinc-900 dark:text-white group-hover:text-emerald-500 transition mb-2 font-mono">
-    <a href={`/blog/${post.id}`}>
-      {post.data.title}
-    </a>
-  </h2>
-
-  <p class="text-xs text-zinc-600 dark:text-zinc-400 mb-4 line-clamp-2">
-    {post.data.description}
-  </p>
-
-  <div class="flex flex-wrap gap-1.5 font-mono text-[10px]">
+  <div class="pt-3 border-t border-[var(--border)] flex flex-wrap gap-1.5 font-mono text-[10px]">
     {post.data.tags.map((tag) => (
-      <span class="bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-800 px-2 py-0.5 rounded text-zinc-600 dark:text-zinc-400">
+      <span class="bg-[var(--muted-bg)] border border-[var(--border)] px-2 py-0.5 rounded text-[var(--muted-fg)]">
         #{tag}
       </span>
     ))}

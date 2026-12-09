@@ -3,7 +3,7 @@
  * Defines the contract for all themes, settings, and registries.
  */
 
-export type ThemeId = 'ascii' | 'knight' | 'editorial' | 'forkfolio';
+export type ThemeId = 'ascii' | 'knight' | 'editorial' | 'forkfolio' | 'blueprint' | 'telemetry';
 
 export interface ThemeDefinition {
   id: ThemeId;

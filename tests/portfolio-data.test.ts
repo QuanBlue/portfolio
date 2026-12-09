@@ -53,8 +53,10 @@ describe('Portfolio Central Data Model', () => {
     expect(portfolioData.telemetry.uptimeSLA).toBe('99.9%');
   });
 
-  it('supports themeVariant configuration (ascii | knight | forkfolio | editorial)', () => {
-    expect(['ascii', 'knight', 'forkfolio', 'editorial']).toContain(portfolioData.identity.themeVariant);
+  it('supports themeVariant configuration (ascii | knight | forkfolio | editorial | blueprint | telemetry)', () => {
+    expect(['ascii', 'knight', 'forkfolio', 'editorial', 'blueprint', 'telemetry']).toContain(
+      portfolioData.identity.themeVariant,
+    );
   });
 
   describe('CareerSettings & CV Eligibility Matrix', () => {

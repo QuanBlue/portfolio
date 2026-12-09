@@ -1,5 +1,6 @@
 import type { ActivitySourceType, ContributionDay } from '../lib/github-activity';
 import { syncLegacySocialFields, type SocialLink } from '../lib/socials';
+import { DEFAULT_BLOG_POSTS } from './blog-seed';
 export type { SocialLink };
 
 export interface Identity {
@@ -36,8 +37,8 @@ export interface Identity {
   cvUrl?: string;
   /** Open to Work availability status. When true and cvUrl is available, public CV action is shown. */
   openToWork?: boolean;
-  /** Active theme layout: 'ascii' (Forkfolio ASCII Art) | 'knight' (Forkfolio Minimalist) | 'editorial' (DevOps 3D) | 'forkfolio' (Modern Mono) */
-  themeVariant?: 'forkfolio' | 'editorial' | 'ascii' | 'knight';
+  /** Active theme layout: 'ascii' | 'knight' | 'editorial' | 'forkfolio' | 'blueprint' | 'telemetry' */
+  themeVariant?: 'forkfolio' | 'editorial' | 'ascii' | 'knight' | 'blueprint' | 'telemetry';
 }
 
 export interface ActivityConfig {
@@ -73,7 +74,7 @@ export function getCareerSettings(data?: Partial<PortfolioData> | null): CareerS
 }
 
 export interface AppearanceConfig {
-  activeTheme: 'ascii' | 'knight' | 'editorial' | 'forkfolio';
+  activeTheme: 'ascii' | 'knight' | 'editorial' | 'forkfolio' | 'blueprint' | 'telemetry';
   colorMode?: 'light' | 'dark' | 'system';
 }
 
@@ -200,6 +201,25 @@ export interface GalleryItem {
   details: GalleryDetail[];
 }
 
+export interface BlogPostItem {
+  id: string;
+  slug: string;
+  title: string;
+  title_vi?: string;
+  description: string;
+  description_vi?: string;
+  pubDate: string;
+  updatedDate?: string;
+  category: string;
+  category_vi?: string;
+  tags: string[];
+  draft?: boolean;
+  coverImage?: string;
+  projectRepo?: string;
+  content: string;
+  content_vi?: string;
+}
+
 export interface PortfolioData {
   identity: Identity;
   skills: Skill[];
@@ -209,6 +229,7 @@ export interface PortfolioData {
   projects: Project[];
   telemetry: Telemetry;
   gallery: GalleryItem[];
+  blog?: BlogPostItem[];
   appearance?: AppearanceConfig;
   careerSettings?: CareerSettings;
   activity?: ActivityConfig;
@@ -396,6 +417,7 @@ export const defaultPortfolioData: PortfolioData = {
     ],
   },
   gallery: [],
+  blog: DEFAULT_BLOG_POSTS,
   appearance: {
     activeTheme: 'ascii',
     colorMode: 'dark',
@@ -462,6 +484,7 @@ export function mergePortfolioData(
     education: pickList(override.education, base.education),
     projects: pickList(override.projects, base.projects),
     gallery: pickList(override.gallery, base.gallery),
+    blog: pickList(override.blog, base.blog),
     telemetry: { ...base.telemetry, ...(override.telemetry ?? {}) },
     appearance: { ...(base.appearance ?? { activeTheme: 'ascii', colorMode: 'dark' }), ...(override.appearance ?? {}) },
     careerSettings: mergedCareerSettings,

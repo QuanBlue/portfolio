@@ -177,6 +177,11 @@ body {
   flex-direction: column;
   overflow: hidden;
 }
+.panel.hidden,
+.card.hidden,
+.dashboard-panel.hidden {
+  display: none !important;
+}
 .card-interactive,
 .card-hover {
   transition: transform 0.28s var(--ease-out-expo), box-shadow 0.28s var(--ease-standard), border-color 0.28s var(--ease-standard);
@@ -846,5 +851,130 @@ html[data-portfolio-theme="knight"] #site-header {
 html[data-portfolio-theme="knight"] {
   background-color: #0a0a0c !important;
 }
+
+/* ==========================================================================
+   DEVOPS EDITORIAL THEME — HIGH-CONTRAST SLATE & EMERALD PALETTE
+   Scoped strictly to editorial theme so ascii/knight/forkfolio stay isolated.
+   ========================================================================== */
+html:not(.dark)[data-portfolio-theme="editorial"] {
+  --bg: #f8fafc;
+  --card: #ffffff;
+  --muted-bg: #eef2f6;
+  --border: #cbd5e1;
+  --line-strong: #94a3b8;
+  --fg: #0f172a;
+  --heading: #020617;
+  --muted: #475569;
+  --muted-fg: #334155;
+  --faint: #64748b;
+  --primary: #0f172a;
+  --signal: #059669;
+  --accent: #059669;
+  --card-bg: #ffffff;
+  --card-border: #cbd5e1;
+  --text-body: #334155;
+  --shadow-raised: 0 2px 6px rgba(15, 23, 42, 0.06), 0 18px 36px -18px rgba(15, 23, 42, 0.14);
+}
+
+html.dark[data-portfolio-theme="editorial"] {
+  --bg: #0b0f14;
+  --card: #151c26;
+  --muted-bg: #1c2533;
+  --border: #2a3546;
+  --line-strong: #41526b;
+  --fg: #f1f5f9;
+  --heading: #ffffff;
+  --muted: #9eb0c4;
+  --muted-fg: #c1cedc;
+  --faint: #8899ac;
+  --primary: #38bdf8;
+  --signal: #10b981;
+  --accent: #34d399;
+  --card-bg: #151c26;
+  --card-border: #2a3546;
+  --text-body: #c1cedc;
+  --shadow-raised: 0 2px 8px rgba(0, 0, 0, 0.45), 0 20px 44px -20px rgba(0, 0, 0, 0.72);
+}
+
+html[data-portfolio-theme="editorial"] .panel,
+html[data-portfolio-theme="editorial"] .card,
+html[data-portfolio-theme="editorial"] .dashboard-panel {
+  border-color: var(--border);
+}
+
+html[data-portfolio-theme="editorial"] .hero-title {
+  color: var(--heading);
+}
+
+/* ==========================================================================
+   BLOG ARTICLE TYPOGRAPHY (.blog-prose)
+   Shared across /blog/[slug] and /blog/view dynamic reader
+   ========================================================================== */
+.blog-prose h2 {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--heading);
+  margin-top: 2rem;
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--border);
+  scroll-margin-top: 6rem;
+}
+.blog-prose h3 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--heading);
+  margin-top: 1.4rem;
+  margin-bottom: 0.5rem;
+  scroll-margin-top: 6rem;
+}
+.blog-prose p {
+  margin: 0.75rem 0;
+  line-height: 1.75;
+  color: var(--text-body);
+}
+.blog-prose ul,
+.blog-prose ol {
+  margin: 0.75rem 0;
+  padding-left: 1.4rem;
+  color: var(--text-body);
+}
+.blog-prose ul {
+  list-style: disc;
+}
+.blog-prose ol {
+  list-style: decimal;
+}
+.blog-prose li {
+  margin: 0.35rem 0;
+  line-height: 1.65;
+}
+.blog-prose a {
+  color: var(--signal);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.blog-prose code {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.875em;
+}
+.blog-prose pre {
+  background: #0b0f14;
+  color: #e2e8f0;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  padding: 1rem;
+  overflow-x: auto;
+  margin: 1rem 0;
+}
+.blog-prose blockquote {
+  border-left: 2px solid var(--signal);
+  padding-left: 1rem;
+  margin: 1rem 0;
+  color: var(--muted-fg);
+  font-style: italic;
+}
+
 
 

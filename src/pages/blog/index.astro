@@ -7,44 +7,176 @@ import { calculateReadingTime } from '../../utils/reading-time';
 
 const posts = await getCollection('blog', ({ data }) => !data.draft).catch(() => []);
 const sortedPosts = posts.sort(
-  (a, b) => b.data.pubDate.getTime() - a.data.pubDate.getTime()
+  (a, b) => b.data.pubDate.getTime() - a.data.pubDate.getTime(),
 );
+const staticSlugs = sortedPosts.map((p) => p.id.replace(/\.(md|mdx)$/i, ''));
 ---
 
 <BaseLayout
   title="Technical Blog | Nguyễn Thanh Quân"
-  description="Technical insights, post-mortems, and engineering guides on Kubernetes, CI/CD, and Cloud Native Architecture."
+  description="Technical insights, architecture deep-dives, and engineering guides on WikiHub, k9w, Kubernetes, CI/CD, and DevOps infrastructure."
   currentPath="/blog"
 >
-  <main class="flex-grow p-4 md:p-6 max-w-6xl mx-auto w-full z-10">
-    <div class="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-zinc-200 dark:border-zinc-800 pb-4">
+  <main class="flex-grow px-4 sm:px-6 py-8 md:py-12 max-w-6xl mx-auto w-full z-10">
+    <div class="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[var(--border)] pb-5">
       <div>
-        <div class="flex items-center gap-2 text-xs font-mono text-zinc-500 mb-1">
+        <div class="flex items-center gap-2 text-xs font-mono text-[var(--muted-fg)] mb-1.5">
           <a href="/" class="hover:text-emerald-500 transition">[SYS.ADMIN_PORTFOLIO]</a>
           <span>/</span>
           <span class="text-emerald-600 dark:text-emerald-400">var/log/blog</span>
         </div>
-        <h1 class="text-2xl font-bold font-mono text-zinc-900 dark:text-white">
+        <h1 class="text-2xl sm:text-3xl font-bold font-mono text-[var(--heading)]" data-blog-i18n="heading">
           Technical Blog
         </h1>
+        <p class="text-xs sm:text-sm text-[var(--text-body)] mt-1.5 max-w-2xl" data-blog-i18n="lead">
+          Engineering notes, architecture decisions, and real-world applications behind systems I build and operate.
+        </p>
       </div>
 
-      <div class="font-mono text-xs text-zinc-500 flex items-center gap-2">
+      <div class="font-mono text-xs text-[var(--muted-fg)] flex items-center gap-2 shrink-0">
         <span>STATUS:</span>
-        <span class={`font-bold ${posts.length > 0 ? 'text-emerald-500' : 'text-zinc-400'}`}>
-          [{posts.length} RECORDS]
+        <span id="blog-record-count" class={`font-bold ${sortedPosts.length > 0 ? 'text-emerald-500' : 'text-zinc-400'}`}>
+          [{sortedPosts.length} RECORDS]
         </span>
       </div>
     </div>
 
-    {posts.length === 0 ? (
+    <div id="blog-empty-wrap" class={sortedPosts.length === 0 ? '' : 'hidden'}>
       <BlogEmptyState />
-    ) : (
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {sortedPosts.map((post) => (
-          <BlogCard post={post} readingTime={calculateReadingTime(post.body || '')} />
-        ))}
-      </div>
-    )}
+    </div>
+
+    <div id="blog-cards-grid" class={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 ${sortedPosts.length === 0 ? 'hidden' : ''}`}>
+      {sortedPosts.map((post) => (
+        <BlogCard post={post} readingTime={calculateReadingTime(post.body || '')} />
+      ))}
+    </div>
   </main>
 </BaseLayout>
+
+<script define:vars={{ staticSlugs }}>
+  window.__STATIC_BLOG_SLUGS__ = staticSlugs;
+</script>
+
+<script>
+  import type { BlogPostItem, PortfolioData } from '../../data/portfolio';
+  import { getLocale } from '../../i18n/locale-store';
+  import { esc, safeUrl } from '../../lib/render';
+
+  const staticSet = new Set<string>((window as any).__STATIC_BLOG_SLUGS__ || []);
+  let liveBlogList: BlogPostItem[] | null = null;
+
+  function estimateRead(md: string, loc: 'en' | 'vi') {
+    const words = String(md || '').trim().split(/\s+/).filter(Boolean).length;
+    const mins = Math.max(1, Math.ceil(words / 200));
+    return loc === 'vi' ? `${mins} phút đọc` : `${mins} min read`;
+  }
+
+  function renderBlogListUi(locale: 'en' | 'vi') {
+    const isVi = locale === 'vi';
+    const heading = document.querySelector<HTMLElement>('[data-blog-i18n="heading"]');
+    const lead = document.querySelector<HTMLElement>('[data-blog-i18n="lead"]');
+    if (heading) heading.textContent = isVi ? 'Blog Kỹ Thuật' : 'Technical Blog';
+    if (lead) {
+      lead.textContent = isVi
+        ? 'Ghi chú kiến trúc, lý do ra đời và ứng dụng thực tế đằng sau các hệ thống tôi xây dựng và vận hành.'
+        : 'Engineering notes, architecture decisions, and real-world applications behind systems I build and operate.';
+    }
+
+    const grid = document.getElementById('blog-cards-grid');
+    const emptyWrap = document.getElementById('blog-empty-wrap');
+    const countBadge = document.getElementById('blog-record-count');
+    if (!grid) return;
+
+    // 1. Update pre-rendered static cards via EN/VI data attributes
+    grid.querySelectorAll<HTMLElement>('[data-blog-card]').forEach((card) => {
+      const slug = card.dataset.slug || '';
+      const liveOverride = liveBlogList?.find((p) => p.slug === slug);
+      if (liveOverride?.draft) {
+        card.classList.add('hidden');
+        return;
+      }
+      card.classList.remove('hidden');
+
+      const titleEl = card.querySelector<HTMLElement>('[data-card-title]');
+      const descEl = card.querySelector<HTMLElement>('[data-card-desc]');
+      const catEl = card.querySelector<HTMLElement>('[data-card-cat]');
+      const dateEl = card.querySelector<HTMLElement>('[data-card-date]');
+      const readEl = card.querySelector<HTMLElement>('[data-card-read]');
+
+      const titleVal = liveOverride
+        ? (isVi ? liveOverride.title_vi || liveOverride.title : liveOverride.title)
+        : (isVi ? card.dataset.titleVi : card.dataset.titleEn);
+      const descVal = liveOverride
+        ? (isVi ? liveOverride.description_vi || liveOverride.description : liveOverride.description)
+        : (isVi ? card.dataset.descVi : card.dataset.descEn);
+      const catVal = liveOverride
+        ? (isVi ? liveOverride.category_vi || liveOverride.category : liveOverride.category)
+        : (isVi ? card.dataset.catVi : card.dataset.catEn);
+      const readVal = liveOverride
+        ? estimateRead(isVi ? liveOverride.content_vi || liveOverride.content : liveOverride.content, locale)
+        : (isVi ? card.dataset.readVi : card.dataset.readEn);
+      const dateVal = isVi ? card.dataset.dateVi : card.dataset.dateEn;
+
+      if (titleEl && titleVal) titleEl.textContent = titleVal;
+      if (descEl && descVal) descEl.textContent = descVal;
+      if (catEl && catVal) catEl.textContent = catVal;
+      if (dateEl && dateVal) dateEl.textContent = dateVal;
+      if (readEl && readVal) readEl.textContent = readVal;
+    });
+
+    // 2. Append/update any dynamic posts created exclusively via Admin
+    grid.querySelectorAll('[data-dynamic-blog-card]').forEach((n) => n.remove());
+    if (Array.isArray(liveBlogList)) {
+      const dynamicPosts = liveBlogList.filter((p) => !p.draft && p.slug && !staticSet.has(p.slug));
+      for (const p of dynamicPosts) {
+        const title = isVi ? p.title_vi || p.title : p.title;
+        const desc = isVi ? p.description_vi || p.description : p.description;
+        const cat = isVi ? p.category_vi || p.category || 'DevOps' : p.category || 'DevOps';
+        const readTime = estimateRead(isVi ? p.content_vi || p.content : p.content, locale);
+        const dt = new Date(p.pubDate || Date.now());
+        const dateStr = isNaN(dt.getTime())
+          ? p.pubDate || ''
+          : dt.toLocaleDateString(isVi ? 'vi-VN' : 'en-GB', { year: 'numeric', month: 'short', day: 'numeric' });
+        const href = `/blog/view?slug=${encodeURIComponent(p.slug)}`;
+
+        const el = document.createElement('article');
+        el.dataset.dynamicBlogCard = '1';
+        el.className = 'dashboard-panel p-5 hover:border-emerald-500 transition group relative flex flex-col justify-between gap-4';
+        el.innerHTML = `<div class="space-y-3">
+          ${p.coverImage && safeUrl(p.coverImage) !== '#' ? `<a href="${href}" class="block aspect-[2/1] rounded-xl overflow-hidden border border-[var(--border)] bg-[var(--muted-bg)]"><img src="${esc(safeUrl(p.coverImage))}" alt="${esc(title)}" loading="lazy" class="w-full h-full object-contain" /></a>` : ''}
+          <div class="flex items-center justify-between text-xs font-mono text-[var(--muted-fg)]">
+            <span class="px-2 py-0.5 rounded bg-[var(--muted-bg)] border border-[var(--border)] text-[var(--fg)]">${esc(cat)}</span>
+            <span class="text-emerald-600 dark:text-emerald-400 font-semibold">${esc(readTime)}</span>
+          </div>
+          <div class="text-[11px] font-mono text-[var(--muted)]">${esc(dateStr)}</div>
+          <h2 class="text-lg font-bold text-[var(--heading)] group-hover:text-emerald-500 transition font-mono leading-snug"><a href="${href}">${esc(title)}</a></h2>
+          <p class="text-xs text-[var(--text-body)] line-clamp-3 leading-relaxed">${esc(desc)}</p>
+        </div>
+        <div class="pt-3 border-t border-[var(--border)] flex flex-wrap gap-1.5 font-mono text-[10px]">
+          ${(p.tags || []).map((t) => `<span class="bg-[var(--muted-bg)] border border-[var(--border)] px-2 py-0.5 rounded text-[var(--muted-fg)]">#${esc(t)}</span>`).join('')}
+        </div>`;
+        grid.appendChild(el);
+      }
+    }
+
+    const visibleCount = Array.from(grid.children).filter((c) => !c.classList.contains('hidden')).length;
+    if (countBadge) {
+      countBadge.textContent = isVi ? `[${visibleCount} BÀI VIẾT]` : `[${visibleCount} RECORDS]`;
+    }
+    if (emptyWrap) emptyWrap.classList.toggle('hidden', visibleCount > 0);
+    grid.classList.toggle('hidden', visibleCount === 0);
+  }
+
+  renderBlogListUi(getLocale());
+
+  window.addEventListener('locale-changed', (e) => {
+    const loc = (e as CustomEvent).detail?.locale === 'vi' ? 'vi' : 'en';
+    renderBlogListUi(loc);
+  });
+
+  window.addEventListener('portfolio:data', (e) => {
+    const raw = (e as CustomEvent<PortfolioData & { _raw?: PortfolioData; _locale?: 'en' | 'vi' }>).detail;
+    liveBlogList = raw?._raw?.blog || raw?.blog || null;
+    renderBlogListUi(getLocale());
+  });
+</script>

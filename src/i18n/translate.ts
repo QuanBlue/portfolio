@@ -153,5 +153,16 @@ export function localizePortfolioData(data: PortfolioData, locale: Locale = DEFA
     }));
   }
 
+  // 8. Blog
+  if (Array.isArray(clone.blog)) {
+    clone.blog = data.blog.map((b) => ({
+      ...b,
+      title: resolveLocalized(b, 'title', locale) || b.title,
+      description: resolveLocalized(b, 'description', locale) || b.description,
+      category: resolveLocalized(b, 'category', locale) || b.category,
+      content: resolveLocalized(b, 'content', locale) || b.content,
+    }));
+  }
+
   return clone;
 }

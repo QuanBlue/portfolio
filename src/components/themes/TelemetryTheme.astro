@@ -1,0 +1,269 @@
+---
+import { portfolioData } from '../../data/portfolio';
+import {
+  renderTelemetryActivityHtml,
+  renderTelemetryCertsHtml,
+  renderTelemetryEducationHtml,
+  renderTelemetryExperienceHtml,
+  renderTelemetryHeroHtml,
+  renderTelemetryProjectsHtml,
+  renderTelemetrySkillsHtml,
+} from './telemetry-renderers';
+
+const heroHtml = renderTelemetryHeroHtml(portfolioData, 'en');
+const projectsHtml = renderTelemetryProjectsHtml(portfolioData.projects, 'en');
+const expHtml = renderTelemetryExperienceHtml(portfolioData.experience, 'en');
+const eduHtml = renderTelemetryEducationHtml(portfolioData.education ?? [], 'en');
+const certsHtml = renderTelemetryCertsHtml(portfolioData.certifications, 'en');
+const skillsHtml = renderTelemetrySkillsHtml(portfolioData.skills, 'en');
+const activityHtml = renderTelemetryActivityHtml(portfolioData, 'en');
+---
+
+<div class="tm-root min-h-screen" data-tm-root="true">
+  <div class="mx-auto max-w-[74rem] px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-14">
+    <!-- Control Plane Overview -->
+    <section id="about" class="scroll-mt-24">
+      <div id="tm-hero-mount" set:html={heroHtml}></div>
+    </section>
+
+    <!-- Service Catalog -->
+    <section id="projects" class="scroll-mt-24 space-y-5">
+      <div class="flex items-end justify-between border-b border-[var(--tm-border)] pb-3">
+        <div>
+          <p class="font-mono text-xs uppercase tracking-widest text-[var(--tm-accent)]" data-tm-i18n="projectsTag">SERVICE CATALOG</p>
+          <h2 class="text-2xl sm:text-3xl font-bold text-[var(--tm-ink)] mt-1" data-tm-i18n="projectsHeading">Projects</h2>
+        </div>
+        <span class="font-mono text-xs text-[var(--tm-ok)]">● CONTROL PLANE</span>
+      </div>
+      <div id="tm-projects-mount" class="grid grid-cols-1 md:grid-cols-2 gap-5" set:html={projectsHtml}></div>
+    </section>
+
+    <!-- Deployment Spans (Experience) -->
+    <section id="experience" class="scroll-mt-24 space-y-5">
+      <div class="border-b border-[var(--tm-border)] pb-3">
+        <p class="font-mono text-xs uppercase tracking-widest text-[var(--tm-accent)]" data-tm-i18n="expTag">TRACE SPANS</p>
+        <h2 class="text-2xl sm:text-3xl font-bold text-[var(--tm-ink)] mt-1" data-tm-i18n="expHeading">Experience</h2>
+      </div>
+      <div id="tm-experience-mount" class="space-y-4" set:html={expHtml}></div>
+    </section>
+
+    <!-- Academic & Compliance Panels -->
+    <section id="education" class="scroll-mt-24 grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="lg:col-span-7 space-y-5">
+        <div class="border-b border-[var(--tm-border)] pb-3">
+          <p class="font-mono text-xs uppercase tracking-widest text-[var(--tm-accent)]" data-tm-i18n="eduTag">ACADEMIC LEDGER</p>
+          <h2 class="text-2xl font-bold text-[var(--tm-ink)] mt-1" data-tm-i18n="eduHeading">Education</h2>
+        </div>
+        <div id="tm-education-mount" class="space-y-4" set:html={eduHtml}></div>
+      </div>
+
+      <div id="certifications" class="lg:col-span-5 space-y-5 scroll-mt-24">
+        <div class="border-b border-[var(--tm-border)] pb-3">
+          <p class="font-mono text-xs uppercase tracking-widest text-[var(--tm-accent)]" data-tm-i18n="certTag">VERIFIED CREDENTIALS</p>
+          <h2 class="text-2xl font-bold text-[var(--tm-ink)] mt-1" data-tm-i18n="certHeading">Certifications</h2>
+        </div>
+        <div id="tm-certs-mount" class="space-y-4" set:html={certsHtml}></div>
+      </div>
+    </section>
+
+    <!-- Module Inventory (Skills) -->
+    <section id="skills" class="scroll-mt-24 space-y-5">
+      <div class="border-b border-[var(--tm-border)] pb-3">
+        <p class="font-mono text-xs uppercase tracking-widest text-[var(--tm-accent)]" data-tm-i18n="skillsTag">MODULE INVENTORY</p>
+        <h2 class="text-2xl sm:text-3xl font-bold text-[var(--tm-ink)] mt-1" data-tm-i18n="skillsHeading">Skills</h2>
+      </div>
+      <div id="tm-skills-mount" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" set:html={skillsHtml}></div>
+    </section>
+
+    <!-- Contribution Telemetry -->
+    <section id="activity" class="scroll-mt-24 space-y-5">
+      <div class="border-b border-[var(--tm-border)] pb-3">
+        <p class="font-mono text-xs uppercase tracking-widest text-[var(--tm-accent)]" data-tm-i18n="actTag">EVENT STREAM</p>
+        <h2 class="text-2xl sm:text-3xl font-bold text-[var(--tm-ink)] mt-1" data-tm-i18n="actHeading">Activity</h2>
+      </div>
+      <div id="tm-activity-mount" set:html={activityHtml}></div>
+    </section>
+
+    <!-- Control Plane Contact & Footer -->
+    <footer id="contact" class="scroll-mt-24 tm-widget p-6 sm:p-8 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <p class="font-mono text-xs uppercase tracking-widest text-[var(--tm-accent)]" data-tm-i18n="contactTag">OPERATOR DISPATCH</p>
+          <h2 class="text-2xl font-bold text-[var(--tm-ink)] mt-1" data-tm-i18n="contactHeading">Let's talk infrastructure.</h2>
+          <p class="text-sm text-[var(--tm-muted)] mt-1" data-tm-i18n="contactSub">Open for DevOps, SRE, and Cloud Native Systems engineering.</p>
+        </div>
+        <div class="flex flex-wrap gap-2.5">
+          <a data-bind="email" data-bind-keep-text="true" href={`mailto:${portfolioData.identity.email}`} class="tm-cta-btn">
+            <i class="fa-regular fa-envelope text-xs"></i>
+            <span data-tm-i18n="contactBtn">Send Email</span>
+          </a>
+          <a href="/blog" class="tm-pill-btn">Blog</a>
+          <a href="/gallery" class="tm-pill-btn">Gallery</a>
+        </div>
+      </div>
+      <div class="pt-4 border-t border-[var(--tm-border)] flex flex-wrap items-center justify-between gap-3 font-mono text-xs text-[var(--tm-muted)]">
+        <span data-bind="name">{portfolioData.identity.name}</span>
+        <span>CLOUD TELEMETRY DECK // SRE VIEW</span>
+      </div>
+    </footer>
+  </div>
+</div>
+
+<style is:global>
+  html:not(.dark)[data-portfolio-theme="telemetry"] {
+    --tm-bg: #f6f7fb;
+    --tm-surface: #ffffff;
+    --tm-border: #dce1ec;
+    --tm-ink: #0f172a;
+    --tm-muted: #475569;
+    --tm-accent: #4f46e5;
+    --tm-ok: #059669;
+    --tm-warn: #d97706;
+    --bg: #f6f7fb;
+    --card: #ffffff;
+    --border: #dce1ec;
+    --fg: #0f172a;
+    --muted-fg: #475569;
+    --signal: #4f46e5;
+  }
+
+  html.dark[data-portfolio-theme="telemetry"] {
+    --tm-bg: #0b0d14;
+    --tm-surface: #121622;
+    --tm-border: #242c3d;
+    --tm-ink: #f1f5f9;
+    --tm-muted: #9aa7bd;
+    --tm-accent: #818cf8;
+    --tm-ok: #10b981;
+    --tm-warn: #fbbf24;
+    --bg: #0b0d14;
+    --card: #121622;
+    --border: #242c3d;
+    --fg: #f1f5f9;
+    --muted-fg: #9aa7bd;
+    --signal: #818cf8;
+  }
+
+  html[data-portfolio-theme="telemetry"] .tm-root {
+    background-color: var(--tm-bg);
+  }
+
+  .tm-widget {
+    background-color: var(--tm-surface);
+    border: 1px solid var(--tm-border);
+    border-radius: 1rem;
+  }
+
+  .tm-pill-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.45rem 0.85rem;
+    border-radius: 0.65rem;
+    border: 1px solid var(--tm-border);
+    background: var(--tm-bg);
+    color: var(--tm-ink);
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.75rem;
+    font-weight: 500;
+    transition: border-color 0.2s ease, color 0.2s ease;
+  }
+  .tm-pill-btn:hover {
+    border-color: var(--tm-accent);
+    color: var(--tm-accent);
+  }
+
+  .tm-cta-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.5rem 1rem;
+    border-radius: 0.65rem;
+    background: var(--tm-accent);
+    color: #ffffff;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.2s ease;
+  }
+  .tm-cta-btn:hover {
+    opacity: 0.92;
+  }
+
+  .tm-hm-0 { background: color-mix(in srgb, var(--tm-border) 65%, transparent); }
+  .tm-hm-1 { background: color-mix(in srgb, var(--tm-ok) 32%, transparent); }
+  .tm-hm-2 { background: color-mix(in srgb, var(--tm-ok) 58%, transparent); }
+  .tm-hm-3 { background: color-mix(in srgb, var(--tm-ok) 82%, transparent); }
+  .tm-hm-4 { background: var(--tm-ok); }
+</style>
+
+<script>
+  import type { PortfolioData } from '../../data/portfolio';
+  import { portfolioData } from '../../data/portfolio';
+  import { getLocale } from '../../i18n/locale-store';
+  import { localizePortfolioData } from '../../i18n/translate';
+  import type { Locale } from '../../i18n/types';
+  import {
+    renderTelemetryActivityHtml,
+    renderTelemetryCertsHtml,
+    renderTelemetryEducationHtml,
+    renderTelemetryExperienceHtml,
+    renderTelemetryHeroHtml,
+    renderTelemetryProjectsHtml,
+    renderTelemetrySkillsHtml,
+  } from './telemetry-renderers';
+
+  const wrapper = document.querySelector<HTMLElement>('[data-tm-root="true"]');
+  if (wrapper) {
+    let latestRaw: PortfolioData = portfolioData;
+
+    const applyTelemetryLocaleAndData = (raw: PortfolioData, locale: Locale) => {
+      const d = localizePortfolioData(raw, locale);
+      const isVi = locale === 'vi';
+
+      const labels: Record<string, string> = {
+        projectsHeading: isVi ? 'Dự án' : 'Projects',
+        expHeading: isVi ? 'Kinh nghiệm' : 'Experience',
+        eduHeading: isVi ? 'Học vấn' : 'Education',
+        certHeading: isVi ? 'Chứng chỉ' : 'Certifications',
+        skillsHeading: isVi ? 'Kỹ năng' : 'Skills',
+        actHeading: isVi ? 'Hoạt động' : 'Activity',
+        contactHeading: isVi ? 'Kết nối hạ tầng.' : "Let's talk infrastructure.",
+        contactSub: isVi
+          ? 'Sẵn sàng cho các cơ hội DevOps, SRE và Cloud Native Systems.'
+          : 'Open for DevOps, SRE, and Cloud Native Systems engineering.',
+        contactBtn: isVi ? 'Gửi Email' : 'Send Email',
+      };
+      wrapper.querySelectorAll<HTMLElement>('[data-tm-i18n]').forEach((el) => {
+        const key = el.dataset.tmI18n;
+        if (key && labels[key]) el.textContent = labels[key];
+      });
+
+      const mount = (id: string, markup: string) => {
+        const el = wrapper.querySelector<HTMLElement>(`#${id}`);
+        if (el) el.innerHTML = markup;
+      };
+      mount('tm-hero-mount', renderTelemetryHeroHtml(d, locale));
+      mount('tm-projects-mount', renderTelemetryProjectsHtml(d.projects || [], locale));
+      mount('tm-experience-mount', renderTelemetryExperienceHtml(d.experience || [], locale));
+      mount('tm-education-mount', renderTelemetryEducationHtml(d.education || [], locale));
+      mount('tm-certs-mount', renderTelemetryCertsHtml(d.certifications || [], locale));
+      mount('tm-skills-mount', renderTelemetrySkillsHtml(d.skills || [], locale));
+      mount('tm-activity-mount', renderTelemetryActivityHtml(raw, locale));
+    };
+
+    window.addEventListener('portfolio:data', (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (!detail) return;
+      latestRaw = detail._raw || detail;
+      const loc: Locale = detail._locale === 'vi' ? 'vi' : 'en';
+      applyTelemetryLocaleAndData(latestRaw, loc);
+    });
+
+    window.addEventListener('locale-changed', (e: Event) => {
+      const loc: Locale = (e as CustomEvent).detail?.locale === 'vi' ? 'vi' : getLocale();
+      applyTelemetryLocaleAndData(latestRaw, loc);
+    });
+  }
+</script>

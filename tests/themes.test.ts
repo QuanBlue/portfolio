@@ -25,6 +25,14 @@ import {
   KNIGHT_LANGUAGES,
 } from '../src/themes/core/data-adapter';
 import { formatKnightAsciiTitle, splitTitleIntoLines } from '../src/themes/core/ascii-title';
+import {
+  renderBlueprintHeroHtml,
+  renderBlueprintProjectsHtml,
+} from '../src/components/themes/blueprint-renderers';
+import {
+  renderTelemetryHeroHtml,
+  renderTelemetryProjectsHtml,
+} from '../src/components/themes/telemetry-renderers';
 import { defaultPortfolioData, mergePortfolioData, portfolioData } from '../src/data/portfolio';
 import type { PortfolioData } from '../src/data/portfolio';
 
@@ -60,6 +68,12 @@ describe('1. Theme Registry', () => {
 
     const forkfolio = getTheme('forkfolio');
     expect(forkfolio?.name).toBe('Forkfolio Modern Mono');
+
+    expect(hasTheme('blueprint')).toBe(true);
+    expect(getTheme('blueprint')?.name).toBe('Architectural Blueprint');
+
+    expect(hasTheme('telemetry')).toBe(true);
+    expect(getTheme('telemetry')?.name).toBe('Cloud Telemetry Deck');
   });
 
   it('returns false for unknown theme identifiers', () => {
@@ -282,5 +296,22 @@ describe('5. Production Protection & Regression', () => {
     expect(resolvedKnightPreview.theme.id).toBe('knight');
     // Ensure default remains ascii
     expect(getDefaultTheme().id).toBe('ascii');
+  });
+
+  it('renders Blueprint and Telemetry themes cleanly in EN and VI without public theme switches', () => {
+    const bpHero = renderBlueprintHeroHtml(defaultPortfolioData, 'en');
+    const bpHeroVi = renderBlueprintHeroHtml(defaultPortfolioData, 'vi');
+    const bpProjects = renderBlueprintProjectsHtml(defaultPortfolioData.projects, 'en');
+    const tmHero = renderTelemetryHeroHtml(defaultPortfolioData, 'en');
+    const tmProjects = renderTelemetryProjectsHtml(defaultPortfolioData.projects, 'vi');
+
+    expect(bpHero).toContain('DWG NO:');
+    expect(bpHero).toContain(defaultPortfolioData.identity.name);
+    expect(bpHeroVi).toContain('HỒ SƠ KỸ SƯ HẠ TẦNG');
+    expect(bpProjects).toContain('project-card-trigger');
+
+    expect(tmHero).toContain('cluster/');
+    expect(tmProjects).toContain('SERVICE //');
+    expect(tmProjects).toContain('Mã nguồn');
   });
 });

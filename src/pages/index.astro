@@ -4,6 +4,8 @@ import AsciiTheme from '../components/themes/AsciiTheme.astro';
 import KnightTheme from '../themes/knight/KnightTheme.astro';
 import ForkfolioTheme from '../components/themes/ForkfolioTheme.astro';
 import EditorialTheme from '../components/themes/EditorialTheme.astro';
+import BlueprintTheme from '../components/themes/BlueprintTheme.astro';
+import TelemetryTheme from '../components/themes/TelemetryTheme.astro';
 import ProjectModal from '../components/dashboard/ProjectModal.astro';
 import CvModal from '../components/dashboard/CvModal.astro';
 import { portfolioData } from '../data/portfolio';
@@ -45,6 +47,16 @@ const initialTheme = resolved.theme.id;
     <!-- Theme 3: DevOps Editorial (3D Book-open timeline, Jenkins pipeline & interactive terminal) -->
     <div id="theme-editorial-wrapper" data-theme-wrapper="editorial">
       <EditorialTheme />
+    </div>
+
+    <!-- Theme 4: Architectural Blueprint (CAD Drafting Grid & Specification Blocks) -->
+    <div id="theme-blueprint-wrapper" data-theme-wrapper="blueprint">
+      <BlueprintTheme />
+    </div>
+
+    <!-- Theme 5: Cloud Telemetry Deck (SRE Control Plane & Service Catalog) -->
+    <div id="theme-telemetry-wrapper" data-theme-wrapper="telemetry">
+      <TelemetryTheme />
     </div>
   </main>
 
@@ -181,6 +193,12 @@ const initialTheme = resolved.theme.id;
     } else if (variant === 'forkfolio') {
       brandName.textContent = dottedName || 'nguyen.thanh.quan';
       brandSub.textContent = roleShort;
+    } else if (variant === 'blueprint') {
+      brandName.textContent = `${shortBrand || 'THANH QUÂN'} // CAD`;
+      brandSub.textContent = `DWG · ${nodeHost}`;
+    } else if (variant === 'telemetry') {
+      brandName.textContent = `${shortBrand || 'THANH QUÂN'} // SRE`;
+      brandSub.textContent = `CLUSTER · ${nodeHost}`;
     } else {
       brandName.textContent = shortBrand || 'THANH QUÂN';
       brandSub.textContent = roleShort.toUpperCase();

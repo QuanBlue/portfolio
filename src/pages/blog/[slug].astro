@@ -3,13 +3,12 @@ import { getCollection, render } from 'astro:content';
 import type { CollectionEntry } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { calculateReadingTime } from '../../utils/reading-time';
+import { extractMarkdownHeadings, renderMarkdown } from '../../lib/markdown';
 
 export async function getStaticPaths() {
   const posts = await getCollection('blog', ({ data }) => !data.draft).catch(() => []);
-  
-  // Safely returns empty array if no articles exist, ensuring build never fails
   return posts.map((post) => ({
-    params: { slug: post.id },
+    params: { slug: post.id.replace(/\.(md|mdx)$/i, '') },
     props: { post },
   }));
 }
@@ -23,63 +22,93 @@ if (!post) {
   return Astro.redirect('/blog');
 }
 
+const slug = post.id.replace(/\.(md|mdx)$/i, '');
 const { Content, headings } = await render(post);
-const readingTime = calculateReadingTime(post.body || '');
-const formattedDate = post.data.pubDate.toLocaleDateString('en-GB', {
-  year: 'numeric',
-  month: 'long',
-  day: 'numeric',
-});
+const bodyVi = post.data.body_vi || '';
+const htmlVi = bodyVi ? renderMarkdown(bodyVi) : '';
+const headingsVi = bodyVi ? extractMarkdownHeadings(bodyVi) : headings;
+
+const readEn = calculateReadingTime(post.body || '');
+const readVi = calculateReadingTime(bodyVi || post.body || '').replace(/\s*min read/i, ' phút đọc');
+const dateEn = post.data.pubDate.toLocaleDateString('en-GB', { year: 'numeric', month: 'long', day: 'numeric' });
+const dateVi = post.data.pubDate.toLocaleDateString('vi-VN', { year: 'numeric', month: 'long', day: 'numeric' });
 ---
 
 <BaseLayout
   title={`${post.data.title} | Technical Blog`}
   description={post.data.description}
-  currentPath={`/blog/${post.id}`}
+  currentPath={`/blog/${slug}`}
 >
-  <main class="flex-grow p-4 md:p-8 max-w-6xl mx-auto w-full z-10">
+  <main
+    class="flex-grow px-4 py-6 md:p-8 max-w-6xl mx-auto w-full z-10"
+    data-blog-post-root
+    data-slug={slug}
+    data-title-en={post.data.title}
+    data-title-vi={post.data.title_vi || post.data.title}
+    data-desc-en={post.data.description}
+    data-desc-vi={post.data.description_vi || post.data.description}
+    data-cat-en={post.data.category}
+    data-cat-vi={post.data.category_vi || post.data.category}
+    data-date-en={dateEn}
+    data-date-vi={dateVi}
+    data-read-en={readEn}
+    data-read-vi={readVi}
+  >
     <!-- Breadcrumb & Back -->
-    <div class="mb-6 flex items-center justify-between text-xs font-mono text-zinc-500 border-b border-zinc-200 dark:border-zinc-800 pb-3">
-      <div class="flex items-center gap-2">
-        <a href="/" class="hover:text-emerald-500">[SYS.ADMIN_PORTFOLIO]</a>
+    <div class="mb-6 flex items-center justify-between text-xs font-mono text-[var(--muted-fg)] border-b border-[var(--border)] pb-3">
+      <div class="flex items-center gap-2 min-w-0">
+        <a href="/" class="hover:text-emerald-500 shrink-0">[SYS.ADMIN_PORTFOLIO]</a>
         <span>/</span>
-        <a href="/blog" class="hover:text-emerald-500">blog</a>
+        <a href="/blog" class="hover:text-emerald-500 shrink-0">blog</a>
         <span>/</span>
-        <span class="text-emerald-600 dark:text-emerald-400">{post.id}</span>
+        <span class="text-emerald-600 dark:text-emerald-400 truncate">{slug}</span>
       </div>
-      <a href="/blog" class="hover:underline flex items-center gap-1">
+      <a href="/blog" class="hover:underline flex items-center gap-1 shrink-0">
         <span>←</span> [cd ..]
       </a>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-      <!-- Left/Sidebar: Metadata & TOC (4 cols) -->
-      <aside class="lg:col-span-4 space-y-4 lg:sticky lg:top-4">
-        <!-- Metadata Panel -->
+      <!-- Left Sidebar: Metadata & TOC -->
+      <aside class="lg:col-span-4 space-y-4 lg:sticky lg:top-20">
         <div class="dashboard-panel p-4">
-          <div class="panel-header mb-3 -mx-4 -mt-4">
-            <span>Metadata.env</span>
+          <div class="font-mono text-xs font-semibold text-emerald-500 border-b border-[var(--border)] pb-2 mb-3">
+            Metadata.env
           </div>
           <div class="space-y-2 text-xs font-mono">
-            <div class="flex justify-between border-b border-zinc-200 dark:border-zinc-800 pb-1">
-              <span class="text-zinc-500">Published:</span>
-              <span class="text-zinc-700 dark:text-zinc-300">{formattedDate}</span>
+            <div class="flex justify-between gap-2 border-b border-[var(--border)] pb-1.5">
+              <span class="text-[var(--muted)]" data-meta-i18n="published">Published:</span>
+              <span class="text-[var(--fg)] text-right" id="post-meta-date">{dateEn}</span>
             </div>
-            <div class="flex justify-between border-b border-zinc-200 dark:border-zinc-800 pb-1">
-              <span class="text-zinc-500">Read Time:</span>
-              <span class="text-emerald-600 dark:text-emerald-400">{readingTime}</span>
+            <div class="flex justify-between gap-2 border-b border-[var(--border)] pb-1.5">
+              <span class="text-[var(--muted)]" data-meta-i18n="readTime">Read Time:</span>
+              <span class="text-emerald-600 dark:text-emerald-400 font-semibold" id="post-meta-read">{readEn}</span>
             </div>
-            <div class="flex justify-between border-b border-zinc-200 dark:border-zinc-800 pb-1">
-              <span class="text-zinc-500">Category:</span>
-              <span class="text-zinc-700 dark:text-zinc-300">{post.data.category}</span>
+            <div class="flex justify-between gap-2 border-b border-[var(--border)] pb-1.5">
+              <span class="text-[var(--muted)]" data-meta-i18n="category">Category:</span>
+              <span class="text-[var(--fg)] text-right" id="post-meta-cat">{post.data.category}</span>
             </div>
           </div>
 
+          {post.data.projectRepo && (
+            <div class="mt-3">
+              <a
+                href={post.data.projectRepo}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="w-full inline-flex items-center justify-center gap-2 py-2 px-3 rounded-xl border border-[var(--border)] bg-[var(--muted-bg)] hover:border-emerald-500 text-xs font-mono font-semibold text-[var(--fg)] transition"
+              >
+                <i class="fa-brands fa-github"></i>
+                <span data-meta-i18n="viewRepo">View Repository ↗</span>
+              </a>
+            </div>
+          )}
+
           <div class="mt-4">
-            <div class="text-[10px] font-mono text-zinc-500 uppercase mb-2">Tags</div>
-            <div class="flex flex-wrap gap-1 font-mono text-[10px]">
+            <div class="text-[10px] font-mono text-[var(--muted)] uppercase mb-2">Tags</div>
+            <div class="flex flex-wrap gap-1.5 font-mono text-[10px]">
               {post.data.tags.map((t) => (
-                <span class="bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 px-2 py-0.5 rounded text-zinc-700 dark:text-zinc-300">
+                <span class="bg-[var(--muted-bg)] border border-[var(--border)] px-2 py-0.5 rounded text-[var(--muted-fg)]">
                   #{t}
                 </span>
               ))}
@@ -87,19 +116,34 @@ const formattedDate = post.data.pubDate.toLocaleDateString('en-GB', {
           </div>
         </div>
 
-        <!-- Table of Contents Panel -->
+        <!-- Table of Contents EN -->
         {headings.length > 0 && (
-          <nav class="dashboard-panel p-4">
-            <div class="panel-header mb-3 -mx-4 -mt-4">
-              <span>Table_Of_Contents.idx</span>
+          <nav id="post-toc-en" class="dashboard-panel p-4">
+            <div class="font-mono text-xs font-semibold text-emerald-500 border-b border-[var(--border)] pb-2 mb-3">
+              Table_Of_Contents.idx
             </div>
             <ul class="space-y-1.5 text-xs font-mono">
               {headings.map((h) => (
-                <li class={`pl-${(h.depth - 2) * 3}`}>
-                  <a
-                    href={`#${h.slug}`}
-                    class="text-zinc-600 dark:text-zinc-400 hover:text-emerald-500 dark:hover:text-emerald-400 transition block truncate"
-                  >
+                <li style={`padding-left: ${Math.max(0, h.depth - 2) * 12}px`}>
+                  <a href={`#${h.slug}`} class="text-[var(--muted-fg)] hover:text-emerald-500 transition block truncate">
+                    # {h.text}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
+
+        <!-- Table of Contents VI -->
+        {headingsVi.length > 0 && (
+          <nav id="post-toc-vi" class="hidden dashboard-panel p-4">
+            <div class="font-mono text-xs font-semibold text-emerald-500 border-b border-[var(--border)] pb-2 mb-3">
+              Mục_Lục.idx
+            </div>
+            <ul class="space-y-1.5 text-xs font-mono">
+              {headingsVi.map((h) => (
+                <li style={`padding-left: ${Math.max(0, h.depth - 2) * 12}px`}>
+                  <a href={`#${h.slug}`} class="text-[var(--muted-fg)] hover:text-emerald-500 transition block truncate">
                     # {h.text}
                   </a>
                 </li>
@@ -109,36 +153,130 @@ const formattedDate = post.data.pubDate.toLocaleDateString('en-GB', {
         )}
       </aside>
 
-      <!-- Main Article Reader (8 cols) -->
+      <!-- Main Article Reader -->
       <article class="lg:col-span-8 dashboard-panel p-6 md:p-8">
-        <header class="mb-8 border-b border-zinc-200 dark:border-zinc-800 pb-6">
-          <h1 class="text-2xl md:text-3xl font-bold font-mono text-zinc-900 dark:text-white mb-3">
+        <header class="mb-7 border-b border-[var(--border)] pb-6">
+          <h1 id="post-title" class="text-2xl md:text-3xl font-bold font-mono text-[var(--heading)] mb-3 leading-tight">
             {post.data.title}
           </h1>
-          <p class="text-zinc-600 dark:text-zinc-400 text-sm leading-relaxed">
+          <p id="post-desc" class="text-[var(--text-body)] text-sm leading-relaxed">
             {post.data.description}
           </p>
         </header>
 
-        <!-- Markdown Body -->
-        <div class="prose dark:prose-invert max-w-none prose-pre:bg-zinc-900 prose-pre:border prose-pre:border-zinc-800 font-sans text-sm md:text-base leading-relaxed text-zinc-800 dark:text-zinc-200" id="article-body">
+        <!-- EN Article Body -->
+        <div id="article-body-en" class="blog-prose max-w-none text-sm md:text-base leading-relaxed text-[var(--text-body)] space-y-3">
           <Content />
         </div>
+
+        <!-- VI Article Body (rendered statically when body_vi exists) -->
+        {htmlVi && (
+          <div
+            id="article-body-vi"
+            class="hidden blog-prose max-w-none text-sm md:text-base leading-relaxed text-[var(--text-body)] space-y-3"
+            set:html={htmlVi}
+          />
+        )}
+
+        <!-- Dynamic override container when Admin edits a post in Supabase -->
+        <div id="article-body-override" class="hidden blog-prose max-w-none text-sm md:text-base leading-relaxed text-[var(--text-body)] space-y-3"></div>
       </article>
     </div>
   </main>
 </BaseLayout>
 
 <script>
-  // Add copy-to-clipboard functionality to all code blocks
-  function initCodeCopy() {
-    const preBlocks = document.querySelectorAll('pre');
-    preBlocks.forEach((pre) => {
-      // Avoid duplicate button injection
-      if (pre.querySelector('.code-copy-btn')) return;
+  import type { BlogPostItem, PortfolioData } from '../../data/portfolio';
+  import { getLocale } from '../../i18n/locale-store';
+  import { extractMarkdownHeadings, renderMarkdown } from '../../lib/markdown';
+  import { esc } from '../../lib/render';
 
+  const root = document.querySelector<HTMLElement>('[data-blog-post-root]');
+  const slug = root?.dataset.slug || '';
+  let livePost: BlogPostItem | null = null;
+
+  function applyPostLocale(loc: 'en' | 'vi') {
+    if (!root) return;
+    const isVi = loc === 'vi';
+    const titleEl = document.getElementById('post-title');
+    const descEl = document.getElementById('post-desc');
+    const catEl = document.getElementById('post-meta-cat');
+    const dateEl = document.getElementById('post-meta-date');
+    const readEl = document.getElementById('post-meta-read');
+    const enBody = document.getElementById('article-body-en');
+    const viBody = document.getElementById('article-body-vi');
+    const ovBody = document.getElementById('article-body-override');
+    const tocEn = document.getElementById('post-toc-en');
+    const tocVi = document.getElementById('post-toc-vi');
+
+    const metaLabels: Record<string, string> = {
+      published: isVi ? 'Ngày đăng:' : 'Published:',
+      readTime: isVi ? 'Thời gian đọc:' : 'Read Time:',
+      category: isVi ? 'Chuyên mục:' : 'Category:',
+      viewRepo: isVi ? 'Xem mã nguồn ↗' : 'View Repository ↗',
+    };
+    document.querySelectorAll<HTMLElement>('[data-meta-i18n]').forEach((el) => {
+      const k = el.dataset.metaI18n;
+      if (k && metaLabels[k]) el.textContent = metaLabels[k];
+    });
+
+    if (livePost) {
+      const title = isVi ? livePost.title_vi || livePost.title : livePost.title;
+      const desc = isVi ? livePost.description_vi || livePost.description : livePost.description;
+      const cat = isVi ? livePost.category_vi || livePost.category : livePost.category;
+      const bodyMd = isVi ? livePost.content_vi || livePost.content : livePost.content;
+      if (titleEl && title) titleEl.textContent = title;
+      if (descEl && desc) descEl.textContent = desc;
+      if (catEl && cat) catEl.textContent = cat;
+
+      if (bodyMd && ovBody) {
+        ovBody.innerHTML = renderMarkdown(bodyMd);
+        ovBody.classList.remove('hidden');
+        enBody?.classList.add('hidden');
+        viBody?.classList.add('hidden');
+
+        const words = bodyMd.trim().split(/\s+/).filter(Boolean).length;
+        const mins = Math.max(1, Math.ceil(words / 200));
+        if (readEl) readEl.textContent = isVi ? `${mins} phút đọc` : `${mins} min read`;
+
+        const hs = extractMarkdownHeadings(bodyMd);
+        tocEn?.classList.toggle('hidden', isVi && Boolean(tocVi));
+        tocVi?.classList.toggle('hidden', !isVi);
+        const tocTarget = isVi ? tocVi || tocEn : tocEn;
+        if (tocTarget && hs.length) {
+          const ul = tocTarget.querySelector('ul');
+          if (ul) {
+            ul.innerHTML = hs
+              .map(
+                (h) =>
+                  `<li style="padding-left: ${Math.max(0, h.depth - 2) * 12}px"><a href="#${esc(h.slug)}" class="text-[var(--muted-fg)] hover:text-emerald-500 transition block truncate"># ${esc(h.text)}</a></li>`,
+              )
+              .join('');
+          }
+        }
+      }
+    } else {
+      if (titleEl) titleEl.textContent = (isVi ? root.dataset.titleVi : root.dataset.titleEn) || '';
+      if (descEl) descEl.textContent = (isVi ? root.dataset.descVi : root.dataset.descEn) || '';
+      if (catEl) catEl.textContent = (isVi ? root.dataset.catVi : root.dataset.catEn) || '';
+      if (dateEl) dateEl.textContent = (isVi ? root.dataset.dateVi : root.dataset.dateEn) || '';
+      if (readEl) readEl.textContent = (isVi ? root.dataset.readVi : root.dataset.readEn) || '';
+
+      if (viBody && enBody) {
+        enBody.classList.toggle('hidden', isVi);
+        viBody.classList.toggle('hidden', !isVi);
+        tocEn?.classList.toggle('hidden', isVi && Boolean(tocVi));
+        tocVi?.classList.toggle('hidden', !isVi);
+      }
+    }
+    initCodeCopy();
+  }
+
+  function initCodeCopy() {
+    document.querySelectorAll('pre').forEach((pre) => {
+      if (pre.parentElement?.classList.contains('code-pre-wrap')) return;
       const wrapper = document.createElement('div');
-      wrapper.className = 'relative group';
+      wrapper.className = 'code-pre-wrap relative group';
       pre.parentNode?.insertBefore(wrapper, pre);
       wrapper.appendChild(pre);
 
@@ -146,29 +284,32 @@ const formattedDate = post.data.pubDate.toLocaleDateString('en-GB', {
       copyBtn.className = 'code-copy-btn absolute top-2 right-2 px-2 py-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-[10px] font-mono rounded opacity-0 group-hover:opacity-100 transition border border-zinc-700 cursor-pointer';
       copyBtn.textContent = 'COPY';
       copyBtn.setAttribute('aria-label', 'Copy code to clipboard');
-
       copyBtn.onclick = async () => {
         const code = pre.querySelector('code')?.textContent || pre.textContent || '';
         try {
           await navigator.clipboard.writeText(code);
           copyBtn.textContent = 'COPIED!';
-          copyBtn.classList.add('text-emerald-400', 'border-emerald-500');
-          setTimeout(() => {
-            copyBtn.textContent = 'COPY';
-            copyBtn.classList.remove('text-emerald-400', 'border-emerald-500');
-          }, 2000);
-        } catch (err) {
+          setTimeout(() => { copyBtn.textContent = 'COPY'; }, 1800);
+        } catch {
           copyBtn.textContent = 'FAILED';
         }
       };
-
       wrapper.appendChild(copyBtn);
     });
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initCodeCopy);
-  } else {
-    initCodeCopy();
-  }
+  applyPostLocale(getLocale());
+  window.addEventListener('locale-changed', (e) => {
+    const loc = (e as CustomEvent).detail?.locale === 'vi' ? 'vi' : 'en';
+    applyPostLocale(loc);
+  });
+  window.addEventListener('portfolio:data', (e) => {
+    const raw = (e as CustomEvent<PortfolioData & { _raw?: PortfolioData }>).detail;
+    const list = raw?._raw?.blog || raw?.blog || [];
+    const found = list.find((p) => p.slug === slug);
+    if (found && !found.draft) {
+      livePost = found;
+      applyPostLocale(getLocale());
+    }
+  });
 </script>

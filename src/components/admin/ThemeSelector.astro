@@ -13,9 +13,9 @@ const themes: ThemeDefinition[] = getAllThemes();
 <div class="theme-selector-root space-y-4">
   <div class="flex items-center justify-between">
     <div>
-      <h3 class="text-sm font-semibold text-[var(--heading)]">Giao diện hiển thị (Themes)</h3>
+      <h3 class="text-sm font-semibold text-[var(--heading)]">Display Themes</h3>
       <p class="text-xs text-[var(--muted)] mt-0.5">
-        Chọn giao diện bạn muốn sử dụng. Bấm <b>Preview</b> để xem thử mà không thay đổi trang thật. Bấm <b>Select</b> và <b>Save changes</b> để xuất bản chính thức.
+        Choose the active public theme. Click <b>Preview</b> to inspect live data safely without affecting visitors. Click <b>Select</b> and <b>Save changes</b> to publish.
       </p>
     </div>
   </div>
@@ -56,7 +56,7 @@ const themes: ThemeDefinition[] = getAllThemes();
               class="theme-btn-select flex-1 py-1.5 px-3 rounded-lg border font-medium transition cursor-pointer text-center bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700"
               data-select-theme={t.id}
             >
-              {isSelected ? 'Đang chọn' : 'Chọn theme này'}
+              {isSelected ? 'Selected' : 'Select theme'}
             </button>
             <a
               href={`/?preview=${t.id}`}
@@ -64,7 +64,7 @@ const themes: ThemeDefinition[] = getAllThemes();
               target="_blank"
               rel="noopener noreferrer"
               class="theme-btn-preview py-1.5 px-3 rounded-lg border border-[var(--border)] hover:bg-[var(--muted-bg)] font-medium transition cursor-pointer text-center"
-              title="Mở tab mới xem trước dữ liệu thật"
+              title="Open preview in new tab with live data"
             >
               Preview ↗
             </a>
