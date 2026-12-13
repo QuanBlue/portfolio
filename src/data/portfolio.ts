@@ -1,150 +1,99 @@
-import type { ActivitySourceType, ContributionDay } from '../lib/github-activity';
 import { syncLegacySocialFields, type SocialLink } from '../lib/socials';
+import { safeMediaSrc } from '../lib/sanitize';
 import { DEFAULT_BLOG_POSTS } from './blog-seed';
+
 export type { SocialLink };
+
+export type ContainerColor = 'navy' | 'rust' | 'teal' | 'gold' | 'purple';
+export type ProjectStatus = 'In Development' | 'Running' | 'Paused';
+export type PortStatus = 'past' | 'current' | 'planned';
+
+export interface ContainerPalette {
+  id: ContainerColor;
+  label: string;
+  bg: string;
+  dark: string;
+  ink: string;
+}
+
+export const CONTAINER_PALETTE: Record<ContainerColor, ContainerPalette> = {
+  navy: { id: 'navy', label: 'Harbor Navy', bg: '#24527A', dark: '#14334F', ink: '#FFFFFF' },
+  rust: { id: 'rust', label: 'Oxide Rust', bg: '#A6402B', dark: '#6E2A1C', ink: '#FFFFFF' },
+  teal: { id: 'teal', label: 'Yard Teal', bg: '#2F6B5E', dark: '#1C443B', ink: '#FFFFFF' },
+  gold: { id: 'gold', label: 'Crane Gold', bg: '#C99700', dark: '#8C6A00', ink: '#1B232B' },
+  purple: { id: 'purple', label: 'Telemetry Plum', bg: '#6E4B7E', dark: '#45304F', ink: '#FFFFFF' },
+};
+
+export const CONTAINER_COLORS: ContainerColor[] = ['navy', 'rust', 'teal', 'gold', 'purple'];
 
 export interface Identity {
   name: string;
   role: string;
-  role_vi?: string;
-  node: string;
-  ip: string;
   location: string;
-  location_vi?: string;
   email: string;
-  phone?: string;
-  linkedin: {
-    handle: string;
-    url: string;
-  };
-  github: {
-    handle: string;
-    url: string;
-  };
-  youtube?: {
-    handle: string;
-    url: string;
-  };
-  /** Unified social & developer network links (auto-detected & verified from URLs) */
-  socials?: SocialLink[];
+  yearsExperience: string;
+  homePort: string;
+  sealNumber: string;
+  sealText: string;
+  shipName: string;
+  heroTagline: string;
   bio: string;
-  bio_vi?: string;
-  /** Avatar image (data URL or public storage URL). Optional. */
+  contactIntro: string;
   avatar?: string;
-  /** Revision timestamp/hash updated when avatar changes so caches invalidate cleanly. */
   avatarUpdatedAt?: string;
-  /** Optional CV / Resume PDF URL or uploaded file URL. */
-  cvUrl?: string;
-  /** Open to Work availability status. When true and cvUrl is available, public CV action is shown. */
-  openToWork?: boolean;
-  /** Active theme layout: 'ascii' | 'knight' | 'editorial' | 'forkfolio' | 'blueprint' | 'telemetry' */
-  themeVariant?: 'forkfolio' | 'editorial' | 'ascii' | 'knight' | 'blueprint' | 'telemetry';
-}
-
-export interface ActivityConfig {
-  enabled: boolean;
-  username?: string;
-  source?: ActivitySourceType;
-  fetchedAt?: string;
-  periodStart?: string;
-  periodEnd?: string;
-  days?: ContributionDay[];
-  weeks?: number;
-  heatmapString?: string;
-  totalContributions?: string;
-  activeDays?: number;
-  longestStreak?: string;
-  busiestDay?: string;
-  months?: { name: string; index: number; offset: number; isOld?: boolean }[];
-}
-
-export interface CareerSettings {
-  openToWork: boolean;
-  cvUrl?: string;
-}
-
-export function getCareerSettings(data?: Partial<PortfolioData> | null): CareerSettings {
-  const openToWork = data?.careerSettings?.openToWork ?? data?.identity?.openToWork ?? true;
-  const rawCv = data?.careerSettings?.cvUrl ?? data?.identity?.cvUrl;
-  const cvUrl = typeof rawCv === 'string' && rawCv.trim().length > 0 ? rawCv.trim() : undefined;
-  return {
-    openToWork: Boolean(openToWork),
-    cvUrl,
-  };
-}
-
-export interface AppearanceConfig {
-  activeTheme: 'ascii' | 'knight' | 'editorial' | 'forkfolio' | 'blueprint' | 'telemetry';
-  colorMode?: 'light' | 'dark' | 'system';
+  linkedin: { handle: string; url: string };
+  github: { handle: string; url: string };
+  youtube?: { handle: string; url: string };
+  socials?: SocialLink[];
 }
 
 export interface Skill {
   id: string;
-  tag: string;
   name: string;
-  category?: string;
-  category_vi?: string;
-  status: 'ACTIVE' | 'SYNCING';
-  delay?: string;
+  category: string;
+  color?: ContainerColor;
+  status?: 'ACTIVE' | 'SYNCING';
+  tag?: string;
 }
 
 export interface Certification {
   id: string;
   name: string;
-  name_vi?: string;
   issuer: string;
-  issuer_vi?: string;
   issueDate?: string;
-  expiryDate?: string;
+  year: string;
   credentialId?: string;
   credentialUrl?: string;
   badge?: string;
-  description?: string;
-  description_vi?: string;
-  color?: 'yellow' | 'blue';
-  delay?: string;
-  order?: number;
 }
 
 export interface ExperienceItem {
   id: string;
   role: string;
-  role_vi?: string;
   company: string;
-  companyLogo?: string;
   startDate?: string;
   endDate?: string;
   period: string;
-  period_vi?: string;
-  isCurrent: boolean;
+  isCurrent?: boolean;
+  portStatus: PortStatus;
   bullets: string[];
-  bullets_vi?: string[];
-  tags: string[];
-  /** Workplace photos shown as clickable thumbnails */
-  workplacePhotos?: ProjectMedia[];
+  tags?: string[];
 }
 
 export interface EducationItem {
   id: string;
-  badge: string;
-  schoolLogo?: string;
+  school: string;
+  degree: string;
+  startYear: string;
+  endYear: string;
   startDate?: string;
   endDate?: string;
-  isCurrent?: boolean;
-  period: string;
-  period_vi?: string;
-  degree: string;
-  degree_vi?: string;
-  school: string;
-  school_vi?: string;
-  description: string;
-  description_vi?: string;
-  /** Campus / research photos shown as clickable thumbnails */
-  schoolPhotos?: ProjectMedia[];
+  period?: string;
+  description?: string;
+  badge?: string;
 }
 
 export interface ProjectMedia {
-  /** Image or GIF (public URL or data URL) */
   src: string;
   caption?: string;
 }
@@ -152,72 +101,43 @@ export interface ProjectMedia {
 export interface Project {
   id: string;
   title: string;
-  title_vi?: string;
+  status: ProjectStatus;
+  color: ContainerColor;
+  featuredInHero: boolean;
+  containerCode: string;
   shortDesc: string;
-  shortDesc_vi?: string;
   description: string;
-  description_vi?: string;
+  features: string[];
   tags: string[];
   link: string;
-  color: 'emerald' | 'blue' | 'purple' | 'orange';
-  status: 'ONLINE' | 'MAINTENANCE';
-  /** Screenshots / GIFs shown in the project detail modal */
-  media?: ProjectMedia[];
-  /** Demo video URL (YouTube, Vimeo, Loom, or MP4/WebM) */
+  websiteUrl?: string;
+  media: ProjectMedia[];
   videoUrl?: string;
-}
-
-export interface APMSpan {
-  name: string;
-  duration: string;
-  leftPercent: number;
-  widthPercent: number;
-  color: 'emerald' | 'blue' | 'purple' | 'orange';
-  delay: string;
-}
-
-export interface Telemetry {
-  uptimeSLA: string;
-  initialReqCount: number;
-  traceId: string;
-  traceLatency: string;
-  spans: APMSpan[];
-}
-
-export interface GalleryDetail {
-  label: string;
-  value: string;
-}
-
-export interface GalleryItem {
-  id: string;
-  title: string;
-  description: string;
-  /** Image as data URL or path */
-  image: string;
-  date?: string;
-  location?: string;
-  tags: string[];
-  details: GalleryDetail[];
 }
 
 export interface BlogPostItem {
   id: string;
   slug: string;
   title: string;
-  title_vi?: string;
   description: string;
-  description_vi?: string;
   pubDate: string;
   updatedDate?: string;
   category: string;
-  category_vi?: string;
   tags: string[];
   draft?: boolean;
+  pinned?: boolean;
   coverImage?: string;
+  containerCode?: string;
   projectRepo?: string;
   content: string;
-  content_vi?: string;
+  source?: 'repo' | 'cms';
+}
+
+export interface ActivityLogItem {
+  id: string;
+  text: string;
+  when: string;
+  color: ContainerColor;
 }
 
 export interface PortfolioData {
@@ -225,210 +145,528 @@ export interface PortfolioData {
   skills: Skill[];
   certifications: Certification[];
   experience: ExperienceItem[];
-  education?: EducationItem[];
+  education: EducationItem[];
   projects: Project[];
-  telemetry: Telemetry;
-  gallery: GalleryItem[];
-  blog?: BlogPostItem[];
-  appearance?: AppearanceConfig;
-  careerSettings?: CareerSettings;
-  activity?: ActivityConfig;
+  blog: BlogPostItem[];
+  recentActivity: ActivityLogItem[];
 }
 
-/**
- * Resolves the canonical published avatar URL safely without falling back to demo/meme images.
- * Appends revision parameter only when `avatarUpdatedAt` is present on HTTP(S)/path URLs.
- */
+export function normalizeContainerColor(raw: unknown, fallback: ContainerColor = 'navy'): ContainerColor {
+  const s = String(raw ?? '').trim().toLowerCase();
+  if (s === 'navy' || s === 'rust' || s === 'teal' || s === 'gold' || s === 'purple') return s;
+  if (s === 'blue') return 'navy';
+  if (s === 'emerald' || s === 'green') return 'teal';
+  if (s === 'orange' || s === 'red') return 'rust';
+  if (s === 'yellow' || s === 'amber') return 'gold';
+  return fallback;
+}
+
+export function normalizeProjectStatus(raw: unknown): ProjectStatus {
+  const s = String(raw ?? '').trim().toLowerCase();
+  if (s === 'running' || s === 'online' || s === 'live' || s === 'đang chạy') return 'Running';
+  if (s === 'paused' || s === 'maintenance' || s === 'tạm dừng') return 'Paused';
+  if (s === 'in development' || s === 'dev' || s === 'đang phát triển') return 'In Development';
+  return 'Running';
+}
+
+export function generateIsoContainerCode(prefix: 'TQDU' | 'TQGU' | 'TQBU', seed: string, checkDigit?: number): string {
+  let hash = 0;
+  const clean = String(seed || 'container');
+  for (let i = 0; i < clean.length; i++) {
+    hash = ((hash << 5) - hash + clean.charCodeAt(i)) | 0;
+  }
+  const abs = Math.abs(hash);
+  if (prefix === 'TQBU') {
+    const hex = (abs >>> 0).toString(16).toUpperCase().padStart(6, '0').slice(0, 6);
+    return `TQBU ${hex}`;
+  }
+  const num = String((abs % 899999) + 100000);
+  const digit = checkDigit ?? (abs % 9) + 1;
+  return `${prefix} ${num} ${digit}`;
+}
+
 export function resolveAvatarUrl(data?: Partial<PortfolioData> | null): string {
   const raw = String(data?.identity?.avatar ?? '').trim();
-  if (!raw) return '';
-  if (!/^(https?:\/\/|\/|\.\/|data:image\/)/i.test(raw)) return '';
+  const safe = safeMediaSrc(raw);
+  if (!safe) return '';
   const rev = data?.identity?.avatarUpdatedAt ? String(data.identity.avatarUpdatedAt).trim() : '';
-  if (!rev || /^data:/i.test(raw)) return raw;
-  const sep = raw.includes('?') ? '&' : '?';
-  return `${raw}${sep}v=${encodeURIComponent(rev)}`;
+  if (!rev || /^data:/i.test(safe)) return safe;
+  const sep = safe.includes('?') ? '&' : '?';
+  return `${safe}${sep}v=${encodeURIComponent(rev)}`;
+}
+
+const DEFAULT_CATEGORY_COLORS: Record<string, ContainerColor> = {
+  orchestration: 'navy',
+  'cloud & infrastructure': 'navy',
+  packaging: 'teal',
+  'ci/cd': 'rust',
+  'ci/cd & automation': 'rust',
+  observability: 'purple',
+  'observability & monitoring': 'purple',
+  data: 'gold',
+  'linux & networking': 'teal',
+};
+
+export function resolveCategoryColor(category: string, index = 0): ContainerColor {
+  const key = String(category || '').trim().toLowerCase();
+  if (DEFAULT_CATEGORY_COLORS[key]) return DEFAULT_CATEGORY_COLORS[key];
+  return CONTAINER_COLORS[index % CONTAINER_COLORS.length];
 }
 
 export const defaultPortfolioData: PortfolioData = {
   identity: {
     name: 'Nguyễn Thanh Quân',
     role: 'DevOps Engineer',
-    role_vi: 'Kỹ sư DevOps',
-    avatar: '',
-    node: 'HCM-VNM-01',
-    ip: '192.168.1.104',
-    location: 'Ho Chi Minh, VN',
-    location_vi: 'TP. Hồ Chí Minh, VN',
+    location: 'Ho Chi Minh City, Vietnam',
     email: 'quannguyenthanh558@gmail.com',
-    phone: '+84 832 010 601',
-    linkedin: {
-      handle: 'in/quanblue',
-      url: 'https://linkedin.com/in/quanblue',
-    },
+    yearsExperience: '3 years',
+    homePort: 'thanhquan.dev',
+    sealNumber: '3+',
+    sealText: 'KUBERNETES · JENKINS · AUTOMATION',
+    shipName: 'QUAN 03',
+    heroTagline:
+      'DevOps engineer. Three years building Kubernetes clusters and Jenkins pipelines. Anything I have to do by hand a second time, I write a tool for it.',
+    bio: 'I build and operate Kubernetes clusters, write Jenkins pipelines so code ships from commit to production without manual clicks, and keep systems observable. After hours, I build small tools to cut out repetitive work and document how they run on my blog.',
+    contactIntro:
+      'Want to discuss an article, ask about a tool, or talk shop about Kubernetes? Reach out through any of these channels.',
+    avatar: '',
     github: {
       handle: '@QuanBlue',
       url: 'https://github.com/QuanBlue',
+    },
+    linkedin: {
+      handle: 'in/quanblue',
+      url: 'https://linkedin.com/in/quanblue',
     },
     youtube: {
       handle: '@quanblueee',
       url: 'https://www.youtube.com/@quanblueee',
     },
-    cvUrl: '/cv.pdf',
-    openToWork: true,
-    themeVariant: 'ascii',
-    bio: 'Solid foundation in Linux and Networking, and enthusiasm for setting up, managing, and protecting network systems. Desire to learn more and keep up with up-to-date technologies. Ability to adapt to the working environment quickly and flexibly.',
-    bio_vi: 'Nền tảng vững chắc về Linux và Mạng máy tính, đam mê thiết lập, quản trị và bảo vệ hệ thống mạng phân tán. Luôn khao khát học hỏi và cập nhật các công nghệ mới, thích ứng nhanh và linh hoạt với môi trường làm việc.',
   },
   skills: [
-    { id: 'k8s', tag: '[k8s-core]', category: 'Cloud & Infrastructure', category_vi: 'Điện toán đám mây & Hạ tầng', name: 'Kubernetes', status: 'ACTIVE', delay: '0s' },
-    { id: 'docker', tag: '[containerd]', category: 'Cloud & Infrastructure', category_vi: 'Điện toán đám mây & Hạ tầng', name: 'Docker', status: 'ACTIVE', delay: '0.2s' },
-    { id: 'ansible', tag: '[cfg-mgmt]', category: 'CI/CD & Automation', category_vi: 'CI/CD & Tự động hóa', name: 'Ansible', status: 'ACTIVE', delay: '0.5s' },
-    { id: 'prometheus', tag: '[metrics-db]', category: 'Observability & Monitoring', category_vi: 'Giám sát & Độ tin cậy (SRE)', name: 'Prometheus', status: 'ACTIVE', delay: '0.1s' },
-    { id: 'linux', tag: '[sys-kernel]', category: 'Linux & Networking', category_vi: 'Linux & Mạng máy tính', name: 'Linux/Ubuntu', status: 'ACTIVE', delay: '0.7s' },
-    { id: 'haproxy', tag: '[l4-proxy]', category: 'Linux & Networking', category_vi: 'Linux & Mạng máy tính', name: 'HAProxy', status: 'ACTIVE', delay: '0.4s' },
-    { id: 'istio', tag: '[svc-mesh]', category: 'Cloud & Infrastructure', category_vi: 'Điện toán đám mây & Hạ tầng', name: 'Istio', status: 'SYNCING', delay: '0.3s' },
-  ],
-  certifications: [
-    {
-      id: 'cka',
-      name: 'CKA: Certified K8s Admin',
-      name_vi: 'CKA: Quản trị viên Kubernetes Chuyên nghiệp',
-      issuer: 'Cloud Native Computing Foundation',
-      issueDate: '2024',
-      badge: 'CKA',
-      credentialId: 'LF-cka-2024-9182',
-      credentialUrl: 'https://www.cncf.io/certification/cka/',
-      description: 'Validates skills in Kubernetes cluster architecture, installation, configuration, networking, and troubleshooting in multi-node environments.',
-      description_vi: 'Chứng thực kỹ năng chuyên sâu về kiến trúc, triển khai, mạng và xử lý sự cố cụm Kubernetes trong môi trường đa node.',
-      color: 'yellow',
-      delay: '0s',
-    },
-    {
-      id: 'aws-sa',
-      name: 'AWS Solutions Architect',
-      name_vi: 'AWS Solutions Architect (Associate)',
-      issuer: 'Amazon Web Services',
-      issueDate: '2023',
-      badge: 'AWS-SAA',
-      credentialId: 'AWS-SAA-839120',
-      credentialUrl: 'https://aws.amazon.com/certification/certified-solutions-architect-associate/',
-      description: 'Validates ability to design and implement distributed, secure, highly available, and cost-optimized systems on AWS.',
-      description_vi: 'Chứng thực năng lực thiết kế và triển khai các hệ thống phân tán an toàn, sẵn sàng cao và tối ưu chi phí trên nền tảng AWS.',
-      color: 'blue',
-      delay: '0.5s',
-    },
+    { id: 'k8s', name: 'Kubernetes', category: 'Orchestration', color: 'navy', status: 'ACTIVE' },
+    { id: 'rke2', name: 'RKE2', category: 'Orchestration', color: 'navy', status: 'ACTIVE' },
+    { id: 'k3s', name: 'k3s', category: 'Orchestration', color: 'navy', status: 'ACTIVE' },
+    { id: 'helm', name: 'Helm', category: 'Packaging', color: 'teal', status: 'ACTIVE' },
+    { id: 'kustomize', name: 'Kustomize', category: 'Packaging', color: 'teal', status: 'ACTIVE' },
+    { id: 'jenkins', name: 'Jenkins', category: 'CI/CD', color: 'rust', status: 'ACTIVE' },
+    { id: 'ansible', name: 'Ansible', category: 'CI/CD', color: 'rust', status: 'ACTIVE' },
+    { id: 'grafana', name: 'Grafana', category: 'Observability', color: 'purple', status: 'ACTIVE' },
+    { id: 'victoriametrics', name: 'VictoriaMetrics', category: 'Observability', color: 'purple', status: 'ACTIVE' },
+    { id: 'kafka-connect', name: 'Kafka Connect', category: 'Data', color: 'gold', status: 'ACTIVE' },
+    { id: 'debezium', name: 'Debezium', category: 'Data', color: 'gold', status: 'ACTIVE' },
+    { id: 'doris', name: 'Apache Doris', category: 'Data', color: 'gold', status: 'ACTIVE' },
   ],
   experience: [
     {
       id: 'viettel-devops',
       role: 'DevOps Engineer',
-      role_vi: 'Kỹ sư DevOps',
       company: 'Viettel',
+      startDate: '2025-07',
+      endDate: '',
       period: '07/2025 ─ Present',
-      period_vi: '07/2025 ─ Hiện tại',
       isCurrent: true,
+      portStatus: 'current',
       bullets: [
-        'Manage infrastructure sizing, security hardening and DB optimization for Viettel DMS SaaS platform on multi-zone network architecture.',
-        'Technical training for interns, building specialized curriculum on Service Mesh, Canary deployments, and Kubernetes.',
+        'Deploy and operate RKE2 and k3s Kubernetes clusters across multi-zone infrastructure.',
+        'Author Jenkins CI/CD shared libraries to automate build, security checks, and cluster rollouts.',
+        'Build lightweight observability dashboards with Grafana and VictoriaMetrics.',
+        'Operate CDC data pipelines streaming MariaDB changes via Debezium and Kafka Connect into Apache Doris.',
       ],
-      bullets_vi: [
-        'Quản lý infrastructure sizing, tăng cường bảo mật và tối ưu hóa DB cho nền tảng Viettel DMS SaaS trên kiến trúc mạng multi-zone.',
-        'Đào tạo kỹ thuật cho thực tập sinh, xây dựng giáo án chuyên đề về Service Mesh, Canary, K8s.',
-      ],
-      tags: ['Kubernetes', 'Service Mesh', 'Multi-zone'],
+      tags: ['Kubernetes', 'RKE2', 'Jenkins', 'VictoriaMetrics'],
     },
     {
-      id: 'tech-junior-admin',
-      role: 'Junior System Admin',
-      role_vi: 'Quản trị Hệ thống (Junior)',
-      company: 'Tech Company XYZ',
+      id: 'sysadmin-previous',
+      role: 'Junior System Administrator',
+      company: 'Enterprise Infrastructure',
+      startDate: '2024-01',
+      endDate: '2025-06',
       period: '01/2024 ─ 06/2025',
-      period_vi: '01/2024 ─ 06/2025',
       isCurrent: false,
+      portStatus: 'past',
       bullets: [
-        'Deployed CI/CD pipelines and managed internal bare-metal server infrastructure.',
+        'Automated bare-metal server provisioning, HAProxy/Keepalived load balancing, and air-gapped Kubernetes clusters with Ansible.',
+        'Maintained Linux hosts, TLS lifecycle, and CI/CD runners for internal engineering teams.',
       ],
-      bullets_vi: [
-        'Triển khai CI/CD pipelines và quản lý hệ thống server nội bộ.',
+      tags: ['Linux', 'Ansible', 'HAProxy', 'Docker'],
+    },
+    {
+      id: 'next-port',
+      role: 'Next Voyage',
+      company: 'Upcoming Milestones',
+      startDate: '',
+      endDate: '',
+      period: 'Upcoming',
+      isCurrent: false,
+      portStatus: 'planned',
+      bullets: [
+        'Open-source k9w v1.0 with multi-cluster Helm rollback & passkey authentication.',
+        'Publish deep-dive engineering field notes consistently on thanhquan.dev/blog.',
       ],
-      tags: ['CI/CD', 'Linux', 'Docker'],
+      tags: ['Open Source', 'Kubernetes', 'Writing'],
     },
   ],
   education: [
     {
       id: 'hcmus-it',
-      badge: 'Bachelor',
+      school: 'University of Science — VNUHCM',
+      degree: 'B.Sc., Computer Networks & Information Security · GPA 3.64/4.00',
+      startYear: '2019',
+      endYear: '2023',
+      startDate: '2019-09',
+      endDate: '2023-11',
       period: '2019 ─ 2023',
-      degree: 'Bachelor Computer Network and Information Security',
-      degree_vi: 'Cử nhân Mạng máy tính và An toàn thông tin',
-      school: 'UNIVERSITY OF SCIENCE - VNUHCM',
-      school_vi: 'TRƯỜNG ĐẠI HỌC KHOA HỌC TỰ NHIÊN - ĐHQG-HCM',
-      description: 'GPA: 3.64 / 4.00 · Ho Chi Minh City',
-      description_vi: 'GPA: 3.64 / 4.00 · TP. Hồ Chí Minh',
+      description: 'Ho Chi Minh City · Capstone Thesis on High-Availability Bare-Metal Kubernetes Automation',
+      badge: 'B.Sc.',
+    },
+  ],
+  certifications: [
+    {
+      id: 'cka',
+      name: 'CKA: Certified Kubernetes Administrator',
+      issuer: 'Cloud Native Computing Foundation',
+      issueDate: '2024-06-15',
+      year: '2024',
+      credentialId: 'LF-cka-2024-9182',
+      credentialUrl: 'https://www.cncf.io/certification/cka/',
+      badge: 'CKA',
     },
     {
-      id: 'capstone-k8s',
-      badge: 'LAB',
-      period: 'Capstone Thesis',
-      degree: 'Design & Automation of High-Availability Kubernetes Cluster',
-      degree_vi: 'Thiết kế & Tự động hóa Cụm Kubernetes High-Availability',
-      school: 'Engineering Capstone Thesis',
-      school_vi: 'Đề tài tốt nghiệp Kỹ sư',
-      description: 'Built zero-downtime failover architecture on bare-metal with HAProxy, Keepalived, Ansible, Jenkins Pipeline and Prometheus.',
-      description_vi: 'Xây dựng kiến trúc chịu lỗi Zero-Downtime Failover trên bare-metal với HAProxy, Keepalived, Ansible, Jenkins Pipeline và Prometheus.',
+      id: 'aws-saa',
+      name: 'AWS Certified Solutions Architect – Associate',
+      issuer: 'Amazon Web Services',
+      issueDate: '2023-11-20',
+      year: '2023',
+      credentialId: 'AWS-SAA-839120',
+      credentialUrl: 'https://aws.amazon.com/certification/certified-solutions-architect-associate/',
+      badge: 'AWS-SAA',
     },
   ],
   projects: [
     {
-      id: 'airgap',
-      title: 'ansible-airgap-k8s',
-      shortDesc: 'Ansible framework deploying HA Kubernetes in air-gapped environments.',
-      shortDesc_vi: 'Framework Ansible deploy K8s HA trong môi trường biệt lập (Air-gapped).',
-      description: 'A robust automation framework written in Ansible to deploy and configure a High Availability (HA) Kubernetes cluster in completely isolated (air-gapped) environments without internet access. Optimized for banking, defense, and telecommunications.',
-      description_vi: 'Một framework tự động hóa mạnh mẽ viết bằng Ansible, nhằm triển khai và cấu hình hệ thống cụm Kubernetes High Availability (HA) hoàn toàn trong môi trường biệt lập (Air-gapped) không có internet. Tối ưu cho các hệ thống ngân hàng, quốc phòng và viễn thông.',
-      tags: ['Ansible', 'Kubernetes', 'Ubuntu', 'HAProxy', 'Keepalived'],
-      link: 'https://github.com/QuanBlue/ansible-airgap-k8s',
-      color: 'emerald',
-      status: 'ONLINE',
+      id: 'k9w',
+      title: 'k9w',
+      status: 'In Development',
+      color: 'rust',
+      featuredInHero: true,
+      containerCode: 'TQDU 202612 1',
+      shortDesc:
+        'A keyboard-first web UI for Kubernetes in the spirit of k9s: single Go + SolidJS binary, lightweight, with local 2FA accounts and Helm/Kustomize deployment.',
+      description:
+        'A web interface for Kubernetes modeled after k9s. I built it because heavier browser dashboards consume too much memory while desktop UIs break terminal muscle memory.',
+      features: [
+        'Navigate and manage cluster resources directly in the browser with k9s shortcuts (j/k, /, :, XRay)',
+        'Single static Go + SolidJS binary (~16 MB distroless image) with minimal RAM footprint',
+        'Local user accounts with TOTP / Passkey 2FA and strict Kubernetes RBAC enforcement',
+        'Deployable via Kustomize manifests or the official Artifact Hub Helm chart',
+      ],
+      tags: ['Kubernetes', 'Go', 'SolidJS', 'Helm', 'Kustomize'],
+      link: 'https://github.com/QuanBlue/k9w',
+      websiteUrl: 'https://k9w.dev',
+      media: [],
+      videoUrl: '',
     },
     {
-      id: 'portfolio',
-      title: 'mern-portfolio',
-      shortDesc: 'Fullstack MERN portfolio, demonstrating modern Web App architecture.',
-      shortDesc_vi: 'Fullstack MERN portfolio cũ, nền tảng cho việc tư duy kiến trúc Web App.',
-      description: 'Previous portfolio built with the MERN stack demonstrating RESTful APIs, database management, and automated deployment.',
-      description_vi: 'Phiên bản Portfolio trước đây được xây dựng toàn bộ bằng stack MERN. Dự án thể hiện nền tảng vững chắc về phát triển Web Fullstack, xử lý RESTful APIs, quản lý Database và tự động hóa deployment quy mô nhỏ.',
-      tags: ['React', 'Node.js', 'Express', 'MongoDB'],
-      link: 'https://github.com/QuanBlue/mern-portfolio',
-      color: 'blue',
-      status: 'ONLINE',
+      id: 'wikihub',
+      title: 'wikihub',
+      status: 'Running',
+      color: 'teal',
+      featuredInHero: true,
+      containerCode: 'TQDU 202604 3',
+      shortDesc:
+        'Self-hosted engineering knowledge platform replacing Confluence & Notion — Confluence migration, immutable visual diffs, RBAC, and Docker/Helm deployment.',
+      description:
+        'An Apache-2.0 self-hosted knowledge management platform built with FastAPI, Next.js, PostgreSQL, and MinIO so engineering documentation remains under your own infrastructure.',
+      features: [
+        'Direct Confluence XML/HTML space migration and lock-free Markdown/Word/PDF exports',
+        'Immutable page revision snapshots with side-by-side visual diffs and ONLYOFFICE editing',
+        'Granular Space/Page RBAC, Argon2id hashing, TOTP 2FA, and optional BYO-endpoint AI search',
+      ],
+      tags: ['FastAPI', 'Next.js', 'PostgreSQL', 'Helm', 'GitHub Pages'],
+      link: 'https://github.com/QuanBlue/wiki-hub',
+      websiteUrl: 'https://quanblue.github.io/wiki-hub/',
+      media: [],
+      videoUrl: '',
+    },
+    {
+      id: 'mariadb2doris',
+      title: 'mariadb2doris',
+      status: 'Running',
+      color: 'navy',
+      featuredInHero: true,
+      containerCode: 'TQGU 401128 5',
+      shortDesc:
+        'Operational scripts and connector templates for CDC pipelines: capturing MariaDB binlog changes via Debezium and Kafka Connect into Apache Doris.',
+      description:
+        'A production-tested toolkit for running near-real-time Change Data Capture (CDC) pipelines from MariaDB through Debezium and Kafka Connect into Apache Doris.',
+      features: [
+        'Zero-downtime binlog streaming from MariaDB to Apache Doris analytical tables',
+        'Pre-tuned Debezium & Kafka Connect sink templates with offset recovery helpers',
+        'Operational scripts for connector health checks, lag inspection, and safe restarts',
+      ],
+      tags: ['MariaDB', 'Debezium', 'Kafka Connect', 'Apache Doris'],
+      link: 'https://github.com/QuanBlue/mariadb2doris',
+      websiteUrl: '',
+      media: [],
+      videoUrl: '',
+    },
+    {
+      id: 'ansible-airgap-k8s',
+      title: 'ansible-airgap-k8s',
+      status: 'Running',
+      color: 'gold',
+      featuredInHero: false,
+      containerCode: 'TQDU 202409 7',
+      shortDesc:
+        'Ansible automation framework for deploying High-Availability Kubernetes clusters in completely air-gapped networks without internet access.',
+      description:
+        'An Ansible automation framework built to deploy, harden, and maintain High-Availability Kubernetes clusters inside isolated banking, defense, and telecom networks.',
+      features: [
+        'Offline package, container image registry, and binary bundle synchronization',
+        'HA control-plane setup backed by HAProxy + Keepalived VIP failover',
+        'Idempotent playbook roles for node hardening, CNI setup, and cluster upgrades',
+      ],
+      tags: ['Ansible', 'Kubernetes', 'Ubuntu', 'HAProxy', 'Keepalived'],
+      link: 'https://github.com/QuanBlue/ansible-airgap-k8s',
+      websiteUrl: '',
+      media: [],
+      videoUrl: '',
     },
   ],
-  telemetry: {
-    uptimeSLA: '99.9%',
-    initialReqCount: 2489,
-    traceId: '#req-a7f8b9',
-    traceLatency: '145ms',
-    spans: [
-      { name: 'ingress-nginx (145ms)', duration: '145ms', leftPercent: 0, widthPercent: 95, color: 'emerald', delay: '0s' },
-      { name: 'api-gateway (120ms)', duration: '120ms', leftPercent: 5, widthPercent: 80, color: 'blue', delay: '0.15s' },
-      { name: 'auth-svc (45ms)', duration: '45ms', leftPercent: 15, widthPercent: 30, color: 'purple', delay: '0.3s' },
-      { name: 'postgres-db (65ms)', duration: '65ms', leftPercent: 40, widthPercent: 45, color: 'orange', delay: '0.45s' },
-    ],
-  },
-  gallery: [],
   blog: DEFAULT_BLOG_POSTS,
-  appearance: {
-    activeTheme: 'ascii',
-    colorMode: 'dark',
-  },
-  careerSettings: {
-    openToWork: true,
-    cvUrl: '/cv.pdf',
-  },
+  recentActivity: [
+    { id: 'act-1', text: 'Published "Why I Built k9w: Keyboard-First Kubernetes in the Browser"', when: '09/12/2026', color: 'navy' },
+    { id: 'act-2', text: 'Updated k9w status to In Development', when: '08/12/2026', color: 'rust' },
+    { id: 'act-3', text: 'Published "Why I Built WikiHub: Replacing Confluence & Notion"', when: '08/12/2026', color: 'teal' },
+    { id: 'act-4', text: 'Added VictoriaMetrics to Observability cargo manifest', when: '01/12/2026', color: 'purple' },
+  ],
 };
 
-// Build-time content override: drop an exported `content.json` into src/data/ and commit it.
+function parseYearFromText(val?: string): string {
+  const m = String(val ?? '').match(/((?:19|20)\d{2})/);
+  return m ? m[1] : '';
+}
+
+function normalizeIdentity(base: Identity, incoming?: Partial<Identity>): Identity {
+  const raw = { ...base, ...(incoming ?? {}) } as Identity & {
+    heroTagline?: string;
+    yearsExperience?: string;
+    homePort?: string;
+    sealNumber?: string;
+    sealText?: string;
+    shipName?: string;
+    contactIntro?: string;
+  };
+
+  if (Array.isArray(raw.socials)) {
+    syncLegacySocialFields(raw);
+  }
+
+  return {
+    name: String(raw.name || base.name),
+    role: String(raw.role || base.role),
+    location: String(raw.location || base.location),
+    email: String(raw.email || base.email),
+    yearsExperience: String(raw.yearsExperience || base.yearsExperience),
+    homePort: String(raw.homePort || base.homePort),
+    sealNumber: String(raw.sealNumber || base.sealNumber),
+    sealText: String(raw.sealText || base.sealText),
+    shipName: String(raw.shipName || base.shipName),
+    heroTagline: String(raw.heroTagline || base.heroTagline),
+    bio: String(raw.bio || base.bio),
+    contactIntro: String(raw.contactIntro || base.contactIntro),
+    avatar: String(raw.avatar || ''),
+    avatarUpdatedAt: raw.avatarUpdatedAt ? String(raw.avatarUpdatedAt) : undefined,
+    github: raw.github ?? base.github,
+    linkedin: raw.linkedin ?? base.linkedin,
+    youtube: raw.youtube ?? base.youtube,
+    socials: Array.isArray(raw.socials) ? raw.socials : undefined,
+  };
+}
+
+function normalizeExperienceList(list: unknown[], fallback: ExperienceItem[]): ExperienceItem[] {
+  if (!Array.isArray(list)) return fallback;
+  return list.map((raw, i) => {
+    const item = (raw ?? {}) as Partial<ExperienceItem>;
+    let portStatus: PortStatus = 'past';
+    if (item.portStatus === 'past' || item.portStatus === 'current' || item.portStatus === 'planned') {
+      portStatus = item.portStatus;
+    } else if (item.isCurrent) {
+      portStatus = 'current';
+    } else if (/upcoming|sắp tới|planned|next/i.test(`${item.period ?? ''} ${item.role ?? ''}`)) {
+      portStatus = 'planned';
+    }
+    return {
+      id: String(item.id || `exp-${i + 1}`),
+      role: String(item.role || 'Engineer'),
+      company: String(item.company || ''),
+      startDate: item.startDate ? String(item.startDate) : undefined,
+      endDate: item.endDate ? String(item.endDate) : undefined,
+      period: String(item.period || (portStatus === 'current' ? 'Present' : portStatus === 'planned' ? 'Upcoming' : '')),
+      isCurrent: portStatus === 'current',
+      portStatus,
+      bullets: Array.isArray(item.bullets) ? item.bullets.map((b) => String(b)).filter(Boolean) : [],
+      tags: Array.isArray(item.tags) ? item.tags.map((t) => String(t)).filter(Boolean) : [],
+    };
+  });
+}
+
+function normalizeEducationList(list: unknown[], fallback: EducationItem[]): EducationItem[] {
+  if (!Array.isArray(list)) return fallback;
+  return list.map((raw, i) => {
+    const item = (raw ?? {}) as Partial<EducationItem>;
+    const startYear = String(item.startYear || parseYearFromText(item.startDate) || parseYearFromText(item.period?.split(/[-─–]/)[0]) || '');
+    const endYear = String(item.endYear || parseYearFromText(item.endDate) || parseYearFromText(item.period?.split(/[-─–]/)[1]) || '');
+    const degree = [item.degree, item.description]
+      .filter((v, idx, arr) => Boolean(v) && (idx === 0 || !String(arr[0] || '').includes(String(v))))
+      .join(' · ');
+
+    return {
+      id: String(item.id || `edu-${i + 1}`),
+      school: String(item.school || 'University'),
+      degree: String(degree || item.degree || 'Degree'),
+      startYear,
+      endYear,
+      startDate: item.startDate ? String(item.startDate) : undefined,
+      endDate: item.endDate ? String(item.endDate) : undefined,
+      period: String(item.period || (startYear && endYear ? `${startYear} ─ ${endYear}` : startYear || endYear || '')),
+      description: item.description ? String(item.description) : undefined,
+      badge: item.badge ? String(item.badge) : undefined,
+    };
+  });
+}
+
+function normalizeCertList(list: unknown[], fallback: Certification[]): Certification[] {
+  if (!Array.isArray(list)) return fallback;
+  return list.map((raw, i) => {
+    const item = (raw ?? {}) as Partial<Certification>;
+    const year = String(item.year || parseYearFromText(item.issueDate) || '');
+    return {
+      id: String(item.id || `cert-${i + 1}`),
+      name: String(item.name || 'Certification'),
+      issuer: String(item.issuer || ''),
+      issueDate: item.issueDate ? String(item.issueDate) : undefined,
+      year,
+      credentialId: item.credentialId ? String(item.credentialId) : undefined,
+      credentialUrl: item.credentialUrl ? String(item.credentialUrl) : undefined,
+      badge: item.badge ? String(item.badge) : undefined,
+    };
+  });
+}
+
+function normalizeSkillList(list: unknown[], fallback: Skill[]): Skill[] {
+  if (!Array.isArray(list)) return fallback;
+  return list.map((raw, i) => {
+    const item = (raw ?? {}) as Partial<Skill>;
+    const cat = String(item.category || 'Infrastructure');
+    return {
+      id: String(item.id || `skill-${i + 1}`),
+      name: String(item.name || 'Tool'),
+      category: cat,
+      color: item.color ? normalizeContainerColor(item.color) : resolveCategoryColor(cat, i),
+      status: item.status === 'SYNCING' ? 'SYNCING' : 'ACTIVE',
+      tag: item.tag ? String(item.tag) : undefined,
+    };
+  });
+}
+
+function normalizeProjectList(list: unknown[], fallback: Project[]): Project[] {
+  if (!Array.isArray(list)) return fallback;
+  const fallbackPalette: ContainerColor[] = ['rust', 'teal', 'navy', 'gold', 'purple'];
+  const anyExplicitHero = list.some((p) => typeof (p as Partial<Project>)?.featuredInHero === 'boolean');
+  let autoPinned = 0;
+
+  return list.map((raw, i) => {
+    const item = (raw ?? {}) as Partial<Project>;
+    const id = String(item.id || `proj-${i + 1}`);
+    const featured = typeof item.featuredInHero === 'boolean'
+      ? item.featuredInHero && autoPinned < 3
+      : !anyExplicitHero && i < 3;
+    if (featured) autoPinned++;
+
+    const media: ProjectMedia[] = Array.isArray(item.media)
+      ? item.media
+          .map((m) => ({
+            src: String((m as ProjectMedia)?.src || '').trim(),
+            caption: (m as ProjectMedia)?.caption ? String((m as ProjectMedia).caption) : undefined,
+          }))
+          .filter((m) => Boolean(m.src))
+      : [];
+
+    const features = Array.isArray(item.features)
+      ? item.features.map((f) => String(f)).filter(Boolean)
+      : [];
+
+    return {
+      id,
+      title: String(item.title || 'Project'),
+      status: normalizeProjectStatus(item.status),
+      color: normalizeContainerColor(item.color, fallbackPalette[i % fallbackPalette.length]),
+      featuredInHero: featured,
+      containerCode: String(item.containerCode || generateIsoContainerCode(i % 2 === 0 ? 'TQDU' : 'TQGU', id)),
+      shortDesc: String(item.shortDesc || ''),
+      description: String(item.description || item.shortDesc || ''),
+      features,
+      tags: Array.isArray(item.tags) ? item.tags.map((t) => String(t)).filter(Boolean) : [],
+      link: String(item.link || ''),
+      websiteUrl: item.websiteUrl ? String(item.websiteUrl) : undefined,
+      media,
+      videoUrl: item.videoUrl ? String(item.videoUrl) : undefined,
+    };
+  });
+}
+
+function normalizeBlogList(list: unknown[], fallback: BlogPostItem[]): BlogPostItem[] {
+  if (!Array.isArray(list)) return fallback;
+  return list.map((raw, i) => {
+    const item = (raw ?? {}) as Partial<BlogPostItem>;
+    const rawSlug = String(item.slug || item.id || `post-${i + 1}`).trim();
+    const slug =
+      rawSlug
+        .toLowerCase()
+        .replace(/[^a-z0-9-]+/g, '-')
+        .replace(/^-+|-+$/g, '') || `post-${i + 1}`;
+    return {
+      id: String(item.id || slug),
+      slug,
+      title: String(item.title || 'Untitled Post'),
+      description: String(item.description || ''),
+      pubDate: String(item.pubDate || new Date().toISOString().slice(0, 10)),
+      updatedDate: item.updatedDate ? String(item.updatedDate) : undefined,
+      category: String(item.category || 'Kubernetes'),
+      tags: Array.isArray(item.tags) ? item.tags.map((t) => String(t)).filter(Boolean) : [],
+      draft: Boolean(item.draft),
+      pinned: Boolean(item.pinned),
+      coverImage: item.coverImage ? String(item.coverImage) : undefined,
+      containerCode: item.containerCode ? String(item.containerCode) : generateIsoContainerCode('TQBU', slug),
+      projectRepo: item.projectRepo ? String(item.projectRepo) : undefined,
+      content: String(item.content || ''),
+      source: item.source === 'repo' ? 'repo' : 'cms',
+    };
+  });
+}
+
+export function normalizePortfolioData(raw?: Partial<PortfolioData> | null): PortfolioData {
+  const src = raw ?? {};
+  return {
+    identity: normalizeIdentity(defaultPortfolioData.identity, src.identity),
+    skills: normalizeSkillList(src.skills as unknown[], defaultPortfolioData.skills),
+    experience: normalizeExperienceList(src.experience as unknown[], defaultPortfolioData.experience),
+    education: normalizeEducationList(src.education as unknown[], defaultPortfolioData.education),
+    certifications: normalizeCertList(src.certifications as unknown[], defaultPortfolioData.certifications),
+    projects: normalizeProjectList(src.projects as unknown[], defaultPortfolioData.projects),
+    blog: normalizeBlogList(src.blog as unknown[], defaultPortfolioData.blog),
+    recentActivity: Array.isArray(src.recentActivity)
+      ? src.recentActivity.slice(0, 12).map((a, idx) => ({
+          id: String(a?.id || `act-${idx}`),
+          text: String(a?.text || ''),
+          when: String(a?.when || ''),
+          color: normalizeContainerColor(a?.color, 'navy'),
+        }))
+      : defaultPortfolioData.recentActivity,
+  };
+}
+
 const buildOverrides = import.meta.glob<Partial<PortfolioData>>('./content.json', {
   eager: true,
   import: 'default',
@@ -438,58 +676,18 @@ export function mergePortfolioData(
   base: PortfolioData,
   override?: Partial<PortfolioData> | null,
 ): PortfolioData {
-  if (!override) return base;
-  const mergedIdentity: Identity = {
-    ...base.identity,
-    ...(override.identity ?? {}),
-  };
-  if (Array.isArray(mergedIdentity.socials)) {
-    syncLegacySocialFields(mergedIdentity);
-  }
-
-  const hasCareerOpen = override.careerSettings && typeof override.careerSettings.openToWork === 'boolean';
-  const hasIdentOpen = override.identity && typeof override.identity.openToWork === 'boolean';
-  const resolvedOpen = hasCareerOpen
-    ? Boolean(override.careerSettings!.openToWork)
-    : hasIdentOpen
-      ? Boolean(override.identity!.openToWork)
-      : Boolean(base.careerSettings?.openToWork ?? base.identity?.openToWork ?? true);
-
-  const hasCareerCv = override.careerSettings && 'cvUrl' in override.careerSettings && override.careerSettings.cvUrl !== undefined;
-  const hasIdentCv = override.identity && 'cvUrl' in override.identity && override.identity.cvUrl !== undefined;
-  const resolvedCv = hasCareerCv
-    ? (override.careerSettings!.cvUrl ?? '')
-    : hasIdentCv
-      ? (override.identity!.cvUrl ?? '')
-      : (base.careerSettings?.cvUrl ?? base.identity?.cvUrl ?? '');
-
-  mergedIdentity.openToWork = resolvedOpen;
-  mergedIdentity.cvUrl = resolvedCv;
-
-  const mergedCareerSettings: CareerSettings = {
-    openToWork: resolvedOpen,
-    cvUrl: resolvedCv,
-  };
-
-  const pickList = <T>(ov: T[] | undefined, bs: T[] | undefined): T[] =>
-    Array.isArray(ov) ? ov : (bs ?? []);
-
-  return {
-    ...base,
-    ...override,
-    identity: mergedIdentity,
+  if (!override) return normalizePortfolioData(base);
+  const pickList = <T>(ov: T[] | undefined, bs: T[]): T[] => (Array.isArray(ov) ? ov : bs);
+  return normalizePortfolioData({
+    identity: { ...base.identity, ...(override.identity ?? {}) },
     skills: pickList(override.skills, base.skills),
-    certifications: pickList(override.certifications, base.certifications),
     experience: pickList(override.experience, base.experience),
     education: pickList(override.education, base.education),
+    certifications: pickList(override.certifications, base.certifications),
     projects: pickList(override.projects, base.projects),
-    gallery: pickList(override.gallery, base.gallery),
     blog: pickList(override.blog, base.blog),
-    telemetry: { ...base.telemetry, ...(override.telemetry ?? {}) },
-    appearance: { ...(base.appearance ?? { activeTheme: 'ascii', colorMode: 'dark' }), ...(override.appearance ?? {}) },
-    careerSettings: mergedCareerSettings,
-    activity: override.activity ?? base.activity,
-  } as PortfolioData;
+    recentActivity: pickList(override.recentActivity, base.recentActivity),
+  });
 }
 
 export const portfolioData: PortfolioData = mergePortfolioData(

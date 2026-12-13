@@ -1,0 +1,47 @@
+---
+import type { Identity } from '../data/portfolio';
+import { renderContactDl } from '../lib/render';
+import { safeHref } from '../lib/sanitize';
+
+interface Props {
+  variant?: 'home' | 'compact';
+  identity: Identity;
+}
+
+const { variant = 'compact', identity } = Astro.props;
+const year = new Date().getFullYear();
+const contactDlHtml = renderContactDl(identity);
+const ghUrl = safeHref(identity.github?.url || 'https://github.com/QuanBlue');
+const liUrl = safeHref(identity.linkedin?.url);
+const ytUrl = safeHref(identity.youtube?.url);
+---
+
+{variant === 'home' ? (
+  <footer id="contact" class="yard-footer">
+    <div class="yard-footer-inner">
+      <div class="footer-top">
+        <div class="footer-pitch">
+          <h2 class="stencil wipe footer-h2">Contact</h2>
+          <p class="footer-intro" id="bind-contact-intro">{identity.contactIntro}</p>
+        </div>
+        <dl class="footer-dl" id="bind-contact-dl" set:html={contactDlHtml}></dl>
+      </div>
+      <div class="footer-bottom">
+        <span id="bind-footer-copy">© {year} {identity.name}</span>
+        <a href="/404.html">kubectl get pod/secret-page</a>
+      </div>
+    </div>
+  </footer>
+) : (
+  <footer class="footer-compact">
+    <div class="footer-compact-inner">
+      <span>© {year} {identity.name}</span>
+      <span class="footer-compact-links">
+        {ghUrl && <a href={ghUrl} target="_blank" rel="noopener noreferrer">GitHub</a>}
+        {liUrl && <a href={liUrl} target="_blank" rel="noopener noreferrer">LinkedIn</a>}
+        {ytUrl && <a href={ytUrl} target="_blank" rel="noopener noreferrer">YouTube</a>}
+        <a href="/rss.xml">RSS</a>
+      </span>
+    </div>
+  </footer>
+)}

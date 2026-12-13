@@ -1,0 +1,46 @@
+---
+interface Props {
+  currentPath?: string;
+  brandName?: string;
+  compactTopOffset?: boolean;
+}
+
+const {
+  currentPath = '/',
+  brandName = 'Thanh Quân',
+  compactTopOffset = false,
+} = Astro.props;
+
+const isBlog = currentPath.startsWith('/blog');
+const isHome = currentPath === '/';
+---
+
+<header class={`yard-header ${compactTopOffset ? 'post-header-offset' : ''}`}>
+  <a href="/" class="yard-brand stencil" id="hdr-brand-link">{brandName}</a>
+  <nav class="nav" aria-label="Main navigation">
+    <a href={isHome ? '#about' : '/#about'}>About</a>
+    <a href={isHome ? '#experience' : '/#experience'}>Experience</a>
+    <a href={isHome ? '#projects' : '/#projects'}>Projects</a>
+    <a href="/blog/" class={isBlog ? 'nav-active' : ''}>Blog</a>
+    <a href={isHome ? '#contact' : '/#contact'}>Contact</a>
+    <a href="/admin/" id="hdr-login-link" class="nav-login" title="Admin Control Station">
+      <span id="hdr-login-dot" class="nav-login-dot hidden" aria-hidden="true"></span>
+      <span id="hdr-login-label">Login</span>
+    </a>
+  </nav>
+</header>
+
+<script>
+  import { getSession, isOwnerSession } from '../lib/supabase';
+
+  getSession()
+    .then((session) => {
+      if (isOwnerSession(session)) {
+        const label = document.getElementById('hdr-login-label');
+        const dot = document.getElementById('hdr-login-dot');
+        if (label) label.textContent = 'Admin';
+        if (dot) dot.classList.remove('hidden');
+      }
+    })
+    .catch(() => {});
+</script>

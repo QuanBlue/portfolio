@@ -1,0 +1,16 @@
+{
+  "name": "Nguyễn Thanh Quân — DevOps Engineer",
+  "short_name": "thanhquan.dev",
+  "description": "Container Yard portfolio and engineering blog of Nguyễn Thanh Quân — Kubernetes, Jenkins CI/CD, automation tooling, and observability.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#E8ECEE",
+  "theme_color": "#1B232B",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

@@ -1,10 +1,15 @@
 /**
- * Browser-side content store (IndexedDB). Holds the owner's edits so they can be
- * previewed instantly; export them as `content.json` to publish.
+ * Browser-side content store (IndexedDB) + live Supabase merge + hardened image processing.
  */
-import { defaultPortfolioData, mergePortfolioData, portfolioData } from '../data/portfolio';
-import type { PortfolioData } from '../data/portfolio';
-import { fetchRemote, isSupabaseConfigured } from './supabase';
+import {
+  defaultPortfolioData,
+  mergePortfolioData,
+  normalizePortfolioData,
+  portfolioData,
+  type PortfolioData,
+} from '../data/portfolio';
+import { hasGifMagicBytes, validateImageFile } from './sanitize';
+import { fetchAdminPrivateRemote, fetchRemote, isSupabaseConfigured } from './supabase';
 
 const DB_NAME = 'portfolio-cms';
 const STORE = 'kv';
@@ -47,8 +52,8 @@ export async function clearStored(): Promise<void> {
 export type PortfolioDataSource = 'supabase' | 'local-draft' | 'build-default' | 'fallback';
 
 /**
- * Data shown to visitors: build-time data overlaid with Supabase published record (when configured),
- * otherwise with this browser's local IndexedDB edits (Local Mode).
+ * Loads live visitor data: build-time data overlaid with published Supabase record (when configured),
+ * otherwise local IndexedDB draft edits (Local Mode).
  */
 export async function loadLiveData(): Promise<PortfolioData> {
   let data: PortfolioData;
@@ -57,45 +62,49 @@ export async function loadLiveData(): Promise<PortfolioData> {
     let override: Partial<PortfolioData> | null = null;
     if (isSupabaseConfigured) {
       override = await fetchRemote();
-      if (override) {
-        source = 'supabase';
-      } else {
-        source = 'fallback';
-        if (import.meta.env.DEV) {
-          console.warn('[Portfolio Store] Supabase remote content unavailable or empty; using build-time fallback without reading local drafts.');
-        }
-      }
+      source = override ? 'supabase' : 'fallback';
     } else {
       override = await loadStored();
       source = override ? 'local-draft' : 'build-default';
     }
     data = mergePortfolioData(portfolioData, override);
     (window as any).__PORTFOLIO_OVERRIDE__ = override;
-  } catch (err) {
+  } catch {
     data = portfolioData;
     source = 'fallback';
     (window as any).__PORTFOLIO_OVERRIDE__ = null;
-    if (import.meta.env.DEV) {
-      console.warn('[Portfolio Store] Failed to load live portfolio data; using build-time fallback:', err);
-    }
-  } finally {
-    document.documentElement.classList.remove('cms-loading');
   }
   (window as any).__PORTFOLIO_SOURCE__ = source;
   (window as any).__PORTFOLIO__ = data;
   return data;
 }
 
-/** Data the admin starts from: unpublished local draft if any, else the live data. */
+/** Loads Admin editing state: unpublished local draft if present, else live published data + private owner drafts. */
 export async function loadAdminData(): Promise<{ data: PortfolioData; fromDraft: boolean }> {
   const live = await (async () => {
     try {
-      const remote = isSupabaseConfigured ? await fetchRemote() : null;
-      return mergePortfolioData(portfolioData, remote);
+      if (!isSupabaseConfigured) return portfolioData;
+      const [remote, privateRemote] = await Promise.all([fetchRemote(), fetchAdminPrivateRemote()]);
+      const mergedRemote = mergePortfolioData(portfolioData, remote);
+      if (!privateRemote) return mergedRemote;
+      const existingSlugs = new Set((mergedRemote.blog || []).map((p) => p.slug));
+      const privateDrafts = Array.isArray(privateRemote.blog)
+        ? privateRemote.blog
+            .filter((p) => p && p.slug && !existingSlugs.has(p.slug))
+            .map((p) => ({ ...p, draft: true }))
+        : [];
+      return normalizePortfolioData({
+        ...mergedRemote,
+        blog: [...(mergedRemote.blog || []), ...privateDrafts],
+        recentActivity: Array.isArray(privateRemote.recentActivity)
+          ? privateRemote.recentActivity
+          : mergedRemote.recentActivity,
+      });
     } catch {
       return portfolioData;
     }
   })();
+
   const draft = await loadStored();
   if (draft) {
     const mergedDraft = mergePortfolioData(live, draft);
@@ -104,12 +113,12 @@ export async function loadAdminData(): Promise<{ data: PortfolioData; fromDraft:
   }
   return { data: live, fromDraft: false };
 }
+
 export { defaultPortfolioData, portfolioData };
 
-/** Resize + compress an image file to a JPEG/WebP data URL. */
 function resolveImageEncodeFormat(file: File): { mime: string; ext: 'png' | 'webp' | 'jpg' } {
   const name = file.name.toLowerCase();
-  if (file.type === 'image/png' || file.type === 'image/svg+xml' || name.endsWith('.png') || name.endsWith('.svg')) {
+  if (file.type === 'image/png' || name.endsWith('.png')) {
     return { mime: 'image/png', ext: 'png' };
   }
   if (file.type === 'image/webp' || name.endsWith('.webp')) {
@@ -118,7 +127,9 @@ function resolveImageEncodeFormat(file: File): { mime: string; ext: 'png' | 'web
   return { mime: 'image/jpeg', ext: 'jpg' };
 }
 
+/** Re-encodes raster image via ImageBitmap + Canvas to strip metadata and reject invalid payloads. */
 export async function fileToDataUrl(file: File, maxDim = 1600, quality = 0.85): Promise<string> {
+  validateImageFile(file);
   const { mime } = resolveImageEncodeFormat(file);
   const bmp = await createImageBitmap(file);
   const scale = Math.min(1, maxDim / Math.max(bmp.width, bmp.height));
@@ -127,7 +138,8 @@ export async function fileToDataUrl(file: File, maxDim = 1600, quality = 0.85): 
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
-  const ctx = canvas.getContext('2d')!;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Canvas 2D context unavailable');
   if (mime === 'image/png' || mime === 'image/webp') {
     ctx.clearRect(0, 0, w, h);
   }
@@ -136,15 +148,13 @@ export async function fileToDataUrl(file: File, maxDim = 1600, quality = 0.85): 
   return canvas.toDataURL(mime, quality);
 }
 
-/**
- * Resizes and encodes an image file into a Blob (preserving PNG/WebP alpha transparency
- * for transparent logos & UI graphics while JPEG-compressing photos).
- */
+/** Resizes and encodes an image file into a clean Blob (PNG/WebP/JPEG). */
 export async function fileToBlob(
   file: File,
   maxDim = 1600,
   quality = 0.85,
 ): Promise<{ blob: Blob; ext: 'png' | 'webp' | 'jpg'; contentType: string }> {
+  validateImageFile(file);
   const { mime, ext } = resolveImageEncodeFormat(file);
   const bmp = await createImageBitmap(file);
   const scale = Math.min(1, maxDim / Math.max(bmp.width, bmp.height));
@@ -153,20 +163,26 @@ export async function fileToBlob(
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
-  const ctx = canvas.getContext('2d')!;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Canvas 2D context unavailable');
   if (mime === 'image/png' || mime === 'image/webp') {
     ctx.clearRect(0, 0, w, h);
   }
   ctx.drawImage(bmp, 0, 0, w, h);
   bmp.close();
   const blob = await new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('encode failed'))), mime, quality),
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Image encoding failed'))), mime, quality),
   );
   return { blob, ext, contentType: mime };
 }
 
-/** Read a file as-is (keeps GIF animation). */
-export function fileToRawDataUrl(file: File): Promise<string> {
+/** Reads an animated GIF after validating GIF87a/GIF89a header bytes. */
+export async function fileToRawDataUrl(file: File): Promise<string> {
+  validateImageFile(file);
+  const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+  if (!hasGifMagicBytes(bytes)) {
+    throw new Error('Invalid GIF file signature.');
+  }
   return new Promise((resolve, reject) => {
     const r = new FileReader();
     r.onload = () => resolve(String(r.result));

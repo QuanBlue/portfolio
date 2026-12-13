@@ -1,32 +1,48 @@
 import { describe, expect, it } from 'vitest';
 import { extractMarkdownHeadings, renderMarkdown } from '../src/lib/markdown';
 
-describe('Safe Markdown Renderer & TOC Extractor', () => {
-  it('renders headings, code blocks, lists, links, and escapes unsafe HTML', () => {
+describe('Container Yard Markdown renderer & XSS safety', () => {
+  it('renders H2 as Hold N, code fences as Cargo Manifest, and warning callouts as Placards', () => {
     const md = [
-      '## Architecture',
+      '## First Hold',
       '',
-      'Uses **FastAPI** + `Next.js` and [WikiHub](https://github.com/QuanBlue/wiki-hub).',
+      'Some **bold** and `inline` text.',
       '',
-      '```bash',
-      'docker compose up -d',
+      '```yaml title="vpa.yaml"',
+      'apiVersion: autoscaling.k8s.io/v1',
       '```',
       '',
-      '- RBAC access control',
-      '- Immutable revisions',
+      '> [!warning] Keep HPA and VPA separate.',
       '',
-      '<script>alert(1)</script>',
+      '## Second Hold',
     ].join('\n');
 
-    const headings = extractMarkdownHeadings(md);
-    expect(headings).toEqual([{ depth: 2, slug: 'architecture', text: 'Architecture' }]);
-
     const html = renderMarkdown(md);
-    expect(html).toContain('<h2 id="architecture"');
-    expect(html).toContain('docker compose up -d');
-    expect(html).toContain('<li>RBAC access control</li>');
-    expect(html).toContain('href="https://github.com/QuanBlue/wiki-hub"');
+    expect(html).toContain('<span class="no">Hold 1</span>');
+    expect(html).toContain('<span class="no">Hold 2</span>');
+    expect(html).toContain('Cargo Manifest: vpa.yaml');
+    expect(html).toContain('<span>YAML</span>');
+    expect(html).toContain('class="placard"');
+    expect(html).toContain('Operational warning:');
+
+    const headings = extractMarkdownHeadings(md);
+    expect(headings).toHaveLength(2);
+    expect(headings[0].holdNumber).toBe(1);
+    expect(headings[1].holdNumber).toBe(2);
+  });
+
+  it('neutralizes inline scripts, SVG images, and javascript links', () => {
+    const xss = [
+      '<script>alert(1)</script>',
+      '[click](javascript:alert(2))',
+      '![bad](data:image/svg+xml;base64,PHN2Zz4=)',
+      'Literal @@TOK_0@@ token test',
+    ].join('\n\n');
+
+    const html = renderMarkdown(xss);
     expect(html).not.toContain('<script>');
-    expect(html).toContain('&lt;script&gt;');
+    expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
+    expect(html).not.toContain('javascript:');
+    expect(html).not.toContain('data:image/svg+xml');
   });
 });

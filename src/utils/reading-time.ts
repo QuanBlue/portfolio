@@ -1,7 +1,6 @@
 export function calculateReadingTime(text: string): string {
   const wordsPerMinute = 200;
-  // Strip markdown formatting & html tags
-  const clean = text
+  const clean = String(text || '')
     .replace(/<\/?[^>]+(>|$)/g, '')
     .replace(/[#*`~>-]/g, '')
     .trim();

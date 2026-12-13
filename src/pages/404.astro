@@ -1,35 +1,121 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import SiteHeader from '../components/SiteHeader.astro';
 ---
 
-<BaseLayout title="404 - Node Not Found | SYS.ADMIN_PORTFOLIO">
-  <main class="flex-grow flex items-center justify-center p-4 z-10">
-    <div class="dashboard-panel max-w-lg w-full p-6 text-center">
-      <div class="panel-header mb-6 -mx-6 -mt-6">
-        <span>ERROR_STATUS: 404</span>
-        <span class="text-red-500 font-mono text-xs">ERR_NODE_NOT_FOUND</span>
-      </div>
+<BaseLayout
+  title="404 — Snapped Cable | thanhquan.dev"
+  description="Page not found in the container yard."
+  canonicalPath="/404.html"
+  noindex={true}
+>
+  <SiteHeader currentPath="/404" brandName="Thanh Quân" />
 
-      <div class="w-16 h-16 rounded-full border border-red-500/30 bg-red-500/10 flex items-center justify-center mx-auto mb-4">
-        <span class="font-mono text-2xl font-bold text-red-500">404</span>
-      </div>
-
-      <h1 class="text-xl font-bold text-zinc-900 dark:text-white font-mono mb-2">
-        RESOURCE_NOT_FOUND
+  <main id="main-content" class="err-main">
+    <div class="err-copy">
+      <p style="margin: 0; font-size: 17px; font-weight: 700; color: #A6402B">Error 404</p>
+      <h1 class="stencil" style="margin: 0; font-size: clamp(56px, 7.2vw, 102px); line-height: 0.9; font-weight: 800">
+        Snapped cable, cargo spilled across the yard
       </h1>
-
-      <div class="bg-slate-50 dark:bg-black border border-zinc-200 dark:border-zinc-800 rounded p-3 font-mono text-xs text-left text-zinc-600 dark:text-zinc-400 mb-6">
-        <div>> ping destination_route</div>
-        <div class="text-red-500">Host unreachable. 100% packet loss.</div>
-        <div class="text-zinc-500">// Check routing table or return to root namespace.</div>
+      <p style="margin: 0; font-size: 20px; max-width: 26em">
+        The page you are looking for is not in this bay — it may have dropped off the container. Rigging crews are clearing the lane. Meanwhile, head back home or inspect the blog.
+      </p>
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+        <a class="btn btn-ink" href="/">Back home</a>
+        <a class="btn btn-line" href="/blog/">Read blog</a>
+        <button type="button" id="replay-404" class="btn btn-text">Replay incident</button>
       </div>
+    </div>
 
-      <a
-        href="/"
-        class="inline-flex items-center gap-2 px-4 py-2 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-mono text-xs transition shadow-lg shadow-emerald-500/20"
-      >
-        <span>[cd /] Return to Dashboard</span>
-      </a>
+    <div aria-hidden="true" class="err-scene-wrap">
+      <div class="scene burst" id="incident-scene">
+        <div class="boom"></div>
+        <div class="err-trolley"></div>
+        <div class="cable-top">
+          <span class="fray">
+            <i style="--a: -40deg"></i>
+            <i style="--a: -15deg"></i>
+            <i style="--a: 12deg"></i>
+            <i style="--a: 38deg"></i>
+          </span>
+        </div>
+        <div class="flash"></div>
+        <div class="spark">
+          <i style="--a: -70deg"></i>
+          <i style="--a: -35deg"></i>
+          <i style="--a: 0deg"></i>
+          <i style="--a: 35deg"></i>
+          <i style="--a: 70deg"></i>
+          <i style="--a: 120deg"></i>
+          <i style="--a: 180deg"></i>
+          <i style="--a: 240deg"></i>
+        </div>
+
+        <div class="fall">
+          <div class="cable-low"></div>
+          <div class="squash">
+            <div class="strain">
+              <div class="recoil">
+                <div class="err-box">
+                  <span class="interior"></span>
+                  <span class="corner" style="left: -3px"></span>
+                  <span class="corner" style="right: -3px"></span>
+                  <svg class="crack" width="70" height="60" viewBox="0 0 70 60" style="left: 34%; top: 12%">
+                    <path d="M2 4 L18 20 L12 30 L30 42 L26 52 L44 58" fill="none" stroke="#2A1610" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
+                  </svg>
+                  <svg class="crack" width="50" height="40" viewBox="0 0 50 40" style="left: 60%; top: 58%">
+                    <path d="M2 36 L14 24 L10 16 L26 10 L30 2" fill="none" stroke="#2A1610" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
+                  </svg>
+                  <span style="position: relative; font-size: 13px; font-weight: 600; letter-spacing: 0.06em">TQGU 000404 0</span>
+                  <span class="stencil" style="position: relative; font-size: 88px; font-weight: 800; line-height: 0.85">404</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <span class="leaf l1"></span>
+          <span class="leaf l2"></span>
+        </div>
+
+        <span class="ring"></span>
+        <span class="puff" style="left: 2%; --px: -60px"></span>
+        <span class="puff" style="left: 28%; --px: -14px; animation-delay: 1.7s"></span>
+        <span class="puff" style="left: 58%; --px: 36px; animation-delay: 1.72s"></span>
+        <span class="puff" style="left: 74%; --px: 80px; animation-delay: 1.95s"></span>
+
+        <span class="spill crate" style="--dx: 70px; --dy: 38px; --peak: -150px; --r: 210deg; animation-delay: 1.95s">4</span>
+        <span class="spill crate" style="--dx: 150px; --dy: 38px; --peak: -200px; --r: -170deg; animation-delay: 2.05s">0</span>
+        <span class="spill crate" style="--dx: 112px; --dy: -8px; --peak: -250px; --r: 380deg; animation-delay: 2.15s; --t: 1.25s">4</span>
+        <span class="spill crate" style="--dx: -300px; --dy: -124px; --peak: -300px; --r: -250deg; animation-delay: 2s; --t: 1.3s; background-color: #FFFFFF">?</span>
+        <span class="spill barrel" style="--dx: 230px; --dy: 38px; --peak: -120px; --r: 450deg; animation-delay: 1.98s; --t: 1.2s"></span>
+        <span class="spill barrel" style="--dx: -150px; --dy: -124px; --peak: -260px; --r: -300deg; animation-delay: 2.1s; --t: 1.2s"></span>
+        <span class="spill parcel" style="--dx: 40px; --dy: 40px; --peak: -90px; --r: 120deg; animation-delay: 2.2s"></span>
+        <span class="spill parcel" style="--dx: 190px; --dy: 40px; --peak: -280px; --r: -400deg; animation-delay: 2.25s; --t: 1.3s"></span>
+        <span class="spill parcel" style="--dx: -500px; --dy: 40px; --peak: -230px; --r: 260deg; animation-delay: 2.08s; --t: 1.35s"></span>
+        <span class="spill paper" style="--dx: -80px; --dy: 44px; --peak: -260px; animation-delay: 2.1s; --t: 3.4s"></span>
+        <span class="spill paper" style="--dx: 120px; --dy: 44px; --peak: -300px; animation-delay: 2.2s; --t: 3.8s"></span>
+        <span class="spill paper" style="--dx: -240px; --dy: 44px; --peak: -340px; animation-delay: 2.3s; --t: 4.1s"></span>
+        <span class="spill paper" style="--dx: 260px; --dy: 44px; --peak: -220px; animation-delay: 2.4s; --t: 3.6s"></span>
+
+        <div class="dock"></div>
+        <div class="tape">
+          <span>Incident scene — do not cross &nbsp;&nbsp;&nbsp; Incident scene — do not cross &nbsp;&nbsp;&nbsp; Incident scene — do not cross &nbsp;&nbsp;&nbsp; Incident scene — do not cross &nbsp;&nbsp;&nbsp;</span>
+        </div>
+      </div>
     </div>
   </main>
 </BaseLayout>
+
+<script>
+  const btn = document.getElementById('replay-404');
+  const scene = document.getElementById('incident-scene');
+  if (btn && scene) {
+    const templateHtml = scene.innerHTML;
+    btn.addEventListener('click', () => {
+      scene.innerHTML = '';
+      scene.style.animation = 'none';
+      void scene.offsetWidth;
+      scene.style.animation = '';
+      scene.innerHTML = templateHtml;
+    });
+  }
+</script>

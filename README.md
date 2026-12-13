@@ -1,272 +1,125 @@
 <h1 align="center">
-  <br>
-  <img src="./public/logo.svg" alt="ntquan_devops logo" width="120" />
-  <br>
-  <b>ntquan<span>_</span>devops</b>
+  <br />
+  <img src="./public/favicon.svg" alt="thanhquan.dev container mark" width="76" />
+  <br />
+  <b>thanhquan.dev — Container Yard Portfolio &amp; Blog</b>
 </h1>
 
 <p align="center">
-  <code>./devops_engineer.sh</code> — personal portfolio, photo gallery and technical blog of
-  <b>Nguyễn Thanh Quân (QuanBlue)</b>, DevOps Engineer at <b>Viettel</b>.
-  <br>
-  Built with <b>Astro</b>, an in-browser <b>Interactive Terminal</b>, a built-in <b>content editor</b>
-  and zero-cost hosting on <b>GitHub Pages</b>.
+  Personal DevOps Engineering Portfolio &amp; Hybrid Technical Blog of <b>Nguyễn Thanh Quân (QuanBlue)</b> — DevOps Engineer at <b>Viettel</b>.
+  <br />
+  Designed around an industrial maritime <b>Container Yard</b> visual system, built with <b>Astro 7</b>, backed by <b>Supabase</b>, and deployed on <b>GitHub Pages</b>.
 </p>
 
-<!-- Badges -->
 <p align="center">
-  <a href="https://github.com/QuanBlue/portfolio/commits/main"><img src="https://img.shields.io/github/last-commit/QuanBlue/portfolio?color=10b981&labelColor=09090b" alt="last update" /></a>
-  <a href="https://github.com/QuanBlue/portfolio/stargazers"><img src="https://img.shields.io/github/stars/QuanBlue/portfolio?color=10b981&labelColor=09090b" alt="stars" /></a>
-  <a href="https://github.com/QuanBlue/portfolio/issues/"><img src="https://img.shields.io/github/issues/QuanBlue/portfolio?color=10b981&labelColor=09090b" alt="open issues" /></a>
-  <a href="./LICENSE"><img src="https://img.shields.io/github/license/QuanBlue/portfolio.svg?color=10b981&labelColor=09090b" alt="license" /></a>
+  <a href="https://github.com/QuanBlue/portfolio/actions/workflows/deploy.yml"><img src="https://img.shields.io/github/actions/workflow/status/QuanBlue/portfolio/deploy.yml?branch=master&color=2F6B5E&label=deploy" alt="Deploy status" /></a>
+  <a href="https://github.com/QuanBlue/portfolio/commits/master"><img src="https://img.shields.io/github/last-commit/QuanBlue/portfolio?color=24527A" alt="Last commit" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/github/license/QuanBlue/portfolio.svg?color=C99700" alt="License" /></a>
 </p>
 
 <p align="center">
   <b>
-    <a href="https://thanhquan.dev">Live Demo</a> •
-    <a href="./docs/custom_domain_setup.md">Documentation</a> •
-    <a href="https://github.com/QuanBlue/portfolio/issues/">Report Bug</a> •
-    <a href="https://github.com/QuanBlue/portfolio/issues/">Request Feature</a>
+    <a href="https://thanhquan.dev">Live Site</a> •
+    <a href="https://thanhquan.dev/blog/">Engineering Blog</a> •
+    <a href="https://thanhquan.dev/rss.xml">RSS Feed</a> •
+    <a href="./docs/custom_domain_setup.md">Custom Domain Guide</a>
   </b>
 </p>
 
 <p align="center">
-  <img src="./public/og-image.png" alt="Portfolio preview" width="760" />
+  <img src="./public/og-image.png" alt="thanhquan.dev v3 Container Yard Portfolio preview" width="780" />
 </p>
-
-<details open>
-<summary><b>📖 Table of Contents</b></summary>
-
-- [Overview](#overview)
-- [Key features](#key-features)
-- [Brand identity](#brand-identity)
-- [Technologies](#technologies)
-- [Folder structure](#folder-structure)
-- [Getting started](#getting-started)
-- [Managing content](#managing-content)
-- [Terminal commands](#terminal-commands)
-- [Technical blog](#technical-blog)
-- [Deployment](#deployment)
-- [Testing](#testing)
-- [License](#license)
-</details>
 
 ---
 
 ## Overview
 
-A single scrolling page — **Hero → Gallery → Projects → Experience → Skills → Terminal → Contact** — wrapped in a minimal dark-first design system built around the `ntquan_devops` brand: an emerald hexagon (a node/container) holding a stylised **Q** and a blinking terminal cursor.
+A clean, focused rebuild around a unified **v3 Container Yard** aesthetic (light industrial palette, no legacy theme switcher):
 
-The site is statically generated with **Astro** and deployed to **GitHub Pages** through **GitHub Actions**. Nothing runs on a server: content is plain data, edited in the browser and committed to the repo.
-
----
-
-## Key features
-
-- 🎨 **Brand-driven UI:** emerald `#10B981` on zinc-950, Inter + JetBrains Mono, hex logo, `SYSTEM.ONLINE` / `ACTIVE_CONNECTION` motifs, glass cards, dark/light theme.
-- 🖼️ **Photo gallery with network view:** masonry grid; click an image to open a lightbox where **the photo sits in the centre and its metadata (title, date, location, tags, custom info) orbits around it as connected nodes**. Click the photo to zoom, `←`/`→` to navigate, `Esc` to close.
-- ✍️ **No hard-coded content:** the `/admin` page edits identity, avatar, gallery, projects, experience, skills and certifications. Images are uploaded, resized and compressed client-side. Changes autosave locally and can be exported to `content.json`.
-- ⚡ **Interactive in-browser terminal:** sandboxed CLI emulator with history, `Tab` completion and typo correction. 100% client-side, no `eval()`.
-- 📝 **Technical blog:** Astro Content Collections + MDX, Shiki highlighting, table of contents, reading time, code-copy buttons. Builds cleanly with zero articles.
-- 🔗 **Social-ready:** `og-image.png` (1200×630) and SVG favicon generated from the brand kit.
-- 🔄 **CI/CD:** GitHub Actions workflow builds and deploys on every push.
+- **Home (`/`)**: Interactive gantry crane stacking featured projects + hoisted Blog container over a scrolling cargo conveyor belt, Crew ID Card + Cargo Manifest skills, animated Sea Voyage career timeline (`past` / `current` / `planned` ports), corrugated project containers opening into a 3D swinging-door Project Detail Modal, Certifications plate, Education luggage tags, and a Split-Flap Departure Board for latest articles.
+- **Hybrid Engineering Blog (`/blog/`, `/blog/[slug]/`, `/blog/view`, `/rss.xml`)**: Merges static Markdown notes in [`src/content/blog/`](./src/content/blog/) with live/CMS posts from Supabase (or IndexedDB in Local Draft mode), painted by engineering topic with voyage scroll-progress indicator, Bill of Lading metadata card, Hold sections, Cargo Manifest code blocks, and Warning Placard callouts.
+- **Incident 404 (`/404.html`)**: Snapped crane cable animation spilling container cargo across the apron with one-click replay.
+- **Control Station (`/admin/`)**: Split corrugated-door login gate supporting GitHub OAuth, Google OAuth, Email/Password, Magic Link, and 6-digit TOTP MFA verification (`aal2`), unlocking a 6-tab management studio (*Overview*, *Profile & Stack*, *Experience*, *Education & Certs*, *Projects*, and *Blog* live Markdown editor).
 
 ---
 
-## Brand identity
+## Routes & Architecture
 
-| Token | Value |
+| Route | Purpose | Indexability |
+| :--- | :--- | :--- |
+| `/` | Portfolio home + 3D corrugated-door project detail modal | Indexed (`index, follow`) |
+| `/blog/` | Yard List & Grid article index with topic filters | Indexed (`index, follow`) |
+| `/blog/[slug]/` | Pre-rendered static blog post with live CMS override support | Indexed (`index, follow`) |
+| `/blog/view` | Client-rendered reader for newly published CMS posts | Excluded (`noindex`) |
+| `/404.html` | Snapped crane cable 404 incident page | Excluded (`noindex`) |
+| `/admin/` | Owner-only Control Station CMS & image uploader | Excluded (`noindex`) |
+| `/rss.xml` | Build-time RSS 2.0 feed of published articles | Feed (`application/rss+xml`) |
+| `/sitemap-index.xml` | Auto-generated sitemap containing public routes only | Sitemap XML |
+
+---
+
+## Visual System & Typography
+
+| Role | Token / Value |
 | :--- | :--- |
-| Primary — Emerald | `#10B981` |
-| Background — Zinc 950 | `#09090B` |
-| Panel / stroke — Zinc 800 | `#27272A` |
-| Text muted — Zinc 400 | `#A1A1AA` |
-| Typefaces | **Inter** (UI, headings) · **JetBrains Mono** (labels, code, terminal) |
-| Logo | [`public/logo.svg`](./public/logo.svg) · favicon [`public/favicon.svg`](./public/favicon.svg) |
-| Social image | [`public/og-image.svg`](./public/og-image.svg) → `og-image.png` |
+| Yard Canvas / Surface | `#E8ECEE` / `#F3F5F6` |
+| Steel Ink / Dark Steel | `#1B232B` / `#141A20` |
+| Container Accents | Navy `#24527A` · Rust `#A6402B` · Teal `#2F6B5E` · Gold `#C99700` · Purple `#6E4B7E` |
+| Display Fonts | **Big Shoulders Stencil** (`public/fonts/big-shoulders-stencil-*.woff2`) |
+| Body & Code Fonts | **Archivo** (`public/fonts/archivo-*.woff2`) · **JetBrains Mono** (`public/fonts/jetbrains-mono-*.woff2`) |
 
-The full kit lives in [`docs/brand/brand_identity_kit.html`](./docs/brand/brand_identity_kit.html). Theme tokens are CSS variables at the top of [`src/styles/global.css`](./src/styles/global.css).
+All fonts are self-hosted in [`public/fonts/`](./public/fonts/) alongside [`OFL.txt`](./public/fonts/OFL.txt) with zero external font CDN calls.
 
-To regenerate the PNG after editing the SVG:
+---
+
+## SEO & Security Hardening
+
+### SEO Architecture
+- Self-hosted `.woff2` font preloading, unique titles/descriptions, explicit `<html lang="en">`, and canonical URLs anchored to `https://thanhquan.dev`.
+- Validated JSON-LD structured data (`Person`, `WebSite`, `Blog`, `BlogPosting`), OpenGraph + Twitter Card (`public/og-image.png`), [`public/robots.txt`](./public/robots.txt), [`public/manifest.webmanifest`](./public/manifest.webmanifest), and `/rss.xml`.
+- Automated `@astrojs/sitemap` filter excludes `/admin`, `/404`, and `/blog/view`.
+
+### Security Hardening (Audited with Cloudflare `security-audit-skill`)
+The codebase and database schema were audited using an offline multi-pass review via Cloudflare's `security-audit-skill` (unit review, second-check verification, and cross-unit analysis), leading to the following controls:
+- **Server-Verified RLS (`supabase/schema.sql`)**: `public.is_portfolio_owner()` runs as `SECURITY DEFINER SET search_path = ''`, checking verified `auth.users.email_confirmed_at` or server-verified `auth.identities` (`provider = 'github'`, never mutable `user_metadata`), and enforces JWT `aal = 'aal2'` whenever verified MFA factors exist in `auth.mfa_factors`.
+- **Public vs. Private Draft Separation**: Published data lives in `portfolio_content` (`id = 'main'`, draft posts and admin logs stripped via `sanitizePublicPayload()`), while unpublished drafts and activity logs are isolated in `id = 'admin_drafts'`, readable only by the authenticated owner.
+- **Locked Storage Bucket**: The `'portfolio'` bucket restricts uploads server-side to `image/png`, `image/jpeg`, `image/webp`, `image/gif`, max size `5 MB`, and allowlisted extensions/folders; client uploads re-encode raster images via Canvas (or validate `GIF87a`/`GIF89a` magic bytes) and block SVGs.
+- **Safe Rendering & Serialization**: Strict `safeHref`, `safeMediaSrc`, `safeJsonLd` `<script type="application/json">` bootstrap blocks (replacing inline `define:vars`), linear-time Markdown rendering with HTML escaping, and slug path-traversal normalization.
+
+---
+
+## Local Development
 
 ```bash
-node -e "require('sharp')('public/og-image.svg').png().toFile('public/og-image.png')"
-```
-
----
-
-## Technologies
-
-- **Framework:** [Astro](https://astro.build/) (static site generation)
-- **Styling:** [Tailwind CSS](https://tailwindcss.com/) v4 + CSS variables
-- **Content:** [MDX](https://mdxjs.com/) with Astro Content Collections
-- **Backend (optional):** [Supabase](https://supabase.com) — Postgres + Storage + Auth, secured by RLS
-- **Client storage:** IndexedDB (editor drafts)
-- **Testing:** [Vitest](https://vitest.dev/)
-- **CI/CD & hosting:** GitHub Actions + GitHub Pages
-
----
-
-## Folder structure
-
-```text
-portfolio/
-├── .github/workflows/deploy.yml     # Build & deploy to GitHub Pages
-├── docs/
-│   ├── brand/brand_identity_kit.html
-│   └── custom_domain_setup.md
-├── public/                          # logo, favicon, og-image
-├── src/
-│   ├── components/
-│   │   ├── common/LiveData.astro    # applies locally saved edits on every page
-│   │   ├── dashboard/ProjectModal.astro
-│   │   ├── layout/Header.astro
-│   │   ├── sections/                # Hero, Gallery, Projects, Experience, Skills, Contact
-│   │   ├── terminal/                # Interactive terminal + engine
-│   │   └── blog/                    # Blog cards & empty state
-│   ├── data/
-│   │   ├── portfolio.ts             # Default content + types + merge logic
-│   │   └── content.json             # (optional) your exported content, overrides defaults
-│   ├── lib/
-│   │   ├── render.ts                # Shared HTML renderers (build time + browser)
-│   │   ├── store.ts                 # Data loading, drafts, image compression
-│   │   ├── supabase.ts              # Supabase client: fetch, publish, upload, auth
-│   │   └── lightbox.ts              # Network-style image viewer
-│   ├── pages/                       # index, gallery, admin, blog, 404
-│   └── styles/global.css            # Design tokens & utilities
-├── supabase/schema.sql              # Table, bucket and RLS policies
-├── .env.example
-├── tests/
-├── astro.config.mjs
-└── package.json
-```
-
----
-
-## Getting started
-
-**Prerequisites:** Node.js `>= 20`, npm `>= 10`.
-
-```bash
-git clone https://github.com/QuanBlue/portfolio.git
-cd portfolio
 npm install
-npm run dev        # http://localhost:4321
+cp .env.example .env   # Optional: leave unset for Local Draft Mode (IndexedDB)
+npm run dev            # Starts Astro dev server at http://localhost:4321
 ```
 
-| Script | Purpose |
-| :--- | :--- |
-| `npm run dev` | Local dev server |
-| `npm test` | Run the Vitest suites |
-| `npm run build` | Static build into `dist/` |
-| `npm run preview` | Preview the production build |
-
----
-
-## Managing content
-
-All content is data — no code edits needed. Two modes:
-
-### Mode A — Supabase (recommended): edit online, no redeploy
-
-Content lives in a Supabase Postgres row and images in Supabase Storage. Visitors' browsers fetch it at load time, so changes appear instantly.
-
-1. **Create a project** at [supabase.com](https://supabase.com) (free tier is enough).
-2. **Run [`supabase/schema.sql`](./supabase/schema.sql)** in *SQL Editor*. It creates the `portfolio_content` table and a public `portfolio` image bucket, with Row Level Security: **anyone can read, only the owner (`quannguyenthanh558@gmail.com` or GitHub `@QuanBlue`) can write**.
-3. **Configure Sign-In (GitHub, Google, and/or Email):**
-   - **GitHub OAuth (Repo Owner = ROOT):** *Authentication → Sign In / Providers → GitHub → Enable*, and paste the Client ID & Secret from a [GitHub OAuth App](https://github.com/settings/developers). Signing in as repo owner `@QuanBlue` grants highest (`ROOT`) privilege automatically.
-   - **Google OAuth:** *Authentication → Sign In / Providers → Google → Enable*, and add your Google OAuth Client ID & Secret (authorizes `quannguyenthanh558@gmail.com`).
-   - **Email (Password or Magic Link):** *Authentication → Users → Add user* (email `quannguyenthanh558@gmail.com` + password).
-   - In *Authentication → URL Configuration*, set **Site URL** to your domain and add `http://localhost:4321/admin` + `https://<your-domain>/admin` to **Redirect URLs**.
-4. **Add the keys** (*Project Settings → API*):
-   - Local: copy [`.env.example`](./.env.example) to `.env` and fill in `PUBLIC_SUPABASE_URL` and `PUBLIC_SUPABASE_ANON_KEY`.
-   - GitHub: *Settings → Secrets and variables → Actions → **Variables*** → add the same two names.
-5. Open **`/admin`**, sign in with **GitHub**, **Google**, or **Email** (password or magic link), edit, upload images, then press **Publish**.
-
-> [!NOTE]
-> The anon key is *meant* to be public; security comes from the RLS function `public.is_portfolio_owner()` in `schema.sql`, which verifies the signed-in JWT email (`quannguyenthanh558@gmail.com`) or GitHub username (`quanblue`). Never put the `service_role` key in this project.
-
-Drafts autosave in your browser until you publish. While the data loads, the page content is briefly hidden (max 4 s) so placeholder data never flashes. If Supabase is unreachable, the site falls back to the built-in data.
-
-### Mode B — No backend: `content.json` through git
-
-Without the env variables, `/admin` runs in local mode:
-
-1. Edit in `/admin` (autosaved in your browser, previewed immediately).
-2. **Export content.json**, save it as [`src/data/content.json`](./src/data), commit and push.
-
-`content.json` is merged over the defaults in [`src/data/portfolio.ts`](./src/data/portfolio.ts), so you only need to export what you want to change. Images are embedded in the file (≤1600px JPEG, ~100–300 KB each).
-
----
-## Terminal commands
-
-The terminal reads the same data as the page, including your edits.
-
-| Command | Action |
-| :--- | :--- |
-| `help` | Lists all supported commands. |
-| `whoami` | Professional identity and base node. |
-| `about` | Background and engineering philosophy. |
-| `skills` | Active technical modules. |
-| `projects` | Featured repositories. |
-| `experience` | Career milestones. |
-| `contact` | Email, LinkedIn, GitHub, location. |
-| `github` | Opens the GitHub profile in a new tab. |
-| `blog` | Navigates to `/blog`. |
-| `clear` | Clears the output. |
-| `history` | Commands run in this session. |
-| `neofetch` | ASCII logo and system summary. |
-
----
-
-## Technical blog
-
-```mermaid
-flowchart LR
-    A["Create MDX<br><code>src/content/blog/post.mdx</code>"] --> B["Add frontmatter"]
-    B --> C["Write content"]
-    C --> D["git push origin main"]
-    D --> E["GitHub Actions deploys"]
-```
-
-```mdx
----
-title: 'High Availability Kubernetes Deployment'
-description: 'Zero-downtime clustering on bare-metal multi-zone infrastructure.'
-pubDate: 2026-11-15
-tags: ['Kubernetes', 'HA', 'DevOps']
-category: 'Architecture'
-draft: false
----
-
-# Your article content here...
-```
-
----
-
-## Deployment
-
-The site deploys to **GitHub Pages** via [`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml) (output: `dist/`). To use your own domain with free HTTPS, follow the [Custom Domain Setup Guide](./docs/custom_domain_setup.md). Set the final URL in `site` inside [`astro.config.mjs`](./astro.config.mjs) so `og:image` and the sitemap resolve correctly.
-
----
-
-## Testing
+### Verification Commands
 
 ```bash
-npm test
+npx astro sync
+npx tsc --noEmit
+npm run test           # Vitest suite (21 tests across auth, sanitization, markdown, hybrid blog, data normalization)
+npm run build          # Builds static bundle into ./dist/
 ```
 
-```text
- ✓ tests/reading-time.test.ts (3 tests)
- ✓ tests/portfolio-data.test.ts (6 tests)
- ✓ tests/terminal.test.ts (19 tests)
- ✓ tests/render.test.ts (4 tests)
-```
+---
 
-Covers terminal commands, the data model, content merging, HTML escaping and URL sanitising.
+## Supabase & GitHub Pages Deployment
+
+1. Create a Supabase project and run [`supabase/schema.sql`](./supabase/schema.sql) in **Supabase Dashboard → SQL Editor**.
+2. In **Supabase Authentication**:
+   - Enable GitHub/Google OAuth and/or Email Sign-In for the owner account.
+   - Disable open public signups if only the owner signs in, keep email confirmations enabled, and enroll a TOTP authenticator factor on the owner account.
+3. Configure repository Secrets/Variables in GitHub (**Settings → Secrets and variables → Actions**):
+   - `PUBLIC_SUPABASE_URL`
+   - `PUBLIC_SUPABASE_ANON_KEY`
+4. Push to `master`. [`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml) runs `npx tsc --noEmit`, `npm run test`, `npm run build`, and deploys `./dist` to GitHub Pages with least-privilege job permissions.
 
 ---
 
 ## License
 
-Distributed under the MIT License. See [`LICENSE`](./LICENSE).
+Released under the [MIT License](./LICENSE).

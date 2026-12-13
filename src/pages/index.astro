@@ -1,396 +1,494 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import AsciiTheme from '../components/themes/AsciiTheme.astro';
-import KnightTheme from '../themes/knight/KnightTheme.astro';
-import ForkfolioTheme from '../components/themes/ForkfolioTheme.astro';
-import EditorialTheme from '../components/themes/EditorialTheme.astro';
-import BlueprintTheme from '../components/themes/BlueprintTheme.astro';
-import TelemetryTheme from '../components/themes/TelemetryTheme.astro';
-import ProjectModal from '../components/dashboard/ProjectModal.astro';
-import CvModal from '../components/dashboard/CvModal.astro';
-import { portfolioData } from '../data/portfolio';
-import { resolveTheme } from '../themes/core';
+import SiteHeader from '../components/SiteHeader.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import { getStaticRepoBlogPosts } from '../lib/content-loader';
+import { loadBuildPortfolioData, mergeHybridBlogPosts } from '../lib/blog-hybrid';
+import { safeHref, safeJsonLd } from '../lib/sanitize';
+import {
+  renderCargoManifest,
+  renderCertificationPlate,
+  renderConveyorBelt,
+  renderCrewAvatar,
+  renderCrewSeal,
+  renderEducationTags,
+  renderExperienceCards,
+  renderHeroContainerStack,
+  renderHeroSocials,
+  renderHomeLatestPosts,
+  renderProjectCards,
+  renderVoyageMap,
+} from '../lib/render';
 
-const resolved = resolveTheme(portfolioData.identity?.themeVariant);
-const initialTheme = resolved.theme.id;
+const data = await loadBuildPortfolioData();
+const repoPosts = await getStaticRepoBlogPosts(false);
+const staticSlugs = repoPosts.map((p) => p.slug);
+const mergedPosts = mergeHybridBlogPosts(repoPosts, data.blog, { includeDrafts: false });
+
+const { identity, skills, experience, projects, certifications, education } = data;
+const nameParts = identity.name.trim().split(/\s+/);
+const heroLine1 = nameParts.length > 2 ? nameParts[0] : '';
+const heroLine2 = nameParts.length > 2 ? nameParts.slice(1).join(' ') : identity.name;
+
+const sameAs = [identity.github?.url, identity.linkedin?.url, identity.youtube?.url].filter(Boolean);
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Person',
+    name: identity.name,
+    jobTitle: identity.role,
+    url: 'https://thanhquan.dev',
+    email: identity.email,
+    sameAs,
+    knowsAbout: skills.map((s) => s.name),
+    description: identity.heroTagline,
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: 'thanhquan.dev',
+    url: 'https://thanhquan.dev',
+    description: identity.heroTagline,
+    author: {
+      '@type': 'Person',
+      name: identity.name,
+    },
+  },
+];
 ---
 
-<BaseLayout title="Nguyễn Thanh Quân — DevOps & Infrastructure Engineer" currentPath="/">
-  <main class="flex-grow" id="main-content">
-    <!-- Neutral Resolving Surface (Visible only when theme is resolving for first-time visitors) -->
-    <div
-      id="theme-resolving-surface"
-      class="min-h-[70vh] flex flex-col items-center justify-center gap-4 text-zinc-500 font-mono text-xs select-none"
-      aria-label="Loading portfolio"
-    >
-      <div class="flex items-center gap-2.5 px-4 py-2 rounded-lg border border-zinc-800 bg-zinc-900/60">
-        <span class="inline-block size-2 rounded-full bg-emerald-500 animate-pulse"></span>
-        <span class="tracking-widest uppercase text-[11px] text-zinc-400">Loading Portfolio...</span>
+<BaseLayout
+  title={`${identity.name} — ${identity.role}`}
+  description={identity.heroTagline}
+  canonicalPath="/"
+  jsonLd={jsonLd}
+>
+  <div class="page3" id="page-root">
+    <div class="progress" aria-hidden="true"></div>
+
+    <SiteHeader currentPath="/" brandName="Thanh Quân" />
+
+    <main id="main-content">
+      <!-- HERO + CRANE CONTAINER STACK -->
+      <section class="hero-sec" id="hero-crane">
+        <div class="rail" aria-hidden="true"></div>
+        <div class="trolley" aria-hidden="true">
+          <span class="rope"></span>
+          <span class="hook"></span>
+        </div>
+        <div class="hero-inner">
+          <div class="hero-copy">
+            <h1 class="stencil hero-h1" id="bind-hero-name">
+              {heroLine1 ? (
+                <>
+                  {heroLine1}{' '}
+                  <br />
+                  {heroLine2}
+                </>
+              ) : (
+                identity.name
+              )}
+            </h1>
+            <p class="hero-lead" id="bind-hero-tagline">{identity.heroTagline}</p>
+            <div class="hero-ctas">
+              <a class="btn btn-ink" href="/blog/">Read blog</a>
+              <a class="btn btn-line" href="#projects">View projects</a>
+            </div>
+            <p class="hero-socials" id="bind-hero-socials" set:html={renderHeroSocials(identity)}></p>
+          </div>
+
+          <div
+            class="hero-yard"
+            aria-label="Featured projects stacked like containers in a yard"
+            id="bind-hero-stack"
+            set:html={renderHeroContainerStack(projects)}
+          ></div>
+        </div>
+      </section>
+
+      <!-- CONVEYOR BELT -->
+      <div class="conveyor" aria-label="Tools and technologies I use">
+        <div class="belt" id="bind-conveyor" set:html={renderConveyorBelt(skills)}></div>
+        <div class="rollers" aria-hidden="true"></div>
       </div>
-    </div>
 
-    <!-- Theme 0: Forkfolio Authentic ASCII Character Art Theme -->
-    <div id="theme-ascii-wrapper" data-theme-wrapper="ascii">
-      <AsciiTheme />
-    </div>
+      <!-- ABOUT: CREW ID CARD & DAILY CARGO MANIFEST -->
+      <section id="about" class="yard-sec-surface">
+        <div class="about-wrap">
+          <div class="idcard-wrap rise">
+            <div class="idcard">
+              <div class="idcard-stripe" aria-hidden="true"></div>
+              <div class="idcard-photo-box" id="bind-avatar" set:html={renderCrewAvatar(data)}></div>
+              <div class="idcard-meta">
+                <span class="stencil idcard-name" id="bind-idcard-name">{identity.name}</span>
+                <dl class="idcard-dl">
+                  <dt>Role</dt>
+                  <dd id="bind-idcard-role">{identity.role}</dd>
+                  <dt>Experience</dt>
+                  <dd id="bind-idcard-years">{identity.yearsExperience}</dd>
+                  <dt>Home port</dt>
+                  <dd id="bind-idcard-port">{identity.homePort}</dd>
+                </dl>
+              </div>
+            </div>
+            <div id="bind-seal" set:html={renderCrewSeal(identity)}></div>
+          </div>
 
-    <!-- Theme 1: Knight (High-Fidelity Minimalist Developer Portfolio matching forkfolio.dev) -->
-    <div id="theme-knight-wrapper" data-theme-wrapper="knight">
-      <KnightTheme />
-    </div>
+          <div class="about-body">
+            <h2 class="stencil wipe yard-h2">About</h2>
+            <p class="about-bio" id="bind-bio">{identity.bio}</p>
+            <div class="manifest-stack">
+              <p class="manifest-heading">Cargo loaded aboard every day</p>
+              <div id="bind-manifest" set:html={renderCargoManifest(skills)}></div>
+            </div>
+          </div>
+        </div>
+      </section>
 
-    <!-- Theme 2: Forkfolio Modern Clean Mono (Bright, minimalist developer theme) -->
-    <div id="theme-forkfolio-wrapper" data-theme-wrapper="forkfolio">
-      <ForkfolioTheme />
-    </div>
+      <!-- EXPERIENCE: SEA VOYAGE & PORT CARDS -->
+      <section id="experience">
+        <div class="yard-sec-wrap">
+          <div class="exp-head">
+            <h2 class="stencil wipe yard-h2">Experience</h2>
+            <p class="exp-sub">Career voyage. Scroll down to sail toward the current port.</p>
+          </div>
+          <div class="voyage-scroll" id="bind-voyage" set:html={renderVoyageMap(experience, identity.shipName)}></div>
+          <div class="jobcards-grid" id="bind-experience" set:html={renderExperienceCards(experience)}></div>
+        </div>
+      </section>
 
-    <!-- Theme 3: DevOps Editorial (3D Book-open timeline, Jenkins pipeline & interactive terminal) -->
-    <div id="theme-editorial-wrapper" data-theme-wrapper="editorial">
-      <EditorialTheme />
-    </div>
+      <!-- PROJECTS -->
+      <section id="projects" class="yard-sec-surface">
+        <div class="yard-sec-wrap">
+          <div class="projects-head">
+            <h2 class="stencil wipe yard-h2">Projects</h2>
+            <a
+              id="bind-projects-gh"
+              href={safeHref(identity.github?.url, 'https://github.com/QuanBlue')}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              All on GitHub
+            </a>
+          </div>
+          <div class="projects-list" id="bind-projects" set:html={renderProjectCards(projects)}></div>
+        </div>
+      </section>
 
-    <!-- Theme 4: Architectural Blueprint (CAD Drafting Grid & Specification Blocks) -->
-    <div id="theme-blueprint-wrapper" data-theme-wrapper="blueprint">
-      <BlueprintTheme />
-    </div>
+      <!-- CERTIFICATIONS PLATE & EDUCATION LUGGAGE TAGS -->
+      <section class="yard-sec-surface" id="credentials">
+        <div class="yard-sec-wrap">
+          <h2 class="stencil wipe yard-h2">Certifications &amp; Education</h2>
+          <div class="certs-edu-grid">
+            <div class="plate stamp" id="bind-cert-plate" set:html={renderCertificationPlate(certifications)}></div>
+            <div class="tagwrap rise" id="bind-edu-tags" set:html={renderEducationTags(education)}></div>
+          </div>
+        </div>
+      </section>
 
-    <!-- Theme 5: Cloud Telemetry Deck (SRE Control Plane & Service Catalog) -->
-    <div id="theme-telemetry-wrapper" data-theme-wrapper="telemetry">
-      <TelemetryTheme />
-    </div>
-  </main>
+      <!-- LATEST POSTS SPLIT-FLAP DEPARTURE BOARD -->
+      <section id="latest-posts">
+        <div class="yard-sec-wrap">
+          <div class="projects-head">
+            <h2 class="stencil wipe yard-h2">Latest Posts</h2>
+            <a href="/blog/">View all articles</a>
+          </div>
+          <div class="board">
+            <div class="board-cols" aria-hidden="true">
+              <span>Voyage</span>
+              <span>Date</span>
+              <span>Article</span>
+              <span>Status</span>
+            </div>
+            <div id="bind-latest-posts" set:html={renderHomeLatestPosts(mergedPosts, new Set(staticSlugs))}></div>
+          </div>
+        </div>
+      </section>
+    </main>
 
-  <ProjectModal />
-  <CvModal />
+    <SiteFooter variant="home" identity={identity} />
+
+    <!-- PROJECT DETAIL MODAL -->
+    <div id="project-modal" class="mwrap" hidden>
+      <button type="button" class="mback" id="modal-backdrop-close" aria-label="Close modal"></button>
+      <div class="mpanel" id="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modal-project-title"></div>
+    </div>
+  </div>
 </BaseLayout>
 
+<script type="application/json" id="home-blog-bootstrap" set:html={safeJsonLd({ repoPosts, staticSlugs })} />
+
 <script>
-  // 1. Reveal sections & editorial headings on scroll
-  const io = new IntersectionObserver(
-    (entries) =>
-      entries.forEach((en) => {
-        if (en.isIntersecting) {
-          en.target.classList.add('is-visible');
-          io.unobserve(en.target);
-        }
-      }),
-    { threshold: 0.08, rootMargin: '0px 0px -30px 0px' },
-  );
-
-  function observeReveals() {
-    document.querySelectorAll('.reveal:not(.is-visible), .reveal-wipe:not(.is-visible)').forEach((el) => io.observe(el));
-  }
-  observeReveals();
-
-  // 2. Timeline progress line & 3D Book-Opening Scroll Effect ("mở sách" in Editorial theme)
-  const journeyTimeline = document.getElementById('journey-timeline');
-  const journeyProgressBar = document.getElementById('journey-progress-bar');
-
-  function onExperienceScroll() {
-    // Only execute book calculations when Editorial theme is active
-    if (document.documentElement.dataset.portfolioTheme !== 'editorial') return;
-
-    const vh = window.innerHeight || document.documentElement.clientHeight;
-
-    // Center spine green progress fill
-    if (journeyTimeline && journeyProgressBar) {
-      const rect = journeyTimeline.getBoundingClientRect();
-      const start = vh * 0.72;
-      const end = vh * 0.25;
-      const total = rect.height + (start - end);
-      const current = start - rect.top;
-      const ratio = Math.max(0, Math.min(1, current / total));
-      journeyProgressBar.style.transform = `translateX(-50%) scaleY(${ratio.toFixed(3)})`;
-    }
-
-    // Book-opening 3D unfold per row based on scroll position
-    const bookRows = document.querySelectorAll<HTMLElement>('.timeline-book-row');
-    bookRows.forEach((row) => {
-      const r = row.getBoundingClientRect();
-      const rowCenter = r.top + r.height * 0.35;
-      const enterY = vh * 0.94;
-      const flatY = vh * 0.56;
-      const raw = (enterY - rowCenter) / (enterY - flatY);
-      const p = Math.max(0, Math.min(1, raw));
-      const eased = 1 - Math.pow(1 - p, 2.6);
-
-      const leftPage = row.querySelector<HTMLElement>('.book-page-left');
-      const rightPage = row.querySelector<HTMLElement>('.book-page-right');
-      const dotNode = row.querySelector<HTMLElement>('.timeline-dot-node');
-
-      const maxAngle = 76;
-      const angle = (1 - eased) * maxAngle;
-      const tiltX = (1 - eased) * 6;
-      const scale = 0.92 + eased * 0.08;
-      const opacity = 0.12 + eased * 0.88;
-      const spineShadow = ((1 - eased) * 0.85).toFixed(3);
-
-      if (leftPage) {
-        leftPage.style.transform = `rotateY(${-angle.toFixed(2)}deg) rotateX(${tiltX.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
-        leftPage.style.opacity = opacity.toFixed(3);
-        leftPage.style.setProperty('--spine-shadow', spineShadow);
-      }
-      if (rightPage) {
-        rightPage.style.transform = `rotateY(${angle.toFixed(2)}deg) rotateX(${tiltX.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
-        rightPage.style.opacity = opacity.toFixed(3);
-        rightPage.style.setProperty('--spine-shadow', spineShadow);
-      }
-      if (dotNode) {
-        dotNode.classList.toggle('is-active', eased > 0.35);
-      }
-    });
-  }
-
-  window.addEventListener('scroll', onExperienceScroll, { passive: true });
-  window.addEventListener('resize', onExperienceScroll, { passive: true });
-
-  // 3. Centralized Dynamic Theme Controller (Admin-Controlled Default + Authorized Preview Only)
+  import { loadLiveData } from '../lib/store';
+  import { mergeHybridBlogPosts } from '../lib/blog-hybrid';
   import {
-    ADMIN_PREVIEW_GRANT_KEY,
-    hasTheme,
-    isThemePreviewAuthorized,
-    persistLocalTheme,
-    resolveClientTheme,
-    resolveTheme,
-  } from '../themes/core';
-  import type { ThemeId } from '../themes/core/types';
-  import type { PortfolioData } from '../data/portfolio';
-  import { getSession, isOwnerSession, isSupabaseConfigured } from '../lib/supabase';
-  import { openLightbox } from '../lib/lightbox';
+    renderCargoManifest,
+    renderCertificationPlate,
+    renderContactDl,
+    renderConveyorBelt,
+    renderCrewAvatar,
+    renderCrewSeal,
+    renderEducationTags,
+    renderExperienceCards,
+    renderHeroContainerStack,
+    renderHeroSocials,
+    renderHomeLatestPosts,
+    renderProjectCards,
+    renderProjectModalContent,
+    renderVoyageMap,
+  } from '../lib/render';
+  import { esc, safeHref, safeMediaSrc } from '../lib/sanitize';
+  import type { BlogPostItem, PortfolioData, Project } from '../data/portfolio';
 
-  const themeWrappers = document.querySelectorAll<HTMLElement>('[data-theme-wrapper]');
-  const brandName = document.getElementById('hdr-brand-name');
-  const brandSub = document.getElementById('hdr-brand-sub');
-
-  let activeThemeVariant: ThemeId = 'ascii';
-
-  function updateHeaderBranding(variant: ThemeId) {
-    if (!brandName || !brandSub) return;
-    const liveIdentity = (window as any).__PORTFOLIO__?.identity;
-    const handle = String(liveIdentity?.github?.handle || 'quan').replace(/^@/, '');
-    const nodeHost = String(liveIdentity?.node || 'infra-node');
-    const fullName = String(liveIdentity?.name || 'THANH QUÂN');
-    const shortBrand = fullName
-      .trim()
-      .split(/\s+/)
-      .slice(-2)
-      .join(' ')
-      .toUpperCase();
-    const dottedName = fullName
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/[^a-z0-9]+/g, '.')
-      .replace(/^\.+|\.+$/g, '');
-    const roleShort = String(liveIdentity?.role || 'devops · sre').toLowerCase();
-
-    if (variant === 'ascii') {
-      brandName.textContent = `${handle.split(/[^a-z0-9]/i)[0].toLowerCase() || 'quan'}@${nodeHost}:~$`;
-      brandSub.textContent = roleShort;
-    } else if (variant === 'knight') {
-      brandName.textContent = dottedName || 'nguyen.thanh.quan';
-      brandSub.textContent = roleShort;
-    } else if (variant === 'forkfolio') {
-      brandName.textContent = dottedName || 'nguyen.thanh.quan';
-      brandSub.textContent = roleShort;
-    } else if (variant === 'blueprint') {
-      brandName.textContent = `${shortBrand || 'THANH QUÂN'} // CAD`;
-      brandSub.textContent = `DWG · ${nodeHost}`;
-    } else if (variant === 'telemetry') {
-      brandName.textContent = `${shortBrand || 'THANH QUÂN'} // SRE`;
-      brandSub.textContent = `CLUSTER · ${nodeHost}`;
-    } else {
-      brandName.textContent = shortBrand || 'THANH QUÂN';
-      brandSub.textContent = roleShort.toUpperCase();
-    }
-  }
-
-  function applyThemeVariant(themeId: string, persist = false) {
-    const resolved = resolveTheme(themeId);
-    const variant = resolved.theme.id;
-    const oldVariant = activeThemeVariant;
-    activeThemeVariant = variant;
-
-    // Clear any pending resolving fallback timer
-    if ((window as any).__themeFallbackTimer) {
-      clearTimeout((window as any).__themeFallbackTimer);
-      (window as any).__themeFallbackTimer = null;
-    }
-
-    // Toggle theme root wrappers
-    themeWrappers.forEach((el) => {
-      const match = el.getAttribute('data-theme-wrapper') === variant;
-      el.classList.toggle('hidden', !match);
-      el.classList.toggle('block', match);
-    });
-
-    updateHeaderBranding(variant);
-
-    document.documentElement.dataset.portfolioTheme = variant;
-    window.dispatchEvent(new CustomEvent('theme:changed', { detail: { theme: variant, previousTheme: oldVariant } }));
-
-    if (persist) {
-      persistLocalTheme(variant);
-    }
-
-    if (variant === 'editorial') {
-      requestAnimationFrame(() => {
-        observeReveals();
-        onExperienceScroll();
-      });
-    }
-  }
-
-  // Initial client resolution following strict priority:
-  // 1. Explicit ?preview= param ONLY when authorized (Dev or Authenticated Admin)
-  // 2. Canonical remote published theme if already available
-  // 3. Current synchronous DOM theme (from <head> cached published theme bootstrap)
-  // 4. Keep 'resolving' state until LiveData finishes first fetch (prevents cold-cache wrong-theme flash)
-  const urlParamsInit = new URLSearchParams(window.location.search);
-  const rawPreviewParam = urlParamsInit.get('preview') || urlParamsInit.get('theme');
-  const requestedPreviewId = rawPreviewParam && hasTheme(rawPreviewParam) ? rawPreviewParam : null;
-  let previewAuthorized: boolean | null = requestedPreviewId ? null : false;
-
-  async function checkPreviewAuthorized(): Promise<boolean> {
-    if (previewAuthorized !== null) return previewAuthorized;
-    let ownerSession = false;
-    if (isSupabaseConfigured) {
-      try {
-        const session = await getSession();
-        ownerSession = isOwnerSession(session);
-      } catch {
-        ownerSession = false;
-      }
-    }
-    let hasLocalGrant = false;
+  const bootstrap = (() => {
     try {
-      hasLocalGrant = !isSupabaseConfigured && localStorage.getItem(ADMIN_PREVIEW_GRANT_KEY) === 'true';
-    } catch {}
-    previewAuthorized = isThemePreviewAuthorized({
-      isDev: import.meta.env.DEV,
-      isSupabaseConfigured,
-      isOwnerSession: ownerSession,
-      hasLocalAdminGrant: hasLocalGrant,
-    });
-    return previewAuthorized;
-  }
-
-  const remoteTheme = (window as any).__PORTFOLIO__?.appearance?.activeTheme || (window as any).__PORTFOLIO__?.identity?.themeVariant;
-  const currentDomTheme = document.documentElement.dataset.portfolioTheme;
-
-  if (requestedPreviewId) {
-    checkPreviewAuthorized().then(async (authorized) => {
-      if (authorized) {
-        document.documentElement.dataset.portfolioPreview = 'true';
-        applyThemeVariant(requestedPreviewId, false);
-        return;
-      }
-      delete document.documentElement.dataset.portfolioPreview;
-      let latestRemote =
-        (window as any).__PORTFOLIO_OVERRIDE__?.appearance?.activeTheme ||
-        (window as any).__PORTFOLIO_OVERRIDE__?.identity?.themeVariant ||
-        (window as any).__PORTFOLIO__?.appearance?.activeTheme ||
-        (window as any).__PORTFOLIO__?.identity?.themeVariant;
-      if (!latestRemote && (window as any).__PORTFOLIO_READY__?.then) {
-        await Promise.race([
-          (window as any).__PORTFOLIO_READY__,
-          new Promise((resolve) => setTimeout(resolve, 1500)),
-        ]);
-        latestRemote =
-          (window as any).__PORTFOLIO_OVERRIDE__?.appearance?.activeTheme ||
-          (window as any).__PORTFOLIO_OVERRIDE__?.identity?.themeVariant ||
-          (window as any).__PORTFOLIO__?.appearance?.activeTheme ||
-          (window as any).__PORTFOLIO__?.identity?.themeVariant;
-      }
-      const resolvedClient = resolveClientTheme({
-        allowUrlParam: false,
-        isPreviewAuthorized: false,
-        allowLocalStorage: true,
-        remoteTheme: latestRemote,
-      });
-      applyThemeVariant(resolvedClient.theme.id, Boolean(latestRemote));
-    });
-  } else if (remoteTheme) {
-    applyThemeVariant(remoteTheme, true);
-  } else if (currentDomTheme && currentDomTheme !== 'resolving') {
-    applyThemeVariant(currentDomTheme, false);
-  } else if ((window as any).__PORTFOLIO_READY__?.then) {
-    Promise.race([
-      (window as any).__PORTFOLIO_READY__,
-      new Promise((resolve) => setTimeout(resolve, 1500)),
-    ]).then(() => {
-      if (document.documentElement.dataset.portfolioTheme === 'resolving') {
-        const latestRemote = (window as any).__PORTFOLIO__?.appearance?.activeTheme || (window as any).__PORTFOLIO__?.identity?.themeVariant;
-        const resolvedClient = resolveClientTheme({
-          allowUrlParam: false,
-          isPreviewAuthorized: false,
-          allowLocalStorage: true,
-          remoteTheme: latestRemote,
-        });
-        applyThemeVariant(resolvedClient.theme.id, Boolean(latestRemote));
-      }
-    });
-  }
-
-  // Listen to remote changes or Admin Saves
-  window.addEventListener('portfolio:data', (e: Event) => {
-    const detail = (e as CustomEvent).detail;
-    const override = (window as any).__PORTFOLIO_OVERRIDE__ as Partial<PortfolioData> | null;
-    const overrideTheme = override?.appearance?.activeTheme || override?.identity?.themeVariant;
-    const incomingTheme = overrideTheme || detail?.appearance?.activeTheme || detail?.identity?.themeVariant;
-    const hasActivePreview = Boolean(requestedPreviewId && previewAuthorized !== false);
-
-    if (overrideTheme && !hasActivePreview) {
-      // Apply published Supabase / Local Mode admin theme unless an authorized preview is active
-      applyThemeVariant(overrideTheme, true);
-    } else if (!hasActivePreview && document.documentElement.dataset.portfolioTheme === 'resolving') {
-      const resolvedClient = resolveClientTheme({
-        allowUrlParam: false,
-        isPreviewAuthorized: false,
-        allowLocalStorage: true,
-        remoteTheme: incomingTheme,
-      });
-      applyThemeVariant(resolvedClient.theme.id, Boolean(overrideTheme));
-    } else if (activeThemeVariant) {
-      // Refresh header branding text when identity fields update
-      updateHeaderBranding(activeThemeVariant);
+      return JSON.parse(document.getElementById('home-blog-bootstrap')?.textContent || '{}') as {
+        repoPosts?: BlogPostItem[];
+        staticSlugs?: string[];
+      };
+    } catch {
+      return {};
     }
+  })();
+  (window as any).__REPO_BLOG_POSTS__ = bootstrap.repoPosts || [];
+  (window as any).__STATIC_BLOG_SLUGS__ = bootstrap.staticSlugs || [];
 
-    observeReveals();
-    requestAnimationFrame(onExperienceScroll);
+  const root = document.getElementById('page-root');
+  if (root) root.classList.add('js');
+
+  let currentData: PortfolioData | null = null;
+  let lastFocus: HTMLElement | null = null;
+  let io: IntersectionObserver | null = null;
+
+  const REVEAL_SELECTOR = '.wipe:not(.in), .load:not(.in), .stamp:not(.in), .rise:not(.in), .mrow:not(.in)';
+
+  function revealVisibleElements() {
+    if (!root) return;
+    const vh = window.innerHeight || document.documentElement.clientHeight || 900;
+    root.querySelectorAll<HTMLElement>(REVEAL_SELECTOR).forEach((el) => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0 && rect.top <= vh * 0.96 && rect.bottom >= -20) {
+        el.classList.add('in');
+        io?.unobserve(el);
+      }
+    });
+  }
+
+  function observeAnimatedElements() {
+    if (!root) return;
+    revealVisibleElements();
+    const targets = root.querySelectorAll(REVEAL_SELECTOR);
+    if (!('IntersectionObserver' in window)) {
+      targets.forEach((el) => el.classList.add('in'));
+      return;
+    }
+    if (!io) {
+      io = new IntersectionObserver(
+        (entries, obs) => {
+          entries.forEach((en) => {
+            if (en.isIntersecting) {
+              en.target.classList.add('in');
+              obs.unobserve(en.target);
+            }
+          });
+        },
+        { threshold: 0.01, rootMargin: '0px 0px 40px 0px' },
+      );
+    }
+    targets.forEach((el) => io!.observe(el));
+  }
+
+  function updateScrollProgress() {
+    if (!root) return;
+    const sy = window.scrollY || document.documentElement.scrollTop || 0;
+    const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    root.style.setProperty('--sp', String(Math.min(1, sy / max)));
+
+    const tl = root.querySelector<HTMLElement>('.tl-wrap');
+    if (tl) {
+      const r = tl.getBoundingClientRect();
+      const sec = tl.closest('section') || tl;
+      const sr = sec.getBoundingClientRect();
+      const tp = Math.max(
+        0,
+        Math.min(1, (window.innerHeight * 0.75 - r.top) / Math.max(200, sr.bottom - r.top - window.innerHeight * 0.25)),
+      );
+      root.style.setProperty('--tp', String(tp));
+    }
+  }
+
+  let tick = false;
+  function onScroll() {
+    if (tick) return;
+    tick = true;
+    requestAnimationFrame(() => {
+      tick = false;
+      updateScrollProgress();
+      revealVisibleElements();
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll, { passive: true });
+
+  // Crane trolley mouse tracking
+  const crane = document.getElementById('hero-crane');
+  if (crane) {
+    crane.addEventListener('mousemove', (e) => {
+      const r = crane.getBoundingClientRect();
+      const x = Math.max(40, Math.min(r.width - 40, e.clientX - r.left));
+      const y = Math.max(60, Math.min(r.height * 0.45, e.clientY - r.top - 40));
+      crane.style.setProperty('--hx', `${x}px`);
+      crane.style.setProperty('--hy', `${y}px`);
+    });
+    crane.addEventListener('mouseleave', () => {
+      crane.style.setProperty('--hx', '78%');
+      crane.style.setProperty('--hy', '96px');
+    });
+  }
+
+  // Certification plate 3D tilt
+  const plate = document.getElementById('bind-cert-plate');
+  if (plate) {
+    plate.addEventListener('mousemove', (e) => {
+      const r = plate.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - 0.5;
+      const y = (e.clientY - r.top) / r.height - 0.5;
+      plate.style.setProperty('--ry', `${(x * 6).toFixed(2)}deg`);
+      plate.style.setProperty('--rx', `${(-y * 5).toFixed(2)}deg`);
+    });
+    plate.addEventListener('mouseleave', () => {
+      plate.style.setProperty('--ry', '0deg');
+      plate.style.setProperty('--rx', '0deg');
+    });
+  }
+
+  // Project Detail Modal
+  const modal = document.getElementById('project-modal');
+  const modalPanel = document.getElementById('modal-panel');
+  const backdropClose = document.getElementById('modal-backdrop-close');
+
+  function openProjectModal(projectId: string) {
+    if (!modal || !modalPanel || !currentData) return;
+    const proj = (currentData.projects || []).find((p: Project) => p.id === projectId);
+    if (!proj) return;
+
+    lastFocus = document.activeElement as HTMLElement | null;
+    modalPanel.innerHTML = renderProjectModalContent(proj);
+    modal.hidden = false;
+    document.body.style.overflow = 'hidden';
+
+    // Re-trigger crane drop animation
+    modalPanel.style.animation = 'none';
+    void modalPanel.offsetWidth;
+    modalPanel.style.animation = '';
+
+    const closeBtn = document.getElementById('modal-close-btn');
+    closeBtn?.addEventListener('click', closeProjectModal);
+    setTimeout(() => closeBtn?.focus(), 30);
+
+    // Thumbnail switching inside modal
+    modalPanel.querySelectorAll<HTMLButtonElement>('[data-modal-thumb]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const heroImg = document.getElementById('modal-hero-img') as HTMLImageElement | null;
+        const safeThumb = safeMediaSrc(btn.dataset.modalThumb);
+        if (heroImg && safeThumb) {
+          heroImg.src = safeThumb;
+          heroImg.alt = btn.dataset.modalAlt || proj.title;
+        }
+        modalPanel.querySelectorAll('.mgal-thumb').forEach((t) => t.classList.remove('on'));
+        btn.classList.add('on');
+      });
+    });
+  }
+
+  function closeProjectModal() {
+    if (!modal || modal.hidden) return;
+    modal.hidden = true;
+    document.body.style.overflow = '';
+    if (lastFocus && typeof lastFocus.focus === 'function') {
+      lastFocus.focus();
+    }
+  }
+
+  backdropClose?.addEventListener('click', closeProjectModal);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal && !modal.hidden) {
+      closeProjectModal();
+    }
   });
 
-  // 4. Lightbox click delegation for Experience workplace photos & Education campus photos
   document.addEventListener('click', (e) => {
-    const target = e.target as HTMLElement | null;
-    if (!target || typeof target.closest !== 'function') return;
-    const expBtn = target.closest<HTMLElement>('[data-exp-photo]');
-    const eduBtn = target.closest<HTMLElement>('[data-edu-photo]');
-    const trigger = expBtn || eduBtn;
+    const trigger = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-open-project]');
     if (!trigger) return;
+    e.preventDefault();
+    const id = trigger.getAttribute('data-open-project');
+    if (id) openProjectModal(id);
+  });
 
-    const attr = expBtn ? trigger.getAttribute('data-exp-photo') : trigger.getAttribute('data-edu-photo');
-    const [idxStr, photoStr] = String(attr || '').split(':');
-    const itemIdx = Number(idxStr);
-    const photoIdx = Number(photoStr) || 0;
-    const liveData = ((window as any).__PORTFOLIO_LOCALIZED__ || (window as any).__PORTFOLIO__) as PortfolioData | undefined;
-    const item = expBtn ? liveData?.experience?.[itemIdx] : liveData?.education?.[itemIdx];
-    const photos = expBtn ? (item as any)?.workplacePhotos : (item as any)?.schoolPhotos;
-    if (!Array.isArray(photos) || !photos.length) return;
+  function hydrateHome(data: PortfolioData) {
+    currentData = data;
+    const { identity, skills, experience, projects, certifications, education } = data;
+    const setText = (id: string, val: string) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = val;
+    };
+    const setHtml = (id: string, val: string) => {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = val;
+    };
 
-    const lbItems = photos
-      .filter((ph: any) => ph?.src)
-      .map((ph: any, i: number) => ({
-        id: `photo-${itemIdx}-${i}`,
-        title: ph.caption || (expBtn ? (item as any).company : (item as any).school) || 'Photo',
-        description: expBtn ? `${(item as any).role} @ ${(item as any).company}` : `${(item as any).degree} — ${(item as any).school}`,
-        image: ph.src,
-        date: (item as any).period || '',
-        tags: [],
-        details: [],
-      }));
-    if (lbItems.length) {
-      openLightbox(lbItems, Math.min(photoIdx, lbItems.length - 1));
+    const nameParts = identity.name.trim().split(/\s+/);
+    const heroNameEl = document.getElementById('bind-hero-name');
+    if (heroNameEl) {
+      heroNameEl.innerHTML =
+        nameParts.length > 2
+          ? `${esc(nameParts[0])} <br />${esc(nameParts.slice(1).join(' '))}`
+          : esc(identity.name);
+    }
+
+    setText('bind-hero-tagline', identity.heroTagline);
+    setHtml('bind-hero-socials', renderHeroSocials(identity));
+    setHtml('bind-hero-stack', renderHeroContainerStack(projects));
+    setHtml('bind-conveyor', renderConveyorBelt(skills));
+    setHtml('bind-avatar', renderCrewAvatar(data));
+    setText('bind-idcard-name', identity.name);
+    setText('bind-idcard-role', identity.role);
+    setText('bind-idcard-years', identity.yearsExperience);
+    setText('bind-idcard-port', identity.homePort);
+    setHtml('bind-seal', renderCrewSeal(identity));
+    setText('bind-bio', identity.bio);
+    setHtml('bind-manifest', renderCargoManifest(skills));
+    setHtml('bind-voyage', renderVoyageMap(experience, identity.shipName));
+    setHtml('bind-experience', renderExperienceCards(experience));
+    setHtml('bind-projects', renderProjectCards(projects));
+
+    const ghLink = document.getElementById('bind-projects-gh') as HTMLAnchorElement | null;
+    if (ghLink) ghLink.href = safeHref(identity.github?.url, 'https://github.com/QuanBlue');
+
+    setHtml('bind-cert-plate', renderCertificationPlate(certifications));
+    setHtml('bind-edu-tags', renderEducationTags(education));
+
+    const repoPosts = ((window as any).__REPO_BLOG_POSTS__ || []) as BlogPostItem[];
+    const staticSet = new Set<string>((window as any).__STATIC_BLOG_SLUGS__ || []);
+    const mergedPosts = mergeHybridBlogPosts(repoPosts, data.blog, { includeDrafts: false });
+    setHtml('bind-latest-posts', renderHomeLatestPosts(mergedPosts, staticSet));
+
+    setText('bind-contact-intro', identity.contactIntro);
+    setHtml('bind-contact-dl', renderContactDl(identity));
+    setText('bind-footer-copy', `© ${new Date().getFullYear()} ${identity.name}`);
+
+    observeAnimatedElements();
+    updateScrollProgress();
+  }
+
+  observeAnimatedElements();
+  updateScrollProgress();
+
+  loadLiveData().then((data) => {
+    currentData = data;
+    const source = (window as any).__PORTFOLIO_SOURCE__;
+    if (source === 'supabase' || source === 'local-draft') {
+      hydrateHome(data);
     }
   });
 </script>

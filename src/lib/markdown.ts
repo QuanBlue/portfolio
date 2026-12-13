@@ -1,58 +1,104 @@
-import { esc, safeUrl } from './render';
+import { esc, safeHref, safeMediaSrc } from './sanitize';
 
 export interface MarkdownHeading {
   depth: number;
   slug: string;
   text: string;
+  holdNumber?: number;
 }
 
 export function slugifyHeading(text: string): string {
-  return String(text || '')
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/đ/g, 'd')
-    .replace(/[^a-z0-9\s-]/g, '')
-    .trim()
-    .replace(/\s+/g, '-')
-    .replace(/-+/g, '-') || 'section';
+  return (
+    String(text || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd')
+      .replace(/[^a-z0-9\s-]/g, '')
+      .trim()
+      .replace(/\s+/g, '-')
+      .replace(/-+/g, '-') || 'section'
+  );
 }
 
-function inlineFormat(raw: string): string {
-  // Extract inline code spans first so formatting rules never mangle code
-  const codeSpans: string[] = [];
-  let text = String(raw || '').replace(/`([^`]+)`/g, (_m, code) => {
-    const idx = codeSpans.length;
-    codeSpans.push(
-      `<code class="px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800/90 border border-zinc-200 dark:border-zinc-700 font-mono text-[0.88em] text-emerald-700 dark:text-emerald-300">${esc(code)}</code>`,
-    );
-    return `@@CODE_SPAN_${idx}@@`;
+function formatSimpleEmphasis(rawEscaped: string): string {
+  return rawEscaped
+    .replace(/\*\*([^*\n]+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*([^*\n]+?)\*/g, '<em>$1</em>');
+}
+
+function inlineFormat(rawInput: string): string {
+  // Strip NUL bytes so sentinel tokens cannot be forged by input
+  let text = String(rawInput || '').replace(/\u0000/g, '');
+  const tokens: string[] = [];
+  const pushToken = (html: string): string => {
+    const idx = tokens.length;
+    tokens.push(html);
+    return `\u0000TOK_${idx}\u0000`;
+  };
+
+  // 1. Extract inline code spans first
+  text = text.replace(/`([^`\n]+)`/g, (_m, code) => pushToken(`<code>${esc(code)}</code>`));
+
+  // 2. Extract images ![alt](url)
+  text = text.replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g, (_m, alt, url) => {
+    const src = safeMediaSrc(url);
+    if (!src) return '';
+    return pushToken(`<img src="${esc(src)}" alt="${esc(alt)}" loading="lazy" class="prose-img" />`);
   });
 
-  // Escape raw HTML
-  text = esc(text);
-
-  // Images ![alt](url)
-  text = text.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_m, alt, url) => {
-    const href = safeUrl(url);
-    if (href === '#') return '';
-    return `<img src="${esc(href)}" alt="${esc(alt)}" loading="lazy" class="rounded-xl border border-zinc-200 dark:border-zinc-800 max-w-full my-4" />`;
-  });
-
-  // Links [label](url)
-  text = text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_m, label, url) => {
-    const href = safeUrl(url);
+  // 3. Extract links [label](url)
+  text = text.replace(/\[([^\]]+)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g, (_m, label, url) => {
+    const href = safeHref(url, '#');
     const isExt = /^https?:\/\//i.test(href);
     const extAttrs = isExt ? ' target="_blank" rel="noopener noreferrer"' : '';
-    return `<a href="${esc(href)}"${extAttrs} class="text-emerald-600 dark:text-emerald-400 underline underline-offset-4 hover:opacity-80">${label}</a>`;
+    // Allow inline code or bold/italic inside link text (note: code tokens may already exist inside label)
+    const formattedLabel = formatSimpleEmphasis(esc(label));
+    return pushToken(`<a href="${esc(href)}"${extAttrs}>${formattedLabel}</a>`);
   });
 
-  // Bold & italic
-  text = text.replace(/\*\*([^*]+)\*\*/g, '<strong class="font-semibold text-[var(--heading)]">$1</strong>');
-  text = text.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+  // 4. Escape remaining raw HTML and apply bold/italic
+  text = formatSimpleEmphasis(esc(text));
 
-  // Restore code spans
-  return text.replace(/@@CODE_SPAN_(\d+)@@/g, (_m, i) => codeSpans[Number(i)] || '');
+  // 5. Restore tokens in a single pass (one level restores link labels containing code spans safely)
+  const restore = (s: string) => s.replace(/\u0000TOK_(\d+)\u0000/g, (_m, i) => tokens[Number(i)] || '');
+  return restore(restore(text));
+}
+
+function highlightCodeLine(line: string, lang: string): string {
+  const l = lang.toLowerCase();
+  const trimmed = line.trim();
+  if (!trimmed) return '';
+
+  // Comments
+  if ((l === 'sh' || l === 'bash' || l === 'shell' || l === 'yaml' || l === 'yml' || l === 'toml') && trimmed.startsWith('#')) {
+    return `<span class="tok-cmt">${esc(line)}</span>`;
+  }
+
+  // YAML key: value highlighting
+  if (l === 'yaml' || l === 'yml') {
+    const m = /^(\s*(?:-\s+)?)([A-Za-z0-9_.-]+)(:)(\s*)(.*)$/.exec(line);
+    if (m) {
+      const val = m[5];
+      const valHtml = /^["'].*["']$/.test(val.trim())
+        ? `<span class="tok-str">${esc(val)}</span>`
+        : esc(val);
+      return `${esc(m[1])}<span class="tok-key">${esc(m[2])}</span>${esc(m[3])}${esc(m[4])}${valHtml}`;
+    }
+  }
+
+  return esc(line);
+}
+
+function parseFenceHeader(rawHeader: string): { lang: string; title: string } {
+  const s = rawHeader.trim();
+  if (!s) return { lang: 'TEXT', title: '' };
+  const parts = s.split(/\s+/);
+  const lang = parts[0] || 'text';
+  const rest = parts.slice(1).join(' ');
+  const titleMatch = /title=["']([^"']+)["']/.exec(rest);
+  const title = titleMatch ? titleMatch[1] : rest;
+  return { lang, title };
 }
 
 /**
@@ -63,6 +109,7 @@ export function extractMarkdownHeadings(markdown: string): MarkdownHeading[] {
   const out: MarkdownHeading[] = [];
   const used = new Map<string, number>();
   let inFence = false;
+  let holdCounter = 0;
 
   for (const line of lines) {
     if (/^```/.test(line.trim())) {
@@ -78,19 +125,21 @@ export function extractMarkdownHeadings(markdown: string): MarkdownHeading[] {
     const count = used.get(baseSlug) || 0;
     used.set(baseSlug, count + 1);
     const slug = count === 0 ? baseSlug : `${baseSlug}-${count}`;
-    out.push({ depth, slug, text });
+    if (depth === 2) holdCounter++;
+    out.push({ depth, slug, text, holdNumber: depth === 2 ? holdCounter : undefined });
   }
   return out;
 }
 
 /**
- * Safe pure-TS Markdown to semantic HTML renderer.
- * Used at build time for live Supabase blog overrides and dynamically in /blog/view.
+ * Safe pure-TS Markdown to Container Yard semantic HTML renderer.
+ * Renders H2 as `Hold N`, fenced code as `Cargo Manifest`, and blockquotes as `Placard` callouts.
  */
 export function renderMarkdown(markdown: string): string {
   const lines = String(markdown || '').replace(/\r\n/g, '\n').split('\n');
   const htmlParts: string[] = [];
   const usedSlugs = new Map<string, number>();
+  let holdCounter = 0;
 
   let i = 0;
   while (i < lines.length) {
@@ -102,28 +151,28 @@ export function renderMarkdown(markdown: string): string {
       continue;
     }
 
-    // Fenced code block
+    // Fenced code block -> Cargo Manifest
     if (trimmed.startsWith('```')) {
-      const lang = trimmed.slice(3).trim();
+      const { lang, title } = parseFenceHeader(trimmed.slice(3));
       const codeLines: string[] = [];
       i++;
       while (i < lines.length && !lines[i].trim().startsWith('```')) {
         codeLines.push(lines[i]);
         i++;
       }
-      i++; // skip closing fence
-      const langHeader = lang
-        ? `<div class="px-3 py-1 border-b border-zinc-800 text-[10px] font-mono uppercase tracking-wider text-zinc-400">${esc(lang)}</div>`
-        : '';
+      i++;
+      const captionLeft = title ? `Cargo Manifest: ${esc(title)}` : 'Cargo Manifest';
+      const captionRight = esc(lang.toUpperCase());
+      const highlighted = codeLines.map((ln) => highlightCodeLine(ln, lang)).join('\n');
       htmlParts.push(
-        `<pre class="my-4 rounded-xl border border-zinc-800 bg-zinc-950 text-zinc-100 overflow-x-auto">${langHeader}<code class="block p-4 font-mono text-xs sm:text-[13px] leading-relaxed">${esc(codeLines.join('\n'))}</code></pre>`,
+        `<figure class="manifest"><figcaption class="mh"><span>${captionLeft}</span><span>${captionRight}</span></figcaption><pre><code>${highlighted}</code></pre></figure>`,
       );
       continue;
     }
 
     // Horizontal rule
     if (/^(-{3,}|\*{3,})$/.test(trimmed)) {
-      htmlParts.push('<hr class="my-6 border-zinc-200 dark:border-zinc-800" />');
+      htmlParts.push('<hr class="yard-hr" />');
       i++;
       continue;
     }
@@ -137,26 +186,34 @@ export function renderMarkdown(markdown: string): string {
       const c = usedSlugs.get(baseSlug) || 0;
       usedSlugs.set(baseSlug, c + 1);
       const slug = c === 0 ? baseSlug : `${baseSlug}-${c}`;
-      const cls =
-        level === 1
-          ? 'text-2xl font-bold font-mono text-[var(--heading)] mt-6 mb-3'
-          : level === 2
-            ? 'text-xl font-bold font-mono text-[var(--heading)] mt-8 mb-3 pb-1.5 border-b border-zinc-200 dark:border-zinc-800 scroll-mt-24'
-            : 'text-base font-bold text-[var(--heading)] mt-5 mb-2 scroll-mt-24';
-      htmlParts.push(`<h${level} id="${esc(slug)}" class="${cls}">${inlineFormat(hMatch[2])}</h${level}>`);
+      if (level === 2) {
+        holdCounter++;
+        htmlParts.push(
+          `<h2 id="${esc(slug)}" class="hold"><span class="no">Hold ${holdCounter}</span><span class="hold-title">${inlineFormat(hMatch[2])}</span></h2>`,
+        );
+      } else {
+        htmlParts.push(`<h${level} id="${esc(slug)}" class="subhold">${inlineFormat(hMatch[2])}</h${level}>`);
+      }
       i++;
       continue;
     }
 
-    // Blockquote
+    // Blockquote / Warning Placard
     if (trimmed.startsWith('>')) {
       const quoteLines: string[] = [];
       while (i < lines.length && lines[i].trim().startsWith('>')) {
         quoteLines.push(lines[i].trim().replace(/^>\s?/, ''));
         i++;
       }
+      let joined = quoteLines.join(' ').trim();
+      let prefixStrong = '';
+      const alertMatch = /^\[!(warning|note|caution|cảnh báo|important)\]\s*/i.exec(joined);
+      if (alertMatch) {
+        joined = joined.slice(alertMatch[0].length).trim();
+        prefixStrong = '<strong>Operational warning:</strong> ';
+      }
       htmlParts.push(
-        `<blockquote class="my-4 pl-4 border-l-2 border-emerald-500 text-zinc-600 dark:text-zinc-300 italic">${inlineFormat(quoteLines.join(' '))}</blockquote>`,
+        `<aside class="placard"><span class="diamond" aria-hidden="true"><span>!</span></span><p>${prefixStrong}${inlineFormat(joined)}</p></aside>`,
       );
       continue;
     }
@@ -170,14 +227,14 @@ export function renderMarkdown(markdown: string): string {
           .split('|')
           .map((c) => c.trim());
       const headers = parseRow(trimmed);
-      i += 2; // skip header & separator
+      i += 2;
       const rows: string[][] = [];
       while (i < lines.length && lines[i].trim().includes('|') && lines[i].trim() !== '') {
         rows.push(parseRow(lines[i]));
         i++;
       }
       htmlParts.push(
-        `<div class="my-4 overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-800"><table class="w-full text-left text-xs sm:text-sm border-collapse"><thead class="bg-zinc-100 dark:bg-zinc-900 font-mono text-[var(--heading)]"><tr>${headers.map((h) => `<th class="px-3 py-2 border-b border-zinc-200 dark:border-zinc-800">${inlineFormat(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr class="border-b border-zinc-200 dark:border-zinc-800 last:border-b-0">${r.map((c) => `<td class="px-3 py-2 text-[var(--text-body)]">${inlineFormat(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`,
+        `<div class="prose-table-wrap"><table class="prose-table"><thead><tr>${headers.map((h) => `<th>${inlineFormat(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${inlineFormat(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`,
       );
       continue;
     }
@@ -189,9 +246,7 @@ export function renderMarkdown(markdown: string): string {
         items.push(lines[i].trim().replace(/^[-*+]\s+/, ''));
         i++;
       }
-      htmlParts.push(
-        `<ul class="my-3 space-y-1.5 list-disc list-inside text-[var(--text-body)]">${items.map((it) => `<li>${inlineFormat(it)}</li>`).join('')}</ul>`,
-      );
+      htmlParts.push(`<ul class="prose-list">${items.map((it) => `<li>${inlineFormat(it)}</li>`).join('')}</ul>`);
       continue;
     }
 
@@ -202,13 +257,11 @@ export function renderMarkdown(markdown: string): string {
         items.push(lines[i].trim().replace(/^\d+\.\s+/, ''));
         i++;
       }
-      htmlParts.push(
-        `<ol class="my-3 space-y-1.5 list-decimal list-inside text-[var(--text-body)]">${items.map((it) => `<li>${inlineFormat(it)}</li>`).join('')}</ol>`,
-      );
+      htmlParts.push(`<ol class="prose-list">${items.map((it) => `<li>${inlineFormat(it)}</li>`).join('')}</ol>`);
       continue;
     }
 
-    // Paragraph (consume consecutive non-block lines)
+    // Paragraph
     const para: string[] = [];
     while (
       i < lines.length &&
@@ -223,7 +276,7 @@ export function renderMarkdown(markdown: string): string {
       para.push(lines[i].trim());
       i++;
     }
-    htmlParts.push(`<p class="my-3 leading-relaxed text-[var(--text-body)]">${inlineFormat(para.join(' '))}</p>`);
+    htmlParts.push(`<p>${inlineFormat(para.join(' '))}</p>`);
   }
 
   return htmlParts.join('\n');

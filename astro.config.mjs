@@ -14,5 +14,13 @@ export default defineConfig({
       },
     },
   },
-  integrations: [mdx(), sitemap()],
+  integrations: [
+    mdx(),
+    sitemap({
+      filter: (page) =>
+        !page.includes('/admin') &&
+        !page.includes('/404') &&
+        !page.includes('/blog/view'),
+    }),
+  ],
 });

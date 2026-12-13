@@ -26,8 +26,16 @@ interface PlatformMatcher {
   extract: (url: URL, segments: string[], host: string) => { handle: string; note?: string } | null;
 }
 
+const safeDecodeUriComponent = (raw: string): string => {
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+};
+
 const atHandle = (raw: string): string => {
-  const clean = decodeURIComponent(raw).replace(/^@+/, '').trim();
+  const clean = safeDecodeUriComponent(raw).replace(/^@+/, '').trim();
   return clean ? `@${clean}` : '';
 };
 
@@ -72,7 +80,7 @@ const PLATFORM_MATCHERS: PlatformMatcher[] = [
     extract: (_u, segs) => {
       const kind = segs[0]?.toLowerCase();
       if ((kind === 'in' || kind === 'company' || kind === 'school' || kind === 'pub') && segs[1]) {
-        return { handle: `${kind}/${decodeURIComponent(segs[1])}` };
+        return { handle: `${kind}/${safeDecodeUriComponent(segs[1])}` };
       }
       return null;
     },
@@ -444,7 +452,7 @@ export function parseSocialUrl(rawInput: string): ParsedSocialResult {
 
   if (/^(javascript|data|vbscript|file):/i.test(trimmed)) {
     return {
-      url: trimmed,
+      url: '',
       platform: 'website',
       label: 'Invalid URL',
       handle: '',

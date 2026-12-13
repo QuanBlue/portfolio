@@ -1,102 +1,126 @@
-import { describe, it, expect } from 'vitest';
-import { portfolioData, getCareerSettings } from '../src/data/portfolio';
+import { describe, expect, it } from 'vitest';
+import {
+  defaultPortfolioData,
+  generateIsoContainerCode,
+  mergePortfolioData,
+  normalizeContainerColor,
+  normalizePortfolioData,
+  normalizeProjectStatus,
+} from '../src/data/portfolio';
+import { getHeroProjects } from '../src/lib/render';
+import { parseSocialUrl } from '../src/lib/socials';
 
-describe('Portfolio Central Data Model', () => {
-  it('contains authentic identity matching the mockup', () => {
-    expect(portfolioData.identity.name).toBe('Nguyễn Thanh Quân');
-    expect(portfolioData.identity.role).toBe('DevOps Engineer');
-    expect(portfolioData.identity.location).toBe('Ho Chi Minh, VN');
-    expect(portfolioData.identity.email).toBe('quannguyenthanh558@gmail.com');
-    expect(portfolioData.identity.github.handle).toBe('@QuanBlue');
-    expect(portfolioData.identity.linkedin.handle).toBe('in/quanblue');
+describe('portfolio data normalization & backward compatibility', () => {
+  it('maps legacy theme colors and statuses cleanly', () => {
+    expect(normalizeContainerColor('blue')).toBe('navy');
+    expect(normalizeContainerColor('emerald')).toBe('teal');
+    expect(normalizeContainerColor('orange')).toBe('rust');
+    expect(normalizeContainerColor('yellow')).toBe('gold');
+    expect(normalizeContainerColor('purple')).toBe('purple');
+
+    expect(normalizeProjectStatus('ONLINE')).toBe('Running');
+    expect(normalizeProjectStatus('MAINTENANCE')).toBe('Paused');
+    expect(normalizeProjectStatus('In Development')).toBe('In Development');
   });
 
-  it('contains 7 skills matching the active modules in the mockup', () => {
-    expect(portfolioData.skills).toHaveLength(7);
-    const skillNames = portfolioData.skills.map((s) => s.name);
-    expect(skillNames).toEqual([
-      'Kubernetes',
-      'Docker',
-      'Ansible',
-      'Prometheus',
-      'Linux/Ubuntu',
-      'HAProxy',
-      'Istio',
-    ]);
+  it('normalizes legacy Supabase override payloads without losing data', () => {
+    const legacy = {
+      identity: {
+        name: 'Quan Nguyen',
+        role: 'SRE Lead',
+        email: 'quan@example.com',
+        location: 'HCMC',
+        bio: 'Updated bio',
+        github: { handle: '@QuanBlue', url: 'https://github.com/QuanBlue' },
+        linkedin: { handle: 'in/quanblue', url: 'https://linkedin.com/in/quanblue' },
+      },
+      experience: [
+        {
+          id: 'exp-1',
+          role: 'DevOps',
+          company: 'Viettel',
+          period: '07/2025 ─ Present',
+          isCurrent: true,
+          bullets: ['Kubernetes'],
+        },
+        {
+          id: 'exp-2',
+          role: 'SysAdmin',
+          company: 'Legacy Co',
+          period: '01/2024 ─ 06/2025',
+          isCurrent: false,
+          bullets: ['Linux'],
+        },
+      ],
+      projects: [
+        {
+          id: 'p1',
+          title: 'k9w',
+          shortDesc: 'Web k9s',
+          description: 'Full desc',
+          tags: ['Go'],
+          link: 'https://github.com/QuanBlue/k9w',
+          color: 'orange' as any,
+          status: 'ONLINE' as any,
+        },
+      ],
+      education: [
+        {
+          id: 'edu-1',
+          school: 'HCMUS',
+          degree: 'B.Sc.',
+          period: '2019 ─ 2023',
+          description: 'GPA 3.64',
+        },
+      ],
+      certifications: [
+        {
+          id: 'c1',
+          name: 'CKA',
+          issuer: 'CNCF',
+          issueDate: '2024-06-15',
+        },
+      ],
+    };
+
+    const merged = mergePortfolioData(defaultPortfolioData, legacy as any);
+    expect(merged.identity.name).toBe('Quan Nguyen');
+    expect(merged.identity.shipName).toBe(defaultPortfolioData.identity.shipName);
+    expect(merged.experience[0].portStatus).toBe('current');
+    expect(merged.experience[1].portStatus).toBe('past');
+    expect(merged.projects[0].color).toBe('rust');
+    expect(merged.projects[0].status).toBe('Running');
+    expect(merged.projects[0].featuredInHero).toBe(true);
+    expect(merged.education[0].startYear).toBe('2019');
+    expect(merged.education[0].endYear).toBe('2023');
+    expect(merged.certifications[0].year).toBe('2024');
   });
 
-  it('contains both certifications from the mockup', () => {
-    expect(portfolioData.certifications).toHaveLength(2);
-    expect(portfolioData.certifications[0].name).toContain('CKA');
-    expect(portfolioData.certifications[1].name).toContain('AWS Solutions Architect');
-  });
-
-  it('contains authentic experience history', () => {
-    expect(portfolioData.experience).toHaveLength(2);
-    expect(portfolioData.experience[0].company).toBe('Viettel');
-    expect(portfolioData.experience[0].role).toBe('DevOps Engineer');
-    expect(portfolioData.experience[1].company).toBe('Tech Company XYZ');
-  });
-
-  it('contains featured projects with valid repository links', () => {
-    expect(portfolioData.projects).toHaveLength(2);
-    expect(portfolioData.projects[0].title).toBe('ansible-airgap-k8s');
-    expect(portfolioData.projects[1].title).toBe('mern-portfolio');
-    portfolioData.projects.forEach((p) => {
-      expect(p.link).toMatch(/^https:\/\/github\.com\//);
-      expect(p.tags.length).toBeGreaterThan(0);
+  it('caps hero pinned projects at maximum 3 and falls back gracefully', () => {
+    const norm = normalizePortfolioData({
+      projects: [
+        { id: '1', title: 'A', featuredInHero: true, color: 'navy', status: 'Running', containerCode: 'T1', shortDesc: '', description: '', features: [], tags: [], link: '', media: [] },
+        { id: '2', title: 'B', featuredInHero: true, color: 'rust', status: 'Running', containerCode: 'T2', shortDesc: '', description: '', features: [], tags: [], link: '', media: [] },
+        { id: '3', title: 'C', featuredInHero: true, color: 'teal', status: 'Running', containerCode: 'T3', shortDesc: '', description: '', features: [], tags: [], link: '', media: [] },
+        { id: '4', title: 'D', featuredInHero: true, color: 'gold', status: 'Running', containerCode: 'T4', shortDesc: '', description: '', features: [], tags: [], link: '', media: [] },
+      ],
     });
+    const hero = getHeroProjects(norm.projects);
+    expect(hero).toHaveLength(3);
+    expect(hero.map((p) => p.id)).toEqual(['1', '2', '3']);
   });
 
-  it('contains valid APM telemetry spans', () => {
-    expect(portfolioData.telemetry.spans).toHaveLength(4);
-    expect(portfolioData.telemetry.uptimeSLA).toBe('99.9%');
+  it('generates deterministic ISO container codes', () => {
+    expect(generateIsoContainerCode('TQDU', 'k9w')).toBe(generateIsoContainerCode('TQDU', 'k9w'));
+    expect(generateIsoContainerCode('TQBU', 'why-i-built-k9w')).toMatch(/^TQBU [0-9A-F]{6}$/);
   });
 
-  it('supports themeVariant configuration (ascii | knight | forkfolio | editorial | blueprint | telemetry)', () => {
-    expect(['ascii', 'knight', 'forkfolio', 'editorial', 'blueprint', 'telemetry']).toContain(
-      portfolioData.identity.themeVariant,
-    );
-  });
-
-  describe('CareerSettings & CV Eligibility Matrix', () => {
-    it('resolves defaults from portfolioData', () => {
-      const career = getCareerSettings(portfolioData);
-      expect(career.openToWork).toBe(true);
-      expect(career.cvUrl).toBe('/cv.pdf');
+  it('sanitizes blog slugs against path traversal and handles malformed percent-encoding in socials', () => {
+    const norm = normalizePortfolioData({
+      blog: [{ id: 'x', slug: '../../etc/passwd', title: 'Bad', description: '', pubDate: '2026-01-01', category: 'K8s', tags: [], content: '' }],
     });
-
-    it('Matrix 1: openToWork=false, no CV -> openToWork is false and cvUrl is undefined', () => {
-      const career = getCareerSettings({
-        careerSettings: { openToWork: false },
-        identity: { openToWork: false } as any,
-      });
-      expect(career.openToWork).toBe(false);
-      expect(career.cvUrl).toBeUndefined();
-    });
-
-    it('Matrix 2: openToWork=false, has CV -> openToWork is false', () => {
-      const career = getCareerSettings({
-        careerSettings: { openToWork: false, cvUrl: '/my-cv.pdf' },
-      });
-      expect(career.openToWork).toBe(false);
-      expect(career.cvUrl).toBe('/my-cv.pdf');
-    });
-
-    it('Matrix 3: openToWork=true, no CV -> cvUrl is undefined', () => {
-      const career = getCareerSettings({
-        careerSettings: { openToWork: true, cvUrl: '   ' },
-      });
-      expect(career.openToWork).toBe(true);
-      expect(career.cvUrl).toBeUndefined();
-    });
-
-    it('Matrix 4: openToWork=true, has CV -> openToWork is true and cvUrl is valid', () => {
-      const career = getCareerSettings({
-        careerSettings: { openToWork: true, cvUrl: 'https://storage.example.com/cv.pdf' },
-      });
-      expect(career.openToWork).toBe(true);
-      expect(career.cvUrl).toBe('https://storage.example.com/cv.pdf');
-    });
+    expect(norm.blog[0].slug).not.toContain('/');
+    expect(norm.blog[0].slug).not.toContain('..');
+    expect(() => parseSocialUrl('https://github.com/%E0%A4%A')).not.toThrow();
   });
 });

@@ -1,112 +1,185 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import SiteHeader from '../../components/SiteHeader.astro';
+import SiteFooter from '../../components/SiteFooter.astro';
+import { portfolioData } from '../../data/portfolio';
 ---
 
-<BaseLayout title="Blog Reader | Nguyễn Thanh Quân" currentPath="/blog/view">
-  <main class="flex-grow px-4 py-6 md:p-8 max-w-6xl mx-auto w-full z-10">
-    <div class="mb-6 flex items-center justify-between text-xs font-mono text-[var(--muted-fg)] border-b border-[var(--border)] pb-3">
-      <div class="flex items-center gap-2 min-w-0">
-        <a href="/" class="hover:text-emerald-500">[SYS.ADMIN_PORTFOLIO]</a>
-        <span>/</span>
-        <a href="/blog" class="hover:text-emerald-500">blog</a>
-        <span>/</span>
-        <span id="view-slug-crumb" class="text-emerald-600 dark:text-emerald-400 truncate">article</span>
-      </div>
-      <a href="/blog" class="hover:underline">← [cd ..]</a>
+<BaseLayout
+  title="Article Viewer — Blog | thanhquan.dev"
+  description="Live article viewer for newly published engineering notes."
+  canonicalPath="/blog/"
+  noindex={true}
+>
+  <div class="page3p" id="post-view-root">
+    <div class="voyagebar" aria-hidden="true">
+      <span class="portlbl" style="left: 16px">Departure</span>
+      <span class="portlbl" style="right: 16px">Docked</span>
+      <span class="done"></span>
+      <span class="boat">
+        <span class="bc"></span>
+        <span class="bb"></span>
+        <span class="bh"></span>
+      </span>
     </div>
 
-    <div id="view-not-found" class="hidden dashboard-panel p-8 text-center space-y-3">
-      <p class="font-mono text-sm text-[var(--heading)]">Article not found.</p>
-      <a href="/blog" class="inline-block text-xs font-mono text-emerald-500 hover:underline">Back to Blog →</a>
-    </div>
+    <SiteHeader currentPath="/blog" brandName="Thanh Quân" compactTopOffset={true} />
 
-    <div id="view-article-grid" class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-      <aside class="lg:col-span-4 space-y-4 lg:sticky lg:top-20">
-        <div class="dashboard-panel p-4 space-y-2 text-xs font-mono">
-          <div class="font-semibold text-emerald-500 border-b border-[var(--border)] pb-2 mb-2">Metadata.env</div>
-          <div class="flex justify-between gap-2 border-b border-[var(--border)] pb-1.5">
-            <span class="text-[var(--muted)]">Published:</span>
-            <span id="view-date" class="text-[var(--fg)]">—</span>
-          </div>
-          <div class="flex justify-between gap-2 border-b border-[var(--border)] pb-1.5">
-            <span class="text-[var(--muted)]">Category:</span>
-            <span id="view-cat" class="text-[var(--fg)]">—</span>
-          </div>
-          <div id="view-tags" class="flex flex-wrap gap-1.5 pt-2"></div>
+    <main id="main-content">
+      <article class="post-article">
+        <a href="/blog/" class="post-back">← Back to container yard, all posts</a>
+
+        <div id="view-not-found" class="card cb" hidden>
+          <h2 class="stencil" style="margin: 0 0 8px; font-size: 36px">Container not found</h2>
+          <p class="text-muted" style="margin: 0 0 16px">
+            This post is either still a draft or has been removed from the yard.
+          </p>
+          <a href="/blog/" class="btn btn-ink">Return to blog yard</a>
         </div>
-        <nav id="view-toc" class="dashboard-panel p-4 hidden">
-          <div class="font-mono text-xs font-semibold text-emerald-500 border-b border-[var(--border)] pb-2 mb-2">Table_Of_Contents.idx</div>
-          <ul id="view-toc-list" class="space-y-1.5 text-xs font-mono"></ul>
-        </nav>
-      </aside>
 
-      <article class="lg:col-span-8 dashboard-panel p-6 md:p-8">
-        <header class="mb-7 border-b border-[var(--border)] pb-6">
-          <h1 id="view-title" class="text-2xl md:text-3xl font-bold font-mono text-[var(--heading)] mb-3">Loading…</h1>
-          <p id="view-desc" class="text-[var(--text-body)] text-sm leading-relaxed"></p>
-        </header>
-        <div id="view-body" class="blog-prose max-w-none text-sm md:text-base leading-relaxed text-[var(--text-body)] space-y-3"></div>
+        <div id="view-article-shell">
+          <div class="bol">
+            <div class="bol-top-stripe" aria-hidden="true"></div>
+            <div class="bol-head">
+              <span class="bol-eyebrow">Article Bill of Lading</span>
+              <h1 class="stencil bol-h1" id="view-title">Loading container manifest…</h1>
+              <p class="bol-desc" id="view-desc"></p>
+              <div id="view-cover-wrap"></div>
+            </div>
+            <dl>
+              <div class="f">
+                <dt>Container ID</dt>
+                <dd id="view-code">—</dd>
+              </div>
+              <div class="f">
+                <dt>Cargo</dt>
+                <dd id="view-topic" style="display: flex; align-items: center; gap: 8px">—</dd>
+              </div>
+              <div class="f">
+                <dt>Docked</dt>
+                <dd id="view-date">—</dd>
+              </div>
+              <div class="f">
+                <dt>Read time</dt>
+                <dd id="view-read">—</dd>
+              </div>
+              <div class="f">
+                <dt>Sender</dt>
+                <dd id="view-author">{portfolioData.identity.name}</dd>
+              </div>
+            </dl>
+            <div class="bol-stamp" aria-hidden="true">Cleared</div>
+          </div>
+
+          <div id="view-repo-wrap" style="margin-top: 24px"></div>
+          <div class="prose" id="view-prose" style="margin-top: 24px"></div>
+
+          <div class="arrive" style="margin-top: 32px">
+            <div class="arrive-avatar" id="view-arrive-avatar">TQ</div>
+            <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
+              <span style="font-size: 14px; font-weight: 700; color: #2F6B5E">
+                Docked — thanks for reading to the end
+              </span>
+              <span style="font-weight: 700" id="view-arrive-name">{portfolioData.identity.name}</span>
+              <span style="font-size: 17px; color: #3E4951" id="view-arrive-role">
+                {portfolioData.identity.role}, writing about Kubernetes, Jenkins, and automation.
+              </span>
+            </div>
+          </div>
+        </div>
       </article>
-    </div>
-  </main>
+    </main>
+
+    <SiteFooter variant="compact" identity={portfolioData.identity} />
+  </div>
 </BaseLayout>
 
 <script>
-  import type { BlogPostItem, PortfolioData } from '../../data/portfolio';
-  import { portfolioData } from '../../data/portfolio';
-  import { getLocale } from '../../i18n/locale-store';
-  import { extractMarkdownHeadings, renderMarkdown } from '../../lib/markdown';
-  import { esc } from '../../lib/render';
+  import { generateIsoContainerCode, resolveAvatarUrl, type BlogPostItem, type PortfolioData } from '../../data/portfolio';
+  import { formatDisplayDate } from '../../lib/date-range';
+  import { formatReadingTimeLabel, mergeHybridBlogPosts, resolveTopicMeta } from '../../lib/blog-hybrid';
+  import { renderMarkdown } from '../../lib/markdown';
+  import { esc, safeHref, safeMediaSrc } from '../../lib/sanitize';
+  import { loadLiveData } from '../../lib/store';
+
+  const root = document.getElementById('post-view-root');
+  function updateVoyageBar() {
+    if (!root) return;
+    const sy = window.scrollY || document.documentElement.scrollTop || 0;
+    const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    root.style.setProperty('--sp', String(Math.min(1, sy / max)));
+  }
+  window.addEventListener('scroll', updateVoyageBar, { passive: true });
+  window.addEventListener('resize', updateVoyageBar, { passive: true });
+  updateVoyageBar();
 
   const slug = new URLSearchParams(window.location.search).get('slug') || '';
-  const crumb = document.getElementById('view-slug-crumb');
-  if (crumb && slug) crumb.textContent = slug;
 
-  let posts: BlogPostItem[] = portfolioData.blog || [];
+  function renderPostView(data: PortfolioData) {
+    const merged = mergeHybridBlogPosts([], data.blog, { includeDrafts: false });
+    const post = merged.find((p: BlogPostItem) => p.slug === slug);
 
-  function renderView(loc: 'en' | 'vi') {
-    const post = posts.find((p) => p.slug === slug && !p.draft);
-    const nf = document.getElementById('view-not-found')!;
-    const grid = document.getElementById('view-article-grid')!;
+    const notFound = document.getElementById('view-not-found');
+    const shell = document.getElementById('view-article-shell');
     if (!post) {
-      nf.classList.remove('hidden');
-      grid.classList.add('hidden');
+      if (notFound) notFound.hidden = false;
+      if (shell) shell.hidden = true;
       return;
     }
-    nf.classList.add('hidden');
-    grid.classList.remove('hidden');
 
-    const isVi = loc === 'vi';
-    const title = isVi ? post.title_vi || post.title : post.title;
-    const desc = isVi ? post.description_vi || post.description : post.description;
-    const cat = isVi ? post.category_vi || post.category : post.category;
-    const md = isVi ? post.content_vi || post.content : post.content;
+    if (notFound) notFound.hidden = true;
+    if (shell) shell.hidden = false;
 
-    document.getElementById('view-title')!.textContent = title;
-    document.getElementById('view-desc')!.textContent = desc;
-    document.getElementById('view-cat')!.textContent = cat || 'DevOps';
-    document.getElementById('view-date')!.textContent = post.pubDate || '—';
-    document.getElementById('view-tags')!.innerHTML = (post.tags || [])
-      .map((t) => `<span class="bg-[var(--muted-bg)] border border-[var(--border)] px-2 py-0.5 rounded text-[10px]">#${esc(t)}</span>`)
-      .join('');
-    document.getElementById('view-body')!.innerHTML = renderMarkdown(md);
+    document.title = `${post.title} — Blog`;
+    const topic = resolveTopicMeta(post.category);
+    const code = post.containerCode || generateIsoContainerCode('TQBU', post.slug);
 
-    const hs = extractMarkdownHeadings(md);
-    const toc = document.getElementById('view-toc')!;
-    const tocList = document.getElementById('view-toc-list')!;
-    toc.classList.toggle('hidden', hs.length === 0);
-    tocList.innerHTML = hs
-      .map(
-        (h) =>
-          `<li style="padding-left: ${Math.max(0, h.depth - 2) * 12}px"><a href="#${esc(h.slug)}" class="text-[var(--muted-fg)] hover:text-emerald-500 transition block truncate"># ${esc(h.text)}</a></li>`,
-      )
-      .join('');
+    const setText = (id: string, val: string) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = val;
+    };
+
+    setText('view-title', post.title);
+    setText('view-desc', post.description);
+    setText('view-code', code);
+    setText('view-date', formatDisplayDate(post.pubDate));
+    setText('view-read', formatReadingTimeLabel(post.content));
+    setText('view-author', data.identity.name);
+    setText('view-arrive-name', data.identity.name);
+    setText('view-arrive-role', `${data.identity.role}, writing about Kubernetes, Jenkins, and automation.`);
+
+    const topicEl = document.getElementById('view-topic');
+    if (topicEl) {
+      topicEl.innerHTML = `<span style="width: 12px; height: 12px; background: ${topic.color}; display: inline-block;"></span>${esc(topic.label)}`;
+    }
+
+    const coverWrap = document.getElementById('view-cover-wrap');
+    const coverSrc = safeMediaSrc(post.coverImage);
+    if (coverWrap) {
+      coverWrap.innerHTML = coverSrc
+        ? `<img src="${esc(coverSrc)}" alt="${esc(post.title)}" class="prose-img" />`
+        : '';
+    }
+
+    const repoWrap = document.getElementById('view-repo-wrap');
+    const repoHref = safeHref(post.projectRepo);
+    if (repoWrap) {
+      repoWrap.innerHTML = repoHref
+        ? `<a href="${esc(repoHref)}" target="_blank" rel="noopener noreferrer" class="btn btn-line">View source repository ↗</a>`
+        : '';
+    }
+
+    const proseEl = document.getElementById('view-prose');
+    if (proseEl) proseEl.innerHTML = renderMarkdown(post.content);
+
+    const avatarEl = document.getElementById('view-arrive-avatar');
+    const avatarUrl = resolveAvatarUrl(data);
+    if (avatarEl && avatarUrl) {
+      avatarEl.innerHTML = `<img src="${esc(avatarUrl)}" alt="${esc(data.identity.name)} avatar" />`;
+    }
+
+    updateVoyageBar();
   }
 
-  renderView('en');
-  window.addEventListener('portfolio:data', (e) => {
-    const raw = (e as CustomEvent<PortfolioData & { _raw?: PortfolioData }>).detail;
-    posts = raw?._raw?.blog || raw?.blog || posts;
-    renderView('en');
-  });
+  loadLiveData().then(renderPostView);
 </script>
