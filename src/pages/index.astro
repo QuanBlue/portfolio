@@ -146,7 +146,6 @@ const jsonLd = [
             <div class="manifest-stack">
               <div class="manifest-head-row">
                 <p class="manifest-heading">Cargo loaded aboard every day</p>
-                <a class="manifest-uses-link" href="/uses/">Full /uses stack →</a>
               </div>
               <div id="bind-manifest" set:html={renderCargoManifest(skills)}></div>
             </div>
@@ -953,11 +952,33 @@ const jsonLd = [
     presentModal(renderExperienceModalContent(exp, idx + 1), exp.company || exp.role, 'container-doors');
   }
 
+  async function drawBlueprint(pre: HTMLElement) {
+    const source = pre.textContent?.trim() || '';
+    const fenced = source.match(/^```mermaid\s*\n([\s\S]*?)\n```$/i);
+    if (!fenced && !/^(?:flowchart|graph|sequenceDiagram|stateDiagram(?:-v2)?|classDiagram|erDiagram|journey|gantt|pie|mindmap|timeline|gitGraph|architecture-beta|C4Context|---|%%)\b|^(?:---|%%)/.test(source)) return;
+    try {
+      const { default: mermaid } = await import('mermaid');
+      mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', suppressErrorRendering: true });
+      const code = fenced ? fenced[1] : source;
+      if (!pre.isConnected) return;
+      const { svg } = await mermaid.render('blueprint-' + crypto.randomUUID(), code);
+      const diagram = new Image();
+      diagram.alt = 'Architecture diagram';
+      diagram.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      diagram.className = 'bp-mermaid';
+      pre.replaceWith(diagram);
+    } catch {
+      // Keep the readable source if rendering fails.
+    }
+  }
+
   function openBlueprintModal(bpId: string, originRect?: DOMRect | null) {
     if (!currentData) return;
     const study = (currentData.caseStudies || []).find((c: CaseStudy) => c.id === bpId);
     if (!study) return;
     presentModal(renderCaseStudyModalContent(study), study.title, 'project-hatch', originRect);
+    const pre = modalPanel?.querySelector<HTMLElement>('.bp-diagram');
+    if (pre) void drawBlueprint(pre);
   }
 
   function closeProjectModal() {

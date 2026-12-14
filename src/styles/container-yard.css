@@ -284,6 +284,11 @@ select:focus-visible {
 .hero-sec {
   position: relative;
   overflow: hidden;
+  min-height: calc(100vh - 168px);
+  min-height: calc(100svh - 168px);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
 }
 .rail {
   position: absolute;
@@ -470,18 +475,22 @@ select:focus-visible {
 }
 
 .hero-inner {
+  width: 100%;
   max-width: 1200px;
+  box-sizing: border-box;
   margin: 0 auto;
-  padding: 72px 32px 0;
+  padding: 56px 32px 0;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   gap: 56px;
+  flex: 1 1 auto;
 }
 .hero-copy {
   flex: 1 1 440px;
   min-width: 0;
-  padding-bottom: 72px;
+  align-self: center;
+  padding: 24px 0 clamp(48px, 7vh, 88px);
   display: flex;
   flex-direction: column;
   gap: 28px;
@@ -510,7 +519,7 @@ select:focus-visible {
   margin: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 22px;
+  gap: 10px 28px;
   font-size: 16px;
 }
 .social-hover-link {
@@ -524,28 +533,27 @@ select:focus-visible {
 }
 .social-hover-ico {
   position: absolute;
-  left: 50%;
-  bottom: calc(100% + 4px);
+  left: -22px;
+  top: 50%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 5px;
-  background: #FFFFFF;
-  border: 1.5px solid currentColor;
-  box-shadow: 0 4px 10px rgba(27, 35, 43, 0.14);
+  width: 18px;
+  height: 18px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
   opacity: 0;
   pointer-events: none;
-  z-index: 10;
-  transform: translate(-50%, 5px) scale(0.78);
+  z-index: 4;
+  transform: translate(-5px, -50%) scale(0.84);
   transition:
-    opacity 0.18s ease,
-    transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+    opacity 0.16s ease,
+    transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .social-hover-ico svg {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   flex-shrink: 0;
 }
 .social-hover-link:hover,
@@ -556,7 +564,7 @@ select:focus-visible {
 .social-hover-link:hover .social-hover-ico,
 .social-hover-link:focus-visible .social-hover-ico {
   opacity: 1;
-  transform: translate(-50%, 0) scale(1);
+  transform: translate(0, -50%) scale(1);
 }
 .social-hover-link.is-github:hover,
 .social-hover-link.is-github:focus-visible {
@@ -573,11 +581,6 @@ select:focus-visible {
 .social-hover-link.is-email:hover,
 .social-hover-link.is-email:focus-visible {
   color: #24527A;
-}
-.yard-footer .social-hover-ico,
-.footer-compact .social-hover-ico {
-  background: #232C34;
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.36);
 }
 .yard-footer .social-hover-link.is-github:hover,
 .yard-footer .social-hover-link.is-github:focus-visible,
@@ -608,10 +611,11 @@ select:focus-visible {
   flex: 1 1 520px;
   min-width: 0;
   max-width: 600px;
+  align-self: flex-end;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding-top: 120px;
+  padding-top: 96px;
 }
 .hero-hoist-row {
   display: flex;
@@ -743,7 +747,7 @@ select:focus-visible {
   left: 50%;
   bottom: 100%;
   width: 2px;
-  height: 800px;
+  height: 1200px;
   margin-left: -1px;
   background: #1B232B;
 }
@@ -758,7 +762,7 @@ select:focus-visible {
 }
 .sway {
   position: relative;
-  transform-origin: 50% -800px;
+  transform-origin: 50% -1200px;
   animation: sway 5s ease-in-out 2.8s infinite alternate;
 }
 @keyframes sway {
@@ -2754,7 +2758,7 @@ select:focus-visible {
 .exp-modal-hero {
   position: relative;
   z-index: 7;
-  background: linear-gradient(180deg, #E7EDF2 0%, #DCE4EC 100%);
+  background: #E2E8EE;
   padding: 18px 26px 16px;
   border-bottom: 2px solid #BCC7D1;
   display: flex;
@@ -3563,6 +3567,7 @@ a.certrow:hover .engrave {
   margin: 0;
   display: grid;
   grid-template-columns: 110px 1fr;
+  column-gap: 12px;
   font-size: 18px;
 }
 .footer-dl dt {
@@ -5914,12 +5919,19 @@ table.tb {
   .yard-header {
     padding: 14px 20px;
   }
+  .hero-sec {
+    min-height: auto;
+  }
   .hero-inner {
     padding: 48px 20px 0;
     gap: 32px;
   }
   .hero-copy {
-    padding-bottom: 12px;
+    align-self: auto;
+    padding: 0 0 12px;
+  }
+  .social-hover-ico {
+    left: -20px;
   }
   .hero-yard {
     position: relative;
@@ -6361,6 +6373,13 @@ table.tb {
   color: #1B232B;
   white-space: pre-line;
 }
+.bp-mermaid {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-block: 16px;
+}
+
 .bp-diagram {
   margin: 4px 0 0;
   padding: 14px 16px;

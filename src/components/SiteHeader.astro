@@ -14,7 +14,6 @@ const {
 } = Astro.props;
 
 const isBlog = currentPath.startsWith('/blog');
-const isUses = currentPath.startsWith('/uses');
 const isHome = currentPath === '/';
 ---
 
@@ -28,7 +27,6 @@ const isHome = currentPath === '/';
     <a href={isHome ? '#experience' : '/#experience'}>Experience</a>
     <a href={isHome ? '#projects' : '/#projects'}>Projects</a>
     <a href="/blog/" class={isBlog ? 'nav-active' : ''}>Blog</a>
-    <a href="/uses/" class={isUses ? 'nav-active' : ''}>Uses</a>
     <a href={isHome ? '#contact' : '/#contact'}>Contact</a>
     <a href="/admin/" id="hdr-login-link" class="nav-login" rel="nofollow" title="Admin Control Station">
       <span id="hdr-login-dot" class="nav-login-dot hidden" aria-hidden="true"></span>
