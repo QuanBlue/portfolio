@@ -158,8 +158,10 @@ describe('Container Yard HTML renderers', () => {
     const [mleftPart, minfoPart] = modalHtml.split('<div class="minfo">');
     expect(modalHtml).toContain('mhatch');
     expect(modalHtml).toContain('mhatch-lip');
-    expect(modalHtml).not.toContain('mdoor-stage');
+    expect(modalHtml).not.toContain('mdoor-front');
     expect(mleftPart).toContain('mgal-strip');
+    expect(mleftPart).toContain('mgal-nav is-prev');
+    expect(mleftPart).toContain('mgal-nav is-next');
     expect(mleftPart).toContain('data-modal-prev');
     expect(mleftPart).toContain('data-modal-next');
     expect(mleftPart).toContain('data-modal-zoom');
@@ -170,7 +172,10 @@ describe('Container Yard HTML renderers', () => {
     expect(minfoPart).not.toContain('mlinks-compact');
 
     const heroModalHtml = renderProjectModalContent(richProj, 'container-doors');
-    expect(heroModalHtml).toContain('mdoor-stage');
+    expect(heroModalHtml).toContain('mdoor ml');
+    expect(heroModalHtml).toContain('mdoor mr');
+    expect(heroModalHtml).toContain('mdoor-front');
+    expect(heroModalHtml).toContain('mdoor-back');
     expect(heroModalHtml).toContain('mdoor-rods');
     expect(heroModalHtml).toContain('mdoor-hinges');
     expect(heroModalHtml).toContain('mdoor-seal');

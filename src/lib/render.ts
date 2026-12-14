@@ -382,6 +382,17 @@ function renderModalGalleryHtml(validMedia: ModalSlideInput[]): string {
     validMedia.length > 1
       ? `<span class="mgal-counter" id="modal-slide-counter">1 / ${validMedia.length}</span>`
       : '';
+  const overlayNav =
+    validMedia.length > 1
+      ? `
+        <button type="button" class="mgal-nav is-prev" data-modal-prev aria-label="Previous image">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <button type="button" class="mgal-nav is-next" data-modal-next aria-label="Next image">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+      `
+      : '';
   const thumbs = validMedia
     .map((m, idx) => {
       const mStyle = getImageFrameStyle(m.frame, 'cover');
@@ -396,11 +407,9 @@ function renderModalGalleryHtml(validMedia: ModalSlideInput[]): string {
     validMedia.length > 1
       ? `
         <div class="mgal-strip">
-          <button type="button" class="mgal-nav" data-modal-prev aria-label="Previous image">‹</button>
           <div class="mgal-thumbs" role="tablist">
             ${thumbs}
           </div>
-          <button type="button" class="mgal-nav" data-modal-next aria-label="Next image">›</button>
         </div>
       `
       : '';
@@ -411,6 +420,7 @@ function renderModalGalleryHtml(validMedia: ModalSlideInput[]): string {
           <img id="modal-hero-img" src="${esc(heroImg.src)}" alt="${esc(heroImg.caption)}" style="${esc(heroStyle)}" />
           <span class="mgal-zoom-hint">Zoom ⤢</span>
         </button>
+        ${overlayNav}
         ${countBadge}
       </div>
       ${strip}
@@ -449,33 +459,35 @@ function renderCompactLinksBlock(links: ModalLinkItem[]): string {
 }
 
 function renderContainerDoorsHtml(bg: string, dark: string, ink: string, label: string): string {
-  const leafInner = (side: 'left' | 'right') => `
-    <span class="mdoor-hinges" aria-hidden="true">
-      <span class="mdoor-hinge"></span>
-      <span class="mdoor-hinge"></span>
-      <span class="mdoor-hinge"></span>
-    </span>
-    <span class="mdoor-rods" aria-hidden="true">
-      <span class="mdoor-rod"><span class="mdoor-handle"></span></span>
-      <span class="mdoor-rod"><span class="mdoor-handle"></span></span>
-    </span>
-    ${
-      side === 'right'
-        ? `<span class="mdoor-code mono" style="color: ${ink}">${esc(label)}</span><span class="mdoor-seal" aria-hidden="true"></span>`
-        : '<span class="mdoor-cam-plate" aria-hidden="true"></span>'
-    }
-  `;
-
-  return `
-    <div class="mdoor-stage" aria-hidden="true">
-      <div class="mdoor ml" style="background-color: ${bg}; border-color: ${dark}; color: ${ink}">
-        ${leafInner('left')}
+  const renderLeaf = (side: 'left' | 'right') => `
+    <div class="mdoor ${side === 'left' ? 'ml' : 'mr'}" aria-hidden="true">
+      <div class="mdoor-front" style="background-color: ${bg}; border-color: ${dark}; color: ${ink}">
+        <span class="mdoor-hinges">
+          <span class="mdoor-hinge"></span>
+          <span class="mdoor-hinge"></span>
+          <span class="mdoor-hinge"></span>
+        </span>
+        <span class="mdoor-rods">
+          <span class="mdoor-rod"><span class="mdoor-handle"></span></span>
+          <span class="mdoor-rod"><span class="mdoor-handle"></span></span>
+        </span>
+        ${
+          side === 'right'
+            ? `<span class="mdoor-code mono" style="color: ${ink}">${esc(label)}</span><span class="mdoor-seal"></span>`
+            : '<span class="mdoor-cam-plate"></span>'
+        }
       </div>
-      <div class="mdoor mr" style="background-color: ${bg}; border-color: ${dark}; color: ${ink}">
-        ${leafInner('right')}
+      <div class="mdoor-back" style="--dc: ${bg}; --dd: ${dark}">
+        <span class="mdoor-hinges">
+          <span class="mdoor-hinge"></span>
+          <span class="mdoor-hinge"></span>
+          <span class="mdoor-hinge"></span>
+        </span>
       </div>
     </div>
   `;
+
+  return `${renderLeaf('left')}${renderLeaf('right')}`;
 }
 
 function renderProjectHatchHtml(bg: string, dark: string, ink: string, code: string): string {

@@ -1836,6 +1836,7 @@ select:focus-visible {
   justify-content: center;
   padding: 24px;
   box-sizing: border-box;
+  overflow: hidden;
 }
 .mwrap[hidden] {
   display: none;
@@ -1871,6 +1872,7 @@ select:focus-visible {
 }
 .mpanel-inner {
   position: relative;
+  z-index: 3;
   flex: 1 1 auto;
   min-height: 0;
   height: 100%;
@@ -2002,26 +2004,39 @@ select:focus-visible {
   }
 }
 
-/* Realistic 3D staggered shipping container doors */
-.mdoor-stage {
-  position: absolute;
-  inset: -2px;
-  z-index: 9;
-  perspective: 1350px;
-  perspective-origin: 50% 50%;
-  transform-style: preserve-3d;
-  pointer-events: none;
-  overflow: visible;
-}
+/* Realistic 3D staggered shipping container doors (solid opaque, fold & rest behind container flanks) */
 .mdoor {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 50%;
+  top: -2px;
+  bottom: -2px;
+  width: calc(50% + 2px);
+  z-index: 9;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: none;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.mdoor.ml {
+  left: -2px;
+  transform-origin: 0% 50%;
+  animation: doorSwingL 0.78s cubic-bezier(0.32, 0.08, 0.22, 1) 0.34s forwards;
+}
+.mdoor.mr {
+  right: -2px;
+  transform-origin: 100% 50%;
+  animation: doorSwingR 0.78s cubic-bezier(0.32, 0.08, 0.22, 1) 0.22s forwards;
+}
+.mdoor-front,
+.mdoor-back {
+  position: absolute;
+  inset: 0;
   border: 3px solid;
   box-sizing: border-box;
-  backface-visibility: visible;
+  backface-visibility: hidden;
   transform-style: preserve-3d;
+}
+.mdoor-front {
   background-image:
     linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, transparent 12%, rgba(0, 0, 0, 0.16) 100%),
     repeating-linear-gradient(
@@ -2031,21 +2046,29 @@ select:focus-visible {
       rgba(255, 255, 255, 0.09) 10px 12px,
       transparent 12px 18px
     );
-  will-change: transform;
 }
-.mdoor.ml {
-  left: 0;
-  transform-origin: 0% 50%;
+.mdoor.ml .mdoor-front {
   border-right-width: 2px;
-  box-shadow: inset -6px 0 0 rgba(0, 0, 0, 0.22), 4px 0 18px rgba(0, 0, 0, 0.35);
-  animation: doorSwingL 0.64s cubic-bezier(0.32, 0.08, 0.22, 1) 0.34s forwards;
+  box-shadow: inset -6px 0 0 rgba(0, 0, 0, 0.22);
 }
-.mdoor.mr {
-  right: 0;
-  transform-origin: 100% 50%;
+.mdoor.mr .mdoor-front {
   border-left-width: 2px;
-  box-shadow: inset 6px 0 0 rgba(0, 0, 0, 0.26), -6px 0 22px rgba(0, 0, 0, 0.42);
-  animation: doorSwingR 0.64s cubic-bezier(0.32, 0.08, 0.22, 1) 0.22s forwards;
+  box-shadow: inset 6px 0 0 rgba(0, 0, 0, 0.26);
+}
+.mdoor-back {
+  transform: rotateY(180deg);
+  border-color: var(--dd, #1B232B);
+  background-color: color-mix(in srgb, var(--dc, #24527A) 58%, #141B22);
+  background-image:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.26), transparent 16%, transparent 84%, rgba(0, 0, 0, 0.26)),
+    repeating-linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.18) 0 4px,
+      transparent 4px 14px,
+      rgba(255, 255, 255, 0.05) 14px 16px,
+      transparent 16px 24px
+    );
+  box-shadow: inset 0 0 0 6px rgba(27, 35, 43, 0.34);
 }
 .mdoor-hinges {
   position: absolute;
@@ -2182,46 +2205,66 @@ select:focus-visible {
 }
 @keyframes doorSwingR {
   0% {
-    transform: rotateY(0deg);
-    filter: brightness(1);
+    transform: perspective(1350px) rotateY(0deg);
+    z-index: 9;
+    opacity: 1;
   }
-  42% {
-    transform: rotateY(42deg);
-    filter: brightness(1.06);
-    box-shadow: -14px 0 36px rgba(17, 23, 29, 0.55), inset 10px 0 0 rgba(27, 35, 43, 0.72);
+  32% {
+    transform: perspective(1350px) rotateY(58deg);
+    z-index: 9;
+    opacity: 1;
   }
-  82% {
-    transform: rotateY(108deg);
-    filter: brightness(0.76);
-    opacity: 0.92;
+  64% {
+    transform: perspective(1350px) rotateY(178deg);
+    z-index: 9;
+    opacity: 1;
+  }
+  66% {
+    transform: perspective(1350px) rotateY(184deg);
+    z-index: 1;
+    opacity: 1;
+  }
+  90% {
+    transform: perspective(1350px) rotateY(257deg);
+    z-index: 1;
+    opacity: 1;
   }
   100% {
-    transform: rotateY(122deg);
-    filter: brightness(0.7);
-    opacity: 0;
-    visibility: hidden;
+    transform: perspective(1350px) rotateY(252deg);
+    z-index: 1;
+    opacity: 1;
   }
 }
 @keyframes doorSwingL {
   0% {
-    transform: rotateY(0deg);
-    filter: brightness(1);
+    transform: perspective(1350px) rotateY(0deg);
+    z-index: 9;
+    opacity: 1;
   }
-  42% {
-    transform: rotateY(-42deg);
-    filter: brightness(1.06);
-    box-shadow: 14px 0 36px rgba(17, 23, 29, 0.55), inset -10px 0 0 rgba(27, 35, 43, 0.72);
+  32% {
+    transform: perspective(1350px) rotateY(-58deg);
+    z-index: 9;
+    opacity: 1;
   }
-  82% {
-    transform: rotateY(-108deg);
-    filter: brightness(0.76);
-    opacity: 0.92;
+  64% {
+    transform: perspective(1350px) rotateY(-178deg);
+    z-index: 9;
+    opacity: 1;
+  }
+  66% {
+    transform: perspective(1350px) rotateY(-184deg);
+    z-index: 1;
+    opacity: 1;
+  }
+  90% {
+    transform: perspective(1350px) rotateY(-257deg);
+    z-index: 1;
+    opacity: 1;
   }
   100% {
-    transform: rotateY(-122deg);
-    filter: brightness(0.7);
-    opacity: 0;
-    visibility: hidden;
+    transform: perspective(1350px) rotateY(-252deg);
+    z-index: 1;
+    opacity: 1;
   }
 }
 .mhead {
@@ -2384,34 +2427,44 @@ select:focus-visible {
   pointer-events: none;
 }
 .mgal-strip {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  display: block;
 }
 .mgal-nav {
   cursor: pointer;
-  flex: 0 0 34px;
-  height: 52px;
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 3;
+  width: 30px;
+  height: 30px;
   padding: 0;
-  border: 2px solid #1B232B;
-  border-radius: 4px;
-  background: #FFFFFF;
-  color: #1B232B;
-  font-size: 22px;
-  font-weight: 800;
-  line-height: 1;
+  border: 1.5px solid rgba(255, 255, 255, 0.3);
+  border-radius: 6px;
+  background: rgba(27, 35, 43, 0.72);
+  backdrop-filter: blur(4px);
+  color: #FFFFFF;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.15s, color 0.15s;
+  opacity: 0.86;
+  transition: opacity 0.16s ease, background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
 }
-.mgal-nav:hover {
+.mgal-nav.is-prev {
+  left: 10px;
+}
+.mgal-nav.is-next {
+  right: 10px;
+}
+.mgal-nav:hover,
+.mgal-nav:focus-visible {
+  opacity: 1;
   background: #1B232B;
-  color: #FFFFFF;
+  border-color: #C99700;
+  color: #F2C230;
+  transform: translateY(-50%) scale(1.06);
 }
 .mgal-thumbs {
-  flex: 1 1 auto;
-  min-width: 0;
+  width: 100%;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(68px, 1fr);
@@ -5598,7 +5651,16 @@ table.tb {
   .mpanel {
     height: auto;
     max-height: calc(100vh - 32px);
+    overflow: hidden;
+  }
+  .mpanel-inner {
     overflow-y: auto;
+  }
+  .mdoor.ml {
+    animation: doorSwingLMobile 0.72s cubic-bezier(0.32, 0.08, 0.22, 1) 0.34s forwards;
+  }
+  .mdoor.mr {
+    animation: doorSwingRMobile 0.72s cubic-bezier(0.32, 0.08, 0.22, 1) 0.22s forwards;
   }
   .mbody {
     flex-direction: column;
@@ -5725,6 +5787,19 @@ table.tb {
   }
 }
 
+@keyframes doorSwingRMobile {
+  0% { transform: perspective(1000px) rotateY(0deg); z-index: 9; opacity: 1; }
+  62% { transform: perspective(1000px) rotateY(176deg); z-index: 9; opacity: 1; }
+  64% { transform: perspective(1000px) rotateY(184deg); z-index: 1; opacity: 1; }
+  100% { transform: perspective(1000px) rotateY(266deg); z-index: 1; opacity: 1; }
+}
+@keyframes doorSwingLMobile {
+  0% { transform: perspective(1000px) rotateY(0deg); z-index: 9; opacity: 1; }
+  62% { transform: perspective(1000px) rotateY(-176deg); z-index: 9; opacity: 1; }
+  64% { transform: perspective(1000px) rotateY(-184deg); z-index: 1; opacity: 1; }
+  100% { transform: perspective(1000px) rotateY(-266deg); z-index: 1; opacity: 1; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -5746,7 +5821,7 @@ table.tb {
   .inkstamp {
     opacity: 0.85;
   }
-  .mdoor-stage,
+  .mdoor,
   .mhatch {
     display: none !important;
   }
