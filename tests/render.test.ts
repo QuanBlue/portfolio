@@ -87,9 +87,13 @@ describe('Container Yard HTML renderers', () => {
 
     const modalHtml = renderExperienceModalContent(exp, 1);
     expect(modalHtml).toContain('PORT 01');
+    expect(modalHtml).toContain('exp-modal-hero');
+    expect(modalHtml).toContain('exp-modal-facts');
     expect(modalHtml).toContain('exp-modal-body');
-    expect(modalHtml).toContain('exp-meta-grid');
     expect(modalHtml).toContain('exp-bullet-row');
+    expect(modalHtml).toContain('exp-tech-pill');
+    expect(modalHtml).toContain('Jan 2024 – Present');
+    expect(modalHtml).not.toContain('exp-meta-grid');
     expect(modalHtml).not.toContain('exp-modal-placard');
     expect(modalHtml).toContain('Viettel Solutions');
     expect(modalHtml).toContain('Ho Chi Minh City');

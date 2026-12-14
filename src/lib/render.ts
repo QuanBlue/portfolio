@@ -534,20 +534,41 @@ function renderProjectHatchHtml(bg: string, dark: string, ink: string, code: str
 export function renderExperienceModalContent(exp: ExperienceItem, portNumber: number): string {
   const isCurrent = exp.portStatus === 'current';
   const isPlanned = exp.portStatus === 'planned';
+  const portNum = `PORT ${String(Math.max(1, portNumber)).padStart(2, '0')}`;
   const theme = isCurrent
-    ? { bg: '#C99700', dark: '#8C6A00', ink: '#1B232B', badge: 'Docked · Current role', statusColor: '#2F6B5E' }
+    ? {
+        bg: '#C99700',
+        dark: '#8C6A00',
+        ink: '#1B232B',
+        badge: 'Present · Current role',
+        pillClass: 'is-present',
+        doorLabel: `${portNum} · Docked`,
+      }
     : isPlanned
-      ? { bg: '#2F6B5E', dark: '#1D463D', ink: '#FFFFFF', badge: 'Planned · Next stop', statusColor: '#56626B' }
-      : { bg: '#24527A', dark: '#153450', ink: '#FFFFFF', badge: 'Departed · Past role', statusColor: '#24527A' };
+      ? {
+          bg: '#2F6B5E',
+          dark: '#1D463D',
+          ink: '#FFFFFF',
+          badge: 'Upcoming · Next stop',
+          pillClass: 'is-planned',
+          doorLabel: `${portNum} · Planned`,
+        }
+      : {
+          bg: '#24527A',
+          dark: '#153450',
+          ink: '#FFFFFF',
+          badge: 'Completed role',
+          pillClass: 'is-past',
+          doorLabel: `${portNum} · Departed`,
+        };
 
-  const portLabel = `PORT ${String(Math.max(1, portNumber)).padStart(2, '0')} · ${theme.badge}`;
   const logoSrc = safeMediaSrc(exp.companyLogo);
   const logoStyle = getImageFrameStyle(exp.companyLogoFrame, 'contain');
   const initials = companyInitials(exp.company, exp.role);
 
   const headLogoHtml = logoSrc
-    ? `<span class="logo-frame mhead-logo"><img src="${esc(logoSrc)}" alt="${esc(exp.company || exp.role)} logo" style="${esc(logoStyle)}" /></span>`
-    : `<span class="mhead-logo mhead-logo-fallback stencil" aria-hidden="true">${esc(initials)}</span>`;
+    ? `<span class="logo-frame exp-modal-logo"><img src="${esc(logoSrc)}" alt="${esc(exp.company || exp.role)} logo" style="${esc(logoStyle)}" /></span>`
+    : `<span class="exp-modal-logo exp-modal-logo-fallback stencil" aria-hidden="true">${esc(initials)}</span>`;
 
   const validMedia: ModalSlideInput[] = (exp.media || [])
     .map((m) => ({
@@ -561,125 +582,123 @@ export function renderExperienceModalContent(exp: ExperienceItem, portNumber: nu
     .filter((m) => Boolean(m.src))
     .slice(0, 4);
 
-  const metaRows: Array<{ k: string; v: string }> = [
-    { k: 'Company / Harbor', v: exp.company || '—' },
-    { k: 'Role / Position', v: exp.role },
-    { k: 'Duration', v: exp.period || (isCurrent ? 'Present' : '—') },
-  ];
+  const periodDisplay = formatExperiencePeriodWithDuration(exp) || exp.period || (isCurrent ? 'Present' : '');
+  const companyUrl = safeHref(exp.companyUrl);
+
+  const calSvg =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>';
+  const pinSvg =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>';
+  const globeSvg =
+    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>';
+
+  const factChips: string[] = [];
+  if (periodDisplay) {
+    factChips.push(`<span class="exp-modal-fact tabular">${calSvg}<span>${esc(periodDisplay)}</span></span>`);
+  }
   if (exp.location) {
-    metaRows.push({ k: 'Location', v: exp.location });
+    factChips.push(`<span class="exp-modal-fact">${pinSvg}<span>${esc(exp.location)}</span></span>`);
   }
 
-  const metaGridHtml = `
-    <dl class="exp-meta-grid">
-      ${metaRows
-        .map(
-          (row) => `
-          <div class="exp-meta-item">
-            <dt>${esc(row.k)}</dt>
-            <dd>${esc(row.v)}</dd>
-          </div>
-        `,
-        )
-        .join('')}
-    </dl>
-  `;
-
-  const companyUrl = safeHref(exp.companyUrl);
-  const linksHtml = companyUrl
-    ? renderCompactLinksBlock([{ kind: 'website', label: 'Company website', url: companyUrl }])
-    : '';
-
-  const statusBadgeHtml = `
-    <span class="minfo-status" style="color: ${theme.statusColor}">
-      <span class="minfo-status-sq" style="background: ${theme.statusColor}"></span>
-      ${esc(theme.badge)}
-    </span>
-  `;
+  const orgRowHtml =
+    exp.company || companyUrl
+      ? `
+      <div class="exp-modal-org-row">
+        ${exp.company ? `<span class="exp-modal-company">${esc(exp.company)}</span>` : ''}
+        ${
+          companyUrl
+            ? `<a class="exp-modal-site-link" href="${esc(companyUrl)}" target="_blank" rel="noopener noreferrer">${globeSvg}<span>Company website</span><span aria-hidden="true">↗</span></a>`
+            : ''
+        }
+      </div>
+    `
+      : '';
 
   const aboutHtml = exp.companyAbout
     ? `
-      <div class="exp-about-callout">
-        <p class="minfo-label" style="margin-bottom: 6px">About ${esc(exp.company || 'the role')}</p>
-        <p class="minfo-desc">${esc(exp.companyAbout)}</p>
+      <div class="exp-modal-about" style="--exp-accent: ${theme.bg}">
+        <p class="exp-sec-kicker">Overview</p>
+        <p class="exp-modal-about-text">${esc(exp.companyAbout)}</p>
       </div>
     `
     : '';
 
   const bulletsHtml = (exp.bullets || []).length
     ? `
-      <div>
-        <p class="minfo-label">Responsibilities &amp; highlights</p>
+      <section class="exp-modal-section">
+        <div class="exp-sec-head">
+          <h3 class="exp-sec-kicker">Responsibilities &amp; highlights</h3>
+          <span class="exp-sec-count tabular">${exp.bullets.length}</span>
+        </div>
         <ol class="exp-bullet-list">
           ${exp.bullets
             .map(
               (b, idx) =>
-                `<li class="exp-bullet-row"><span class="exp-bullet-num" aria-hidden="true">${String(idx + 1).padStart(2, '0')}</span><span>${esc(b)}</span></li>`,
+                `<li class="exp-bullet-row"><span class="exp-bullet-num" aria-hidden="true">${String(idx + 1).padStart(2, '0')}</span><span class="exp-bullet-text">${esc(b)}</span></li>`,
             )
             .join('')}
         </ol>
-      </div>
+      </section>
     `
     : '';
 
   const tagsHtml = (exp.tags || []).length
     ? `
-      <div>
-        <p class="minfo-label">Technologies &amp; tools</p>
-        <div class="minfo-chips">
-          ${exp.tags!.map((t) => `<span class="chipx">${esc(t)}</span>`).join('')}
+      <section class="exp-modal-section">
+        <div class="exp-sec-head">
+          <h3 class="exp-sec-kicker">Technologies &amp; tools</h3>
+          <span class="exp-sec-count tabular">${exp.tags!.length}</span>
         </div>
-      </div>
+        <div class="exp-tech-list">
+          ${exp.tags!.map((t) => `<span class="exp-tech-pill">${esc(t)}</span>`).join('')}
+        </div>
+      </section>
     `
     : '';
 
-  const bodyGridHtml =
+  const bodyContentHtml =
     validMedia.length > 0
       ? `
       <div class="exp-modal-split">
-        <div class="exp-dossier-side">
+        <div class="exp-modal-media-col">
           ${renderModalGalleryHtml(validMedia)}
         </div>
-        <div class="exp-dossier-main">
-          ${statusBadgeHtml}
+        <div class="exp-modal-content-col">
           ${aboutHtml}
           ${bulletsHtml}
           ${tagsHtml}
-          ${linksHtml}
         </div>
       </div>
     `
       : `
-      <div class="exp-dossier-grid">
-        <div class="exp-dossier-main">
-          ${aboutHtml}
-          ${bulletsHtml}
-        </div>
-        <div class="exp-dossier-side">
-          ${statusBadgeHtml}
-          ${tagsHtml}
-          ${linksHtml}
-        </div>
+      <div class="exp-modal-single">
+        ${aboutHtml}
+        ${bulletsHtml}
+        ${tagsHtml}
       </div>
     `;
 
   return `
-    ${renderContainerDoorsHtml(theme.bg, theme.dark, theme.ink, portLabel)}
-    <div class="mpanel-inner">
-      <div class="mhead" style="background-color: ${theme.bg}; color: ${theme.ink}; border-color: ${theme.dark}">
-        <div class="mhead-brand">
+    ${renderContainerDoorsHtml(theme.bg, theme.dark, theme.ink, theme.doorLabel)}
+    <div class="mpanel-inner exp-modal-shell">
+      <div class="exp-modal-accent" style="background-color: ${theme.bg}; border-color: ${theme.dark}" aria-hidden="true"></div>
+      <header class="exp-modal-hero">
+        <div class="exp-modal-identity">
           ${headLogoHtml}
-          <div class="mhead-title-wrap">
-            <span class="mhead-code">${esc(portLabel)}</span>
-            <h2 id="modal-project-title" class="stencil mhead-title">${esc(exp.role)}</h2>
-            ${exp.company ? `<span class="mhead-sub">${esc(exp.company)}${exp.period ? ` · ${esc(exp.period)}` : ''}</span>` : ''}
+          <div class="exp-modal-head-copy">
+            <div class="exp-modal-eyebrow-row">
+              <span class="exp-port-chip mono">${esc(portNum)}</span>
+              <span class="jobcard-status-pill ${theme.pillClass}">${esc(theme.badge)}</span>
+            </div>
+            <h2 id="modal-project-title" class="exp-modal-role">${esc(exp.role)}</h2>
+            ${orgRowHtml}
+            ${factChips.length > 0 ? `<div class="exp-modal-facts">${factChips.join('')}</div>` : ''}
           </div>
         </div>
-        <button type="button" id="modal-close-btn" class="mclose" style="color: ${theme.ink}; border-color: ${theme.ink}" aria-label="Close experience details">Close</button>
-      </div>
+        <button type="button" id="modal-close-btn" class="exp-modal-close" aria-label="Close experience details">Close</button>
+      </header>
       <div class="exp-modal-body">
-        ${metaGridHtml}
-        ${bodyGridHtml}
+        ${bodyContentHtml}
       </div>
     </div>
   `;
