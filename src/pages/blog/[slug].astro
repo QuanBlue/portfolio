@@ -13,7 +13,7 @@ import {
   resolveTopicMeta,
 } from '../../lib/blog-hybrid';
 import { renderMarkdown } from '../../lib/markdown';
-import { resolveAvatarUrl } from '../../data/portfolio';
+import { getAvatarImageStyle, resolveAvatarUrl } from '../../data/portfolio';
 import { esc, safeHref, safeJsonLd, safeMediaSrc } from '../../lib/sanitize';
 
 export async function getStaticPaths() {
@@ -159,7 +159,7 @@ const jsonLd = [
         <div class="arrive">
           <div class="arrive-avatar">
             {avatarUrl ? (
-              <img src={avatarUrl} alt={`${data.identity.name} avatar`} />
+              <img src={avatarUrl} alt={`${data.identity.name} avatar`} style={getAvatarImageStyle(data.identity)} />
             ) : (
               <span>{authorInitials}</span>
             )}
@@ -202,7 +202,7 @@ const jsonLd = [
 <script type="application/json" id="blog-post-bootstrap" set:html={safeJsonLd({ slug: post.slug })} />
 
 <script>
-  import { generateIsoContainerCode } from '../../data/portfolio';
+  import { generateIsoContainerCode, getAvatarImageStyle, resolveAvatarUrl } from '../../data/portfolio';
   import { formatDisplayDate } from '../../lib/date-range';
   import { formatReadingTimeLabel, resolveTopicMeta } from '../../lib/blog-hybrid';
   import { renderMarkdown } from '../../lib/markdown';
@@ -247,6 +247,7 @@ const jsonLd = [
     const readEl = document.getElementById('post-read');
     const authorEl = document.getElementById('post-author');
     const proseEl = document.getElementById('post-prose');
+    const arriveAvatar = document.querySelector<HTMLElement>('.arrive-avatar');
 
     if (titleEl) titleEl.textContent = override.title;
     if (descEl) descEl.textContent = override.description;
@@ -257,6 +258,12 @@ const jsonLd = [
     if (dateEl) dateEl.textContent = formatDisplayDate(override.pubDate);
     if (readEl) readEl.textContent = formatReadingTimeLabel(override.content);
     if (authorEl) authorEl.textContent = data.identity.name;
+    if (arriveAvatar) {
+      const liveAvatar = resolveAvatarUrl(data);
+      if (liveAvatar) {
+        arriveAvatar.innerHTML = `<img src="${esc(liveAvatar)}" alt="${esc(data.identity.name)} avatar" style="${esc(getAvatarImageStyle(data.identity))}" />`;
+      }
+    }
     if (proseEl) proseEl.innerHTML = renderMarkdown(override.content);
     updateVoyageBar();
   });

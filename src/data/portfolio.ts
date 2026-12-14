@@ -5,8 +5,34 @@ import { DEFAULT_BLOG_POSTS } from './blog-seed';
 export type { SocialLink };
 
 export type ContainerColor = 'navy' | 'rust' | 'teal' | 'gold' | 'purple';
-export type ProjectStatus = 'In Development' | 'Running' | 'Paused';
+export type ProjectStatus = 'In Development' | 'Running' | 'Maintaining' | 'Done' | 'Paused' | 'Archived';
 export type PortStatus = 'past' | 'current' | 'planned';
+
+export const PROJECT_STATUS_OPTIONS: ProjectStatus[] = [
+  'Running',
+  'In Development',
+  'Maintaining',
+  'Done',
+  'Paused',
+  'Archived',
+];
+
+export function getProjectStatusMeta(status: ProjectStatus): { tone: string; color: string } {
+  switch (status) {
+    case 'Running':
+      return { tone: 'running', color: '#1C5A4C' };
+    case 'In Development':
+      return { tone: 'dev', color: '#8A3120' };
+    case 'Maintaining':
+      return { tone: 'maintaining', color: '#1D4466' };
+    case 'Done':
+      return { tone: 'done', color: '#5C4600' };
+    case 'Paused':
+      return { tone: 'paused', color: '#3E4951' };
+    case 'Archived':
+      return { tone: 'archived', color: '#4C555C' };
+  }
+}
 
 export interface ContainerPalette {
   id: ContainerColor;
@@ -41,6 +67,9 @@ export interface Identity {
   contactIntro: string;
   avatar?: string;
   avatarUpdatedAt?: string;
+  avatarPosX?: number;
+  avatarPosY?: number;
+  avatarZoom?: number;
   linkedin: { handle: string; url: string };
   github: { handle: string; url: string };
   youtube?: { handle: string; url: string };
@@ -95,6 +124,7 @@ export interface EducationItem {
   endDate?: string;
   period?: string;
   description?: string;
+  logo?: string;
   badge?: string;
 }
 
@@ -116,6 +146,8 @@ export interface Project {
   tags: string[];
   link: string;
   websiteUrl?: string;
+  icon?: string;
+  thumbnail?: string;
   media: ProjectMedia[];
   videoUrl?: string;
 }
@@ -169,9 +201,25 @@ export function normalizeContainerColor(raw: unknown, fallback: ContainerColor =
 export function normalizeProjectStatus(raw: unknown): ProjectStatus {
   const s = String(raw ?? '').trim().toLowerCase();
   if (s === 'running' || s === 'online' || s === 'live' || s === 'đang chạy') return 'Running';
+  if (s === 'maintaining' || s === 'active maintenance' || s === 'đang bảo trì') return 'Maintaining';
+  if (s === 'done' || s === 'completed' || s === 'finished' || s === 'hoàn thành') return 'Done';
+  if (s === 'archived' || s === 'archive' || s === 'deprecated' || s === 'lưu trữ') return 'Archived';
   if (s === 'paused' || s === 'maintenance' || s === 'tạm dừng') return 'Paused';
   if (s === 'in development' || s === 'dev' || s === 'đang phát triển') return 'In Development';
   return 'Running';
+}
+
+function clampFiniteNumber(val: unknown, min: number, max: number, fallback: number): number {
+  const n = typeof val === 'number' ? val : Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
+export function getAvatarImageStyle(identity?: Partial<Identity> | null): string {
+  const x = clampFiniteNumber(identity?.avatarPosX, 0, 100, 50);
+  const y = clampFiniteNumber(identity?.avatarPosY, 0, 100, 50);
+  const zoom = clampFiniteNumber(identity?.avatarZoom, 1, 2.5, 1);
+  return `object-position: ${x}% ${y}%; transform: scale(${zoom}); transform-origin: ${x}% ${y}%;`;
 }
 
 export function generateIsoContainerCode(prefix: 'TQDU' | 'TQGU' | 'TQBU', seed: string, checkDigit?: number): string {
@@ -228,7 +276,7 @@ export const defaultPortfolioData: PortfolioData = {
     homePort: 'thanhquan.dev',
     sealNumber: '3+',
     sealText: 'KUBERNETES · JENKINS · AUTOMATION',
-    shipName: 'QUAN 03',
+    shipName: 'MV THANHQUAN',
     heroTagline:
       'DevOps engineer. Three years building Kubernetes clusters and Jenkins pipelines. Anything I have to do by hand a second time, I write a tool for it.',
     bio: 'I build and operate Kubernetes clusters, write Jenkins pipelines so code ships from commit to production without manual clicks, and keep systems observable. After hours, I build small tools to cut out repetitive work and document how they run on my blog.',
@@ -479,6 +527,9 @@ function normalizeIdentity(base: Identity, incoming?: Partial<Identity>): Identi
     syncLegacySocialFields(raw);
   }
 
+  const rawShip = String(raw.shipName || '').trim();
+  const shipName = !rawShip || /^quan\s*0?3$/i.test(rawShip) ? base.shipName : rawShip;
+
   return {
     name: String(raw.name || base.name),
     role: String(raw.role || base.role),
@@ -488,12 +539,15 @@ function normalizeIdentity(base: Identity, incoming?: Partial<Identity>): Identi
     homePort: String(raw.homePort || base.homePort),
     sealNumber: String(raw.sealNumber || base.sealNumber),
     sealText: String(raw.sealText || base.sealText),
-    shipName: String(raw.shipName || base.shipName),
+    shipName,
     heroTagline: String(raw.heroTagline || base.heroTagline),
     bio: String(raw.bio || base.bio),
     contactIntro: String(raw.contactIntro || base.contactIntro),
     avatar: String(raw.avatar || ''),
     avatarUpdatedAt: raw.avatarUpdatedAt ? String(raw.avatarUpdatedAt) : undefined,
+    avatarPosX: clampFiniteNumber(raw.avatarPosX, 0, 100, 50),
+    avatarPosY: clampFiniteNumber(raw.avatarPosY, 0, 100, 50),
+    avatarZoom: clampFiniteNumber(raw.avatarZoom, 1, 2.5, 1),
     github: raw.github ?? base.github,
     linkedin: raw.linkedin ?? base.linkedin,
     youtube: raw.youtube ?? base.youtube,
@@ -547,20 +601,18 @@ function normalizeEducationList(list: unknown[], fallback: EducationItem[]): Edu
     const item = (raw ?? {}) as Partial<EducationItem>;
     const startYear = String(item.startYear || parseYearFromText(item.startDate) || parseYearFromText(item.period?.split(/[-─–]/)[0]) || '');
     const endYear = String(item.endYear || parseYearFromText(item.endDate) || parseYearFromText(item.period?.split(/[-─–]/)[1]) || '');
-    const degree = [item.degree, item.description]
-      .filter((v, idx, arr) => Boolean(v) && (idx === 0 || !String(arr[0] || '').includes(String(v))))
-      .join(' · ');
 
     return {
       id: String(item.id || `edu-${i + 1}`),
       school: String(item.school || 'University'),
-      degree: String(degree || item.degree || 'Degree'),
+      degree: String(item.degree || 'Degree'),
       startYear,
       endYear,
       startDate: item.startDate ? String(item.startDate) : undefined,
       endDate: item.endDate ? String(item.endDate) : undefined,
       period: String(item.period || (startYear && endYear ? `${startYear} ─ ${endYear}` : startYear || endYear || '')),
       description: item.description ? String(item.description) : undefined,
+      logo: item.logo ? String(item.logo) : undefined,
       badge: item.badge ? String(item.badge) : undefined,
     };
   });
@@ -640,6 +692,8 @@ function normalizeProjectList(list: unknown[], fallback: Project[]): Project[] {
       tags: Array.isArray(item.tags) ? item.tags.map((t) => String(t)).filter(Boolean) : [],
       link: String(item.link || ''),
       websiteUrl: item.websiteUrl ? String(item.websiteUrl) : undefined,
+      icon: item.icon ? String(item.icon) : undefined,
+      thumbnail: item.thumbnail ? String(item.thumbnail) : undefined,
       media,
       videoUrl: item.videoUrl ? String(item.videoUrl) : undefined,
     };

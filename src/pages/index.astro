@@ -175,13 +175,33 @@ const jsonLd = [
         </div>
       </section>
 
-      <!-- CERTIFICATIONS PLATE & EDUCATION LUGGAGE TAGS -->
-      <section class="yard-sec-surface" id="credentials">
+      <!-- CERTIFICATIONS PLATE & EDUCATION -->
+      <section
+        class="yard-sec-surface"
+        id="credentials"
+        hidden={certifications.length === 0 && education.length === 0}
+      >
         <div class="yard-sec-wrap">
-          <h2 class="stencil wipe yard-h2">Certifications &amp; Education</h2>
-          <div class="certs-edu-grid">
-            <div class="plate stamp" id="bind-cert-plate" set:html={renderCertificationPlate(certifications)}></div>
-            <div class="tagwrap rise" id="bind-edu-tags" set:html={renderEducationTags(education)}></div>
+          <h2 class="stencil wipe yard-h2" id="bind-credentials-title">
+            {certifications.length > 0 && education.length > 0
+              ? 'Certifications & Education'
+              : certifications.length > 0
+                ? 'Certifications'
+                : 'Education'}
+          </h2>
+          <div class={`certs-edu-grid ${certifications.length === 0 ? 'edu-solo' : ''}`} id="bind-creds-grid">
+            <div
+              class="plate stamp"
+              id="bind-cert-plate"
+              hidden={certifications.length === 0}
+              set:html={renderCertificationPlate(certifications)}
+            ></div>
+            <div
+              class="edu-wrap rise"
+              id="bind-edu-tags"
+              hidden={education.length === 0}
+              set:html={renderEducationTags(education)}
+            ></div>
           </div>
         </div>
       </section>
@@ -208,10 +228,29 @@ const jsonLd = [
 
     <SiteFooter variant="home" identity={identity} />
 
-    <!-- PROJECT DETAIL MODAL -->
+    <!-- PROJECT & EXPERIENCE DETAIL MODAL -->
     <div id="project-modal" class="mwrap" hidden>
       <button type="button" class="mback" id="modal-backdrop-close" aria-label="Close modal"></button>
       <div class="mpanel" id="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modal-project-title"></div>
+    </div>
+
+    <!-- IMAGE LIGHTBOX ZOOM -->
+    <div id="img-lightbox" class="lb-wrap" hidden>
+      <button type="button" class="lb-back" id="lb-backdrop" aria-label="Close zoomed image"></button>
+      <div class="lb-content" role="dialog" aria-modal="true" aria-label="Image lightbox">
+        <div class="lb-topbar">
+          <span class="lb-caption" id="lb-caption"></span>
+          <div style="display: flex; align-items: center; gap: 12px">
+            <span class="lb-counter" id="lb-counter"></span>
+            <button type="button" class="lb-close" id="lb-close" aria-label="Close zoom">Close</button>
+          </div>
+        </div>
+        <div class="lb-stage">
+          <button type="button" class="lb-nav lb-prev" id="lb-prev" aria-label="Previous image">‹</button>
+          <img id="lb-img" class="lb-img" src="" alt="" />
+          <button type="button" class="lb-nav lb-next" id="lb-next" aria-label="Next image">›</button>
+        </div>
+      </div>
     </div>
   </div>
 </BaseLayout>
@@ -332,20 +371,92 @@ const jsonLd = [
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', onScroll, { passive: true });
 
-  // Crane trolley mouse tracking
+  // Crane trolley mouse tracking & interactive click drop / container latch
   const crane = document.getElementById('hero-crane');
-  if (crane) {
+  const trolley = crane?.querySelector<HTMLElement>('.trolley') || null;
+  let craneBusyTimer: number | null = null;
+  let heroLatchBusy = false;
+
+  if (crane && trolley) {
     crane.addEventListener('mousemove', (e) => {
+      if (heroLatchBusy) return;
       const r = crane.getBoundingClientRect();
+      const hoveredBox = (e.target as HTMLElement | null)?.closest<HTMLElement>('.hero-yard .box');
+      if (hoveredBox) {
+        const br = hoveredBox.getBoundingClientRect();
+        const bx = br.left + br.width / 2 - r.left;
+        const by = Math.max(44, br.top - r.top - 16);
+        crane.style.setProperty('--hx', `${bx}px`);
+        crane.style.setProperty('--hy', `${by}px`);
+        return;
+      }
       const x = Math.max(40, Math.min(r.width - 40, e.clientX - r.left));
       const y = Math.max(60, Math.min(r.height * 0.45, e.clientY - r.top - 40));
       crane.style.setProperty('--hx', `${x}px`);
       crane.style.setProperty('--hy', `${y}px`);
     });
+
     crane.addEventListener('mouseleave', () => {
+      if (heroLatchBusy) return;
       crane.style.setProperty('--hx', '78%');
       crane.style.setProperty('--hy', '96px');
     });
+
+    crane.addEventListener('click', (e) => {
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+      // Only drop on empty hero backdrop clicks; hero box latches are handled separately below
+      if (target.closest('a, button, .box')) return;
+
+      const r = crane.getBoundingClientRect();
+      const x = Math.max(36, Math.min(r.width - 36, e.clientX - r.left));
+      const y = Math.max(48, Math.min(r.height - 32, e.clientY - r.top - 12));
+      if (craneBusyTimer !== null) window.clearTimeout(craneBusyTimer);
+      heroLatchBusy = true;
+      trolley.classList.remove('is-latched');
+      trolley.classList.add('is-dropping');
+      crane.style.setProperty('--hx', `${x}px`);
+      crane.style.setProperty('--hy', `${y}px`);
+
+      const pulse = document.createElement('span');
+      pulse.className = 'hook-ring';
+      pulse.style.left = `${x}px`;
+      pulse.style.top = `${y + 12}px`;
+      crane.appendChild(pulse);
+      window.setTimeout(() => pulse.remove(), 620);
+
+      craneBusyTimer = window.setTimeout(() => {
+        heroLatchBusy = false;
+        trolley.classList.remove('is-dropping');
+      }, 650);
+    });
+  }
+
+  function latchCraneAndRun(boxEl: HTMLElement, action: () => void) {
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!crane || !trolley || prefersReduced) {
+      action();
+      return;
+    }
+    const r = crane.getBoundingClientRect();
+    const br = boxEl.getBoundingClientRect();
+    const bx = Math.max(40, Math.min(r.width - 40, br.left + br.width / 2 - r.left));
+    const by = Math.max(36, br.top - r.top - 10);
+
+    if (craneBusyTimer !== null) window.clearTimeout(craneBusyTimer);
+    heroLatchBusy = true;
+    trolley.classList.remove('is-dropping');
+    trolley.classList.add('is-latched');
+    crane.style.setProperty('--hx', `${bx}px`);
+    crane.style.setProperty('--hy', `${by}px`);
+    boxEl.classList.add('is-hooked');
+
+    craneBusyTimer = window.setTimeout(() => {
+      boxEl.classList.remove('is-hooked');
+      trolley.classList.remove('is-latched');
+      heroLatchBusy = false;
+      action();
+    }, 260);
   }
 
   // Certification plate 3D tilt
@@ -364,14 +475,109 @@ const jsonLd = [
     });
   }
 
-  // Project & Experience Detail Modal
+  // Project & Experience Detail Modal + Auto Carousel + Fullscreen Lightbox
   const modal = document.getElementById('project-modal');
   const modalPanel = document.getElementById('modal-panel');
   const backdropClose = document.getElementById('modal-backdrop-close');
 
+  const lightbox = document.getElementById('img-lightbox');
+  const lbBackdrop = document.getElementById('lb-backdrop');
+  const lbClose = document.getElementById('lb-close');
+  const lbPrev = document.getElementById('lb-prev');
+  const lbNext = document.getElementById('lb-next');
+  const lbImg = document.getElementById('lb-img') as HTMLImageElement | null;
+  const lbCaption = document.getElementById('lb-caption');
+  const lbCounter = document.getElementById('lb-counter');
+
+  let modalSlides: Array<{ src: string; alt: string }> = [];
+  let modalSlideIdx = 0;
+  let modalSlideTimer: number | null = null;
+  let modalSlidePaused = false;
+  let modalFallbackAlt = '';
+  let lbLastFocus: HTMLElement | null = null;
+
+  function stopSlideAutoPlay() {
+    if (modalSlideTimer !== null) {
+      window.clearInterval(modalSlideTimer);
+      modalSlideTimer = null;
+    }
+  }
+
+  function startSlideAutoPlay() {
+    stopSlideAutoPlay();
+    if (modalSlides.length <= 1) return;
+    modalSlideTimer = window.setInterval(() => {
+      if (modalSlidePaused || (lightbox && !lightbox.hidden) || (modal && modal.hidden)) return;
+      goToSlide(modalSlideIdx + 1, false);
+    }, 5000);
+  }
+
+  function syncLightboxView() {
+    if (!lightbox || lightbox.hidden || modalSlides.length === 0) return;
+    const slide = modalSlides[modalSlideIdx];
+    const safeUrl = safeMediaSrc(slide.src);
+    if (lbImg && safeUrl) {
+      lbImg.src = safeUrl;
+      lbImg.alt = slide.alt || modalFallbackAlt;
+    }
+    if (lbCaption) lbCaption.textContent = slide.alt || modalFallbackAlt;
+    if (lbCounter) lbCounter.textContent = `${modalSlideIdx + 1} / ${modalSlides.length}`;
+    if (lbPrev) lbPrev.toggleAttribute('hidden', modalSlides.length <= 1);
+    if (lbNext) lbNext.toggleAttribute('hidden', modalSlides.length <= 1);
+  }
+
+  function goToSlide(nextIdx: number, resetTimer = true) {
+    if (!modalPanel || modalSlides.length === 0) return;
+    modalSlideIdx = ((nextIdx % modalSlides.length) + modalSlides.length) % modalSlides.length;
+    const slide = modalSlides[modalSlideIdx];
+    const heroImg = document.getElementById('modal-hero-img') as HTMLImageElement | null;
+    const safeUrl = safeMediaSrc(slide.src);
+    if (heroImg && safeUrl) {
+      heroImg.src = safeUrl;
+      heroImg.alt = slide.alt || modalFallbackAlt;
+    }
+    const counterEl = document.getElementById('modal-slide-counter');
+    if (counterEl) {
+      counterEl.textContent = `${modalSlideIdx + 1} / ${modalSlides.length}`;
+    }
+    modalPanel.querySelectorAll<HTMLElement>('.mgal-thumb').forEach((t, idx) => {
+      t.classList.toggle('on', idx === modalSlideIdx);
+      if (idx === modalSlideIdx) {
+        t.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+      }
+    });
+    syncLightboxView();
+    if (resetTimer) startSlideAutoPlay();
+  }
+
+  function openLightbox() {
+    if (!lightbox || modalSlides.length === 0) return;
+    lbLastFocus = document.activeElement as HTMLElement | null;
+    lightbox.hidden = false;
+    syncLightboxView();
+    window.setTimeout(() => lbClose?.focus(), 20);
+  }
+
+  function closeLightbox() {
+    if (!lightbox || lightbox.hidden) return;
+    lightbox.hidden = true;
+    if (lbLastFocus && typeof lbLastFocus.focus === 'function') {
+      lbLastFocus.focus();
+    }
+  }
+
+  lbBackdrop?.addEventListener('click', closeLightbox);
+  lbClose?.addEventListener('click', closeLightbox);
+  lbPrev?.addEventListener('click', () => goToSlide(modalSlideIdx - 1, true));
+  lbNext?.addEventListener('click', () => goToSlide(modalSlideIdx + 1, true));
+
   function presentModal(html: string, fallbackAlt: string) {
     if (!modal || !modalPanel) return;
+    stopSlideAutoPlay();
+    closeLightbox();
     lastFocus = document.activeElement as HTMLElement | null;
+    modalFallbackAlt = fallbackAlt;
+    modalSlidePaused = false;
     modalPanel.innerHTML = html;
     modal.hidden = false;
     document.body.style.overflow = 'hidden';
@@ -385,19 +591,38 @@ const jsonLd = [
     closeBtn?.addEventListener('click', closeProjectModal);
     setTimeout(() => closeBtn?.focus(), 30);
 
-    // Thumbnail switching inside modal
-    modalPanel.querySelectorAll<HTMLButtonElement>('[data-modal-thumb]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const heroImg = document.getElementById('modal-hero-img') as HTMLImageElement | null;
-        const safeThumb = safeMediaSrc(btn.dataset.modalThumb);
-        if (heroImg && safeThumb) {
-          heroImg.src = safeThumb;
-          heroImg.alt = btn.dataset.modalAlt || fallbackAlt;
-        }
-        modalPanel.querySelectorAll('.mgal-thumb').forEach((t) => t.classList.remove('on'));
-        btn.classList.add('on');
-      });
+    // Collect gallery slides for Next/Prev, 5s auto-slide, and Lightbox zoom
+    const thumbEls = Array.from(modalPanel.querySelectorAll<HTMLButtonElement>('[data-modal-thumb]'));
+    if (thumbEls.length > 0) {
+      modalSlides = thumbEls
+        .map((btn) => ({
+          src: safeMediaSrc(btn.dataset.modalThumb),
+          alt: btn.dataset.modalAlt || fallbackAlt,
+        }))
+        .filter((s) => Boolean(s.src));
+    } else {
+      const heroImg = document.getElementById('modal-hero-img') as HTMLImageElement | null;
+      const singleSrc = safeMediaSrc(heroImg?.getAttribute('src'));
+      modalSlides = singleSrc ? [{ src: singleSrc, alt: heroImg?.alt || fallbackAlt }] : [];
+    }
+    modalSlideIdx = 0;
+
+    thumbEls.forEach((btn, idx) => {
+      btn.addEventListener('click', () => goToSlide(idx, true));
     });
+    modalPanel.querySelector('[data-modal-prev]')?.addEventListener('click', () => goToSlide(modalSlideIdx - 1, true));
+    modalPanel.querySelector('[data-modal-next]')?.addEventListener('click', () => goToSlide(modalSlideIdx + 1, true));
+    modalPanel.querySelector('[data-modal-zoom]')?.addEventListener('click', openLightbox);
+
+    const stage = modalPanel.querySelector('.mgal-stage');
+    stage?.addEventListener('mouseenter', () => {
+      modalSlidePaused = true;
+    });
+    stage?.addEventListener('mouseleave', () => {
+      modalSlidePaused = false;
+    });
+
+    startSlideAutoPlay();
   }
 
   function openProjectModal(projectId: string) {
@@ -417,6 +642,8 @@ const jsonLd = [
   }
 
   function closeProjectModal() {
+    stopSlideAutoPlay();
+    closeLightbox();
     if (!modal || modal.hidden) return;
     modal.hidden = true;
     document.body.style.overflow = '';
@@ -427,14 +654,35 @@ const jsonLd = [
 
   backdropClose?.addEventListener('click', closeProjectModal);
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && modal && !modal.hidden) {
-      closeProjectModal();
+    if (e.key === 'Escape') {
+      if (lightbox && !lightbox.hidden) {
+        closeLightbox();
+        return;
+      }
+      if (modal && !modal.hidden) {
+        closeProjectModal();
+      }
+    } else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && modal && !modal.hidden && modalSlides.length > 1) {
+      e.preventDefault();
+      goToSlide(modalSlideIdx + (e.key === 'ArrowRight' ? 1 : -1), true);
     }
   });
 
   document.addEventListener('click', (e) => {
     const target = e.target as HTMLElement | null;
     if (!target) return;
+
+    const heroBox = target.closest<HTMLElement>('.hero-yard .box');
+    if (heroBox) {
+      e.preventDefault();
+      const projId = heroBox.getAttribute('data-open-project');
+      const href = heroBox.getAttribute('href');
+      latchCraneAndRun(heroBox, () => {
+        if (projId) openProjectModal(projId);
+        else if (href) window.location.href = href;
+      });
+      return;
+    }
 
     const projTrigger = target.closest<HTMLElement>('[data-open-project]');
     if (projTrigger) {
@@ -493,6 +741,23 @@ const jsonLd = [
 
     const ghLink = document.getElementById('bind-projects-gh') as HTMLAnchorElement | null;
     if (ghLink) ghLink.href = safeHref(identity.github?.url, 'https://github.com/QuanBlue');
+
+    const credsSec = document.getElementById('credentials');
+    const credsTitle = document.getElementById('bind-credentials-title');
+    const credsGrid = document.getElementById('bind-creds-grid');
+    const certEl = document.getElementById('bind-cert-plate');
+    const eduEl = document.getElementById('bind-edu-tags');
+    const hasCerts = certifications.length > 0;
+    const hasEdu = education.length > 0;
+
+    if (credsSec) credsSec.hidden = !hasCerts && !hasEdu;
+    if (credsTitle) {
+      credsTitle.textContent =
+        hasCerts && hasEdu ? 'Certifications & Education' : hasCerts ? 'Certifications' : 'Education';
+    }
+    if (credsGrid) credsGrid.classList.toggle('edu-solo', !hasCerts);
+    if (certEl) certEl.hidden = !hasCerts;
+    if (eduEl) eduEl.hidden = !hasEdu;
 
     setHtml('bind-cert-plate', renderCertificationPlate(certifications));
     setHtml('bind-edu-tags', renderEducationTags(education));

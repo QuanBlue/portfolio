@@ -95,7 +95,7 @@ import { portfolioData } from '../../data/portfolio';
 </BaseLayout>
 
 <script>
-  import { generateIsoContainerCode, resolveAvatarUrl, type BlogPostItem, type PortfolioData } from '../../data/portfolio';
+  import { generateIsoContainerCode, getAvatarImageStyle, resolveAvatarUrl, type BlogPostItem, type PortfolioData } from '../../data/portfolio';
   import { formatDisplayDate } from '../../lib/date-range';
   import { formatReadingTimeLabel, mergeHybridBlogPosts, resolveTopicMeta } from '../../lib/blog-hybrid';
   import { renderMarkdown } from '../../lib/markdown';
@@ -175,7 +175,7 @@ import { portfolioData } from '../../data/portfolio';
     const avatarEl = document.getElementById('view-arrive-avatar');
     const avatarUrl = resolveAvatarUrl(data);
     if (avatarEl && avatarUrl) {
-      avatarEl.innerHTML = `<img src="${esc(avatarUrl)}" alt="${esc(data.identity.name)} avatar" />`;
+      avatarEl.innerHTML = `<img src="${esc(avatarUrl)}" alt="${esc(data.identity.name)} avatar" style="${esc(getAvatarImageStyle(data.identity))}" />`;
     }
 
     updateVoyageBar();

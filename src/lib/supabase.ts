@@ -290,9 +290,9 @@ export async function sendPasswordReset(email: string): Promise<void> {
   if (error) throw new Error(error.message);
 }
 
-export function onAuthChange(cb: () => void): void {
+export function onAuthChange(cb: (event: string) => void): void {
   if (!isSupabaseConfigured) return;
-  getClient().auth.onAuthStateChange(() => cb());
+  getClient().auth.onAuthStateChange((event) => cb(event));
 }
 
 export async function signOut(): Promise<void> {

@@ -6,6 +6,8 @@
 import {
   CONTAINER_PALETTE,
   generateIsoContainerCode,
+  getAvatarImageStyle,
+  getProjectStatusMeta,
   resolveAvatarUrl,
   type BlogPostItem,
   type Certification,
@@ -17,7 +19,7 @@ import {
   type Project,
   type Skill,
 } from '../data/portfolio';
-import { formatDisplayDate, formatShortCodeDate } from './date-range';
+import { formatDisplayDate, formatMonthDisplay, formatShortCodeDate } from './date-range';
 import { formatReadingTimeLabel, getBlogPostUrl, resolveTopicMeta } from './blog-hybrid';
 import { esc, safeHref, safeMediaSrc, safeVideoEmbed } from './sanitize';
 import { resolveIdentitySocials } from './socials';
@@ -105,20 +107,25 @@ export function renderHeroContainerStack(projects: Project[]): string {
 
 export function renderConveyorBelt(skills: Skill[]): string {
   const list = skills.length > 0 ? skills : [{ id: 'k8s', name: 'Kubernetes', category: 'Orchestration', color: 'navy' as ContainerColor }];
-  const doubled = [...list, ...list];
-  return doubled
+  const repeatCount = Math.max(2, Math.ceil(24 / list.length));
+  const items: Skill[] = [];
+  for (let i = 0; i < repeatCount; i++) {
+    items.push(...list);
+  }
+  const oneHalfHtml = items
     .map((s, idx) => {
       const col = s.color || (['navy', 'rust', 'teal', 'gold', 'purple'] as ContainerColor[])[idx % 5];
       const pal = CONTAINER_PALETTE[col] || CONTAINER_PALETTE.navy;
       return `<span class="mini" style="background-color: ${pal.bg}; color: ${pal.ink}">${esc(s.name)}</span>`;
     })
     .join('');
+  return `<div class="belt-group">${oneHalfHtml}</div><div class="belt-group" aria-hidden="true">${oneHalfHtml}</div>`;
 }
 
 export function renderCrewAvatar(data: PortfolioData): string {
   const url = resolveAvatarUrl(data);
   if (url) {
-    return `<img src="${esc(url)}" alt="${esc(data.identity.name)} portrait" class="id-avatar-img" width="320" height="400" loading="eager" />`;
+    return `<img src="${esc(url)}" alt="${esc(data.identity.name)} portrait" class="id-avatar-img" style="${esc(getAvatarImageStyle(data.identity))}" width="320" height="400" loading="eager" />`;
   }
   const initials = String(data.identity.name || 'TQ')
     .trim()
@@ -198,7 +205,7 @@ function companyInitials(company: string, role: string): string {
   return src.slice(0, 2).toUpperCase() || 'TQ';
 }
 
-export function renderVoyageMap(experience: ExperienceItem[], shipName = 'QUAN 03'): string {
+export function renderVoyageMap(experience: ExperienceItem[], shipName = 'MV THANHQUAN'): string {
   const ordered = sortExperienceForVoyage(experience);
   const sailed = ordered.filter((e) => e.portStatus !== 'planned');
   const planned = ordered.filter((e) => e.portStatus === 'planned');
@@ -274,7 +281,7 @@ export function renderVoyageMap(experience: ExperienceItem[], shipName = 'QUAN 0
               <span class="ctr" style="background-color: #24527A"></span>
             </div>
           </div>
-          <div class="hull"><span class="name">${esc(shipName || 'QUAN 03')}</span></div>
+          <div class="hull"><span class="name">${esc(shipName || 'MV THANHQUAN')}</span></div>
           <div class="wake"></div>
         </div>
       </div>
@@ -340,6 +347,79 @@ export function renderExperienceCards(experience: ExperienceItem[]): string {
     .join('');
 }
 
+type ModalLinkItem = { kind: 'github' | 'website' | 'video'; label: string; url: string };
+
+function renderModalGalleryHtml(validMedia: Array<{ src: string; caption: string }>): string {
+  const heroImg = validMedia[0];
+  const countBadge =
+    validMedia.length > 1
+      ? `<span class="mgal-counter" id="modal-slide-counter">1 / ${validMedia.length}</span>`
+      : '';
+  const thumbs = validMedia
+    .map(
+      (m, idx) => `
+        <button type="button" class="mgal-thumb ${idx === 0 ? 'on' : ''}" data-modal-thumb="${esc(m.src)}" data-modal-alt="${esc(m.caption)}" data-modal-index="${idx}" aria-label="View image ${idx + 1}">
+          <img src="${esc(m.src)}" alt="${esc(m.caption)}" loading="lazy" />
+        </button>
+      `,
+    )
+    .join('');
+  const strip =
+    validMedia.length > 1
+      ? `
+        <div class="mgal-strip">
+          <button type="button" class="mgal-nav" data-modal-prev aria-label="Previous image">‹</button>
+          <div class="mgal-thumbs" role="tablist">
+            ${thumbs}
+          </div>
+          <button type="button" class="mgal-nav" data-modal-next aria-label="Next image">›</button>
+        </div>
+      `
+      : '';
+  return `
+    <div class="mgallery">
+      <div class="mgal-stage">
+        <button type="button" class="mgal-hero-btn" data-modal-zoom aria-label="Zoom image">
+          <img id="modal-hero-img" src="${esc(heroImg.src)}" alt="${esc(heroImg.caption)}" />
+          <span class="mgal-zoom-hint">Zoom ⤢</span>
+        </button>
+        ${countBadge}
+      </div>
+      ${strip}
+    </div>
+  `;
+}
+
+function renderCompactLinksBlock(links: ModalLinkItem[]): string {
+  if (links.length === 0) return '';
+  const icons: Record<ModalLinkItem['kind'], string> = {
+    github:
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/></svg>',
+    website:
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>',
+    video:
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>',
+  };
+  return `
+    <div>
+      <p class="minfo-label">Links</p>
+      <div class="mlinks-compact">
+        ${links
+          .map(
+            (l) => `
+          <a class="mlink-pill" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" title="${esc(l.url)}">
+            ${icons[l.kind]}
+            <span>${esc(l.label)}</span>
+            <span aria-hidden="true">↗</span>
+          </a>
+        `,
+          )
+          .join('')}
+      </div>
+    </div>
+  `;
+}
+
 export function renderExperienceModalContent(exp: ExperienceItem, portNumber: number): string {
   const isCurrent = exp.portStatus === 'current';
   const isPlanned = exp.portStatus === 'planned';
@@ -364,24 +444,7 @@ export function renderExperienceModalContent(exp: ExperienceItem, portNumber: nu
 
   let visualHtml = '';
   if (validMedia.length > 0) {
-    const heroImg = validMedia[0];
-    const thumbs = validMedia
-      .map(
-        (m, idx) => `
-          <button type="button" class="mgal-thumb ${idx === 0 ? 'on' : ''}" data-modal-thumb="${esc(m.src)}" data-modal-alt="${esc(m.caption)}" aria-label="View photo ${idx + 1}">
-            <img src="${esc(m.src)}" alt="${esc(m.caption)}" loading="lazy" />
-          </button>
-        `,
-      )
-      .join('');
-    visualHtml = `
-      <div class="mgallery">
-        <div class="mgal-hero">
-          <img id="modal-hero-img" src="${esc(heroImg.src)}" alt="${esc(heroImg.caption)}" />
-        </div>
-        ${validMedia.length > 1 ? thumbs : ''}
-      </div>
-    `;
+    visualHtml = renderModalGalleryHtml(validMedia);
   } else {
     const placardLogo = logoSrc
       ? `<img src="${esc(logoSrc)}" alt="${esc(exp.company || exp.role)} logo" class="exp-placard-logo" />`
@@ -429,7 +492,7 @@ export function renderExperienceModalContent(exp: ExperienceItem, portNumber: nu
 
   const companyUrl = safeHref(exp.companyUrl);
   const linksHtml = companyUrl
-    ? `<div class="mlinks"><a class="mlink" href="${esc(companyUrl)}" target="_blank" rel="noopener noreferrer"><span class="mlk">Company website</span><span class="mlv">${esc(companyUrl.replace(/^https?:\/\//i, ''))}</span></a></div>`
+    ? renderCompactLinksBlock([{ kind: 'website', label: 'Company website', url: companyUrl }])
     : '';
 
   const aboutHtml = exp.companyAbout
@@ -481,7 +544,6 @@ export function renderExperienceModalContent(exp: ExperienceItem, portNumber: nu
       <div class="mleft">
         ${visualHtml}
         ${metaGridHtml}
-        ${linksHtml}
       </div>
       <div class="minfo">
         <span class="minfo-status" style="color: ${theme.statusColor}">
@@ -491,6 +553,7 @@ export function renderExperienceModalContent(exp: ExperienceItem, portNumber: nu
         ${aboutHtml}
         ${bulletsHtml}
         ${tagsHtml}
+        ${linksHtml}
       </div>
     </div>
   `;
@@ -506,8 +569,10 @@ export function renderProjectCards(projects: Project[]): string {
       const pal = CONTAINER_PALETTE[p.color] || CONTAINER_PALETTE.navy;
       const delay = (idx * 0.12).toFixed(2) + 's';
       const code = p.containerCode || generateIsoContainerCode('TQDU', p.id);
-      const statusTone = p.status === 'Running' ? 'running' : p.status === 'Paused' ? 'paused' : 'dev';
+      const { tone } = getProjectStatusMeta(p.status);
       const tagsHtml = (p.tags || []).map((t) => `<span class="proj-tag">${esc(t)}</span>`).join('');
+      const iconSrc = safeMediaSrc(p.icon);
+      const thumbSrc = safeMediaSrc(p.thumbnail);
 
       return `
         <article id="p-${esc(p.id)}" class="proj load" style="transition-delay: ${delay}; --c: ${pal.bg}; --ink: ${pal.ink}">
@@ -516,17 +581,23 @@ export function renderProjectCards(projects: Project[]): string {
             <div class="proj-main">
               <div class="proj-meta-top">
                 <span class="proj-iso mono">${esc(code)}</span>
-                <span class="proj-status-pill is-${statusTone}">
+                <span class="proj-status-pill is-${tone}">
                   <span class="proj-status-dot" aria-hidden="true"></span>
                   ${esc(p.status)}
                 </span>
               </div>
               <div class="proj-title-row">
+                ${iconSrc ? `<img src="${esc(iconSrc)}" alt="${esc(p.title)} icon" class="proj-icon" loading="lazy" />` : ''}
                 <h3 class="pname stencil">${esc(p.title)}</h3>
               </div>
               <p class="proj-desc">${esc(p.shortDesc || p.description)}</p>
             </div>
             <div class="proj-side">
+              ${
+                thumbSrc
+                  ? `<button type="button" class="proj-thumb-btn" data-open-project="${esc(p.id)}" aria-label="View ${esc(p.title)} details"><img src="${esc(thumbSrc)}" alt="${esc(p.title)} thumbnail" loading="lazy" /></button>`
+                  : ''
+              }
               <div class="proj-tag-list">${tagsHtml}</div>
               <div class="proj-actions">
                 <button type="button" class="morebtn" data-open-project="${esc(p.id)}">View details →</button>
@@ -542,40 +613,32 @@ export function renderProjectCards(projects: Project[]): string {
 export function renderProjectModalContent(p: Project): string {
   const pal = CONTAINER_PALETTE[p.color] || CONTAINER_PALETTE.navy;
   const code = p.containerCode || generateIsoContainerCode('TQDU', p.id);
-  const statusColor = p.status === 'Running' ? '#2F6B5E' : p.status === 'Paused' ? '#56626B' : '#A6402B';
+  const { color: statusColor } = getProjectStatusMeta(p.status);
+  const iconSrc = safeMediaSrc(p.icon);
+  const thumbSrc = safeMediaSrc(p.thumbnail);
 
   const validMedia = (p.media || [])
     .map((m) => ({ src: safeMediaSrc(m.src), caption: m.caption || p.title }))
     .filter((m) => Boolean(m.src))
     .slice(0, 4);
 
+  const gallerySources =
+    validMedia.length > 0
+      ? validMedia
+      : thumbSrc
+        ? [{ src: thumbSrc, caption: p.title }]
+        : [];
+
   const videoInfo = safeVideoEmbed(p.videoUrl);
 
   let galleryHtml = '';
-  if (validMedia.length > 0) {
-    const heroImg = validMedia[0];
-    const thumbs = validMedia
-      .map(
-        (m, idx) => `
-          <button type="button" class="mgal-thumb ${idx === 0 ? 'on' : ''}" data-modal-thumb="${esc(m.src)}" data-modal-alt="${esc(m.caption)}" aria-label="View image ${idx + 1}">
-            <img src="${esc(m.src)}" alt="${esc(m.caption)}" loading="lazy" />
-          </button>
-        `,
-      )
-      .join('');
-    galleryHtml = `
-      <div class="mgallery">
-        <div class="mgal-hero">
-          <img id="modal-hero-img" src="${esc(heroImg.src)}" alt="${esc(heroImg.caption)}" />
-        </div>
-        ${validMedia.length > 1 ? thumbs : ''}
-      </div>
-    `;
+  if (gallerySources.length > 0) {
+    galleryHtml = renderModalGalleryHtml(gallerySources);
   } else if (videoInfo && (videoInfo.kind === 'iframe' || videoInfo.kind === 'video')) {
     galleryHtml =
       videoInfo.kind === 'iframe'
-        ? `<div class="mgallery"><div class="mgal-hero"><iframe src="${esc(videoInfo.embedUrl)}" title="${esc(p.title)} demo video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe></div></div>`
-        : `<div class="mgallery"><div class="mgal-hero"><video src="${esc(videoInfo.embedUrl)}" controls preload="metadata"></video></div></div>`;
+        ? `<div class="mgallery"><div class="mgal-stage"><iframe src="${esc(videoInfo.embedUrl)}" title="${esc(p.title)} demo video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe></div></div>`
+        : `<div class="mgallery"><div class="mgal-stage"><video src="${esc(videoInfo.embedUrl)}" controls preload="metadata"></video></div></div>`;
   } else {
     galleryHtml = `
       <div class="mgallery">
@@ -588,24 +651,19 @@ export function renderProjectModalContent(p: Project): string {
     `;
   }
 
-  const linkCards: string[] = [];
+  const compactLinks: ModalLinkItem[] = [];
   const webUrl = safeHref(p.websiteUrl);
   if (webUrl) {
-    linkCards.push(
-      `<a class="mlink" href="${esc(webUrl)}" target="_blank" rel="noopener noreferrer"><span class="mlk">Website</span><span class="mlv">${esc(webUrl.replace(/^https?:\/\//i, ''))}</span></a>`,
-    );
+    compactLinks.push({ kind: 'website', label: 'Website', url: webUrl });
   }
   const repoUrl = safeHref(p.link);
   if (repoUrl) {
-    linkCards.push(
-      `<a class="mlink" href="${esc(repoUrl)}" target="_blank" rel="noopener noreferrer"><span class="mlk">GitHub</span><span class="mlv">${esc(repoUrl.replace(/^https?:\/\//i, ''))}</span></a>`,
-    );
+    compactLinks.push({ kind: 'github', label: 'GitHub', url: repoUrl });
   }
   if (videoInfo) {
-    linkCards.push(
-      `<a class="mlink" href="${esc(videoInfo.rawUrl)}" target="_blank" rel="noopener noreferrer"><span class="mlk">Demo video (${esc(videoInfo.provider)})</span><span class="mlv">${esc(videoInfo.rawUrl.replace(/^https?:\/\//i, ''))}</span></a>`,
-    );
+    compactLinks.push({ kind: 'video', label: `Demo (${videoInfo.provider})`, url: videoInfo.rawUrl });
   }
+  const linksHtml = renderCompactLinksBlock(compactLinks);
 
   const featuresHtml = (p.features || []).length
     ? `
@@ -633,16 +691,18 @@ export function renderProjectModalContent(p: Project): string {
     <div class="mdoor ml" style="background-color: ${pal.bg}; border-color: ${pal.dark}"></div>
     <div class="mdoor mr" style="background-color: ${pal.bg}; border-color: ${pal.dark}"></div>
     <div class="mhead" style="background-color: ${pal.bg}; color: ${pal.ink}; border-color: ${pal.dark}">
-      <div class="mhead-title-wrap">
-        <span class="mhead-code">${esc(code)}</span>
-        <h2 id="modal-project-title" class="stencil mhead-title">${esc(p.title)}</h2>
+      <div class="mhead-brand">
+        ${iconSrc ? `<img src="${esc(iconSrc)}" alt="${esc(p.title)} icon" class="mhead-logo" />` : ''}
+        <div class="mhead-title-wrap">
+          <span class="mhead-code">${esc(code)}</span>
+          <h2 id="modal-project-title" class="stencil mhead-title">${esc(p.title)}</h2>
+        </div>
       </div>
       <button type="button" id="modal-close-btn" class="mclose" style="color: ${pal.ink}; border-color: ${pal.ink}" aria-label="Close project details">Close</button>
     </div>
     <div class="mbody">
       <div class="mleft">
         ${galleryHtml}
-        ${linkCards.length ? `<div class="mlinks">${linkCards.join('')}</div>` : ''}
       </div>
       <div class="minfo">
         <span class="minfo-status" style="color: ${statusColor}">
@@ -652,34 +712,35 @@ export function renderProjectModalContent(p: Project): string {
         <p class="minfo-desc">${esc(p.description || p.shortDesc)}</p>
         ${featuresHtml}
         ${tagsHtml}
+        ${linksHtml}
       </div>
     </div>
   `;
 }
 
 export function renderCertificationPlate(certs: Certification[]): string {
-  const rows = certs.length
-    ? certs
-        .map((c) => {
-          const url = safeHref(c.credentialUrl);
-          const inner = `
-            <svg viewBox="0 0 44 44" width="44" height="44" aria-hidden="true">
-              <circle cx="22" cy="22" r="20" fill="#24527A"></circle>
-              <circle cx="22" cy="22" r="15" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-dasharray="2 3"></circle>
-              <path d="M15 22.5l4.5 4.5 9-10" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
-            </svg>
-            <span class="cert-meta">
-              <span class="engrave cert-name">${esc(c.name)}</span>
-              <span class="engrave cert-issuer">${esc(c.issuer)}${c.credentialId ? ` · ID ${esc(c.credentialId)}` : ''}</span>
-            </span>
-            <span class="engrave cert-year">${esc(c.year || '')}</span>
-          `;
-          return url
-            ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" class="certrow">${inner}</a>`
-            : `<div class="certrow">${inner}</div>`;
-        })
-        .join('')
-    : '<p class="engrave cert-empty">No certifications recorded yet.</p>';
+  if (!certs.length) return '';
+
+  const rows = certs
+    .map((c) => {
+      const url = safeHref(c.credentialUrl);
+      const inner = `
+        <svg viewBox="0 0 44 44" width="44" height="44" aria-hidden="true">
+          <circle cx="22" cy="22" r="20" fill="#24527A"></circle>
+          <circle cx="22" cy="22" r="15" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-dasharray="2 3"></circle>
+          <path d="M15 22.5l4.5 4.5 9-10" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+        <span class="cert-meta">
+          <span class="engrave cert-name">${esc(c.name)}</span>
+          <span class="engrave cert-issuer">${esc(c.issuer)}${c.credentialId ? ` · ID ${esc(c.credentialId)}` : ''}</span>
+        </span>
+        <span class="engrave cert-year">${esc(c.year || '')}</span>
+      `;
+      return url
+        ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" class="certrow">${inner}</a>`
+        : `<div class="certrow">${inner}</div>`;
+    })
+    .join('');
 
   return `
     <div class="plate-head">
@@ -700,22 +761,40 @@ export function renderEducationTags(education: EducationItem[]): string {
   }
   return items
     .map((ed) => {
-      const fromText = ed.startYear ? `From ${esc(ed.startYear)}` : esc(ed.period || '');
-      const toText = ed.endYear ? `To ${esc(ed.endYear)}` : '';
+      const startFmt = formatMonthDisplay(ed.startDate) || ed.startYear || '';
+      const endFmt = formatMonthDisplay(ed.endDate) || ed.endYear || '';
+      const badgePeriod =
+        startFmt && endFmt ? `${startFmt} — ${endFmt}` : startFmt ? `${startFmt} — Present` : endFmt || ed.period || '';
+      const fromText = startFmt ? `From ${startFmt}` : ed.period || '';
+      const toText = endFmt ? `To ${endFmt}` : startFmt ? 'Present' : '';
+      const logoSrc = safeMediaSrc(ed.logo);
+      const emblem = companyInitials(ed.school, ed.degree);
+
       return `
-        <div class="luggage-item">
-          <div class="luggage-cord" aria-hidden="true"></div>
-          <div class="luggage">
-            <span class="luggage-hole" aria-hidden="true"></span>
-            <p class="luggage-eyebrow">Education</p>
-            <p class="stencil luggage-school">${esc(ed.school)}</p>
-            <p class="luggage-degree">${esc(ed.degree)}</p>
-            <div class="luggage-dates">
-              <span>${fromText}</span>
-              ${toText ? `<span>${toText}</span>` : ''}
+        <article class="edu-card">
+          <div class="edu-card-head">
+            <span class="edu-card-tag">Education</span>
+            ${badgePeriod ? `<span class="edu-card-period tabular">${esc(badgePeriod)}</span>` : ''}
+          </div>
+          <div class="edu-card-body">
+            <div class="edu-top">
+              ${
+                logoSrc
+                  ? `<img src="${esc(logoSrc)}" alt="${esc(ed.school)} logo" class="edu-logo" loading="lazy" />`
+                  : `<span class="edu-logo-fallback stencil" aria-hidden="true">${esc(emblem)}</span>`
+              }
+              <div class="edu-head-text">
+                <h3 class="edu-school">${esc(ed.school)}</h3>
+                <p class="edu-degree">${esc(ed.degree)}</p>
+              </div>
+            </div>
+            ${ed.description ? `<p class="edu-desc">${esc(ed.description)}</p>` : ''}
+            <div class="edu-dates tabular">
+              <span>${esc(fromText)}</span>
+              ${toText ? `<span>${esc(toText)}</span>` : ''}
             </div>
           </div>
-        </div>
+        </article>
       `;
     })
     .join('');

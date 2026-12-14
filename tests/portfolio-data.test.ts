@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  PROJECT_STATUS_OPTIONS,
   defaultPortfolioData,
   generateIsoContainerCode,
+  getAvatarImageStyle,
+  getProjectStatusMeta,
   mergePortfolioData,
   normalizeContainerColor,
   normalizePortfolioData,
@@ -21,6 +24,21 @@ describe('portfolio data normalization & backward compatibility', () => {
     expect(normalizeProjectStatus('ONLINE')).toBe('Running');
     expect(normalizeProjectStatus('MAINTENANCE')).toBe('Paused');
     expect(normalizeProjectStatus('In Development')).toBe('In Development');
+    expect(normalizeProjectStatus('maintaining')).toBe('Maintaining');
+    expect(normalizeProjectStatus('completed')).toBe('Done');
+    expect(normalizeProjectStatus('archive')).toBe('Archived');
+
+    expect(PROJECT_STATUS_OPTIONS).toEqual([
+      'Running',
+      'In Development',
+      'Maintaining',
+      'Done',
+      'Paused',
+      'Archived',
+    ]);
+    expect(getProjectStatusMeta('Maintaining').tone).toBe('maintaining');
+    expect(getProjectStatusMeta('Done').tone).toBe('done');
+    expect(getProjectStatusMeta('Archived').tone).toBe('archived');
   });
 
   it('normalizes legacy Supabase override payloads without losing data', () => {
@@ -138,6 +156,73 @@ describe('portfolio data normalization & backward compatibility', () => {
   it('generates deterministic ISO container codes', () => {
     expect(generateIsoContainerCode('TQDU', 'k9w')).toBe(generateIsoContainerCode('TQDU', 'k9w'));
     expect(generateIsoContainerCode('TQBU', 'why-i-built-k9w')).toMatch(/^TQBU [0-9A-F]{6}$/);
+  });
+
+  it('upgrades legacy QUAN 03 shipName, clamps avatar framing, and preserves education/project media fields', () => {
+    const upgraded = normalizePortfolioData({
+      identity: {
+        ...defaultPortfolioData.identity,
+        shipName: 'QUAN 03',
+        avatarPosX: 140,
+        avatarPosY: -12,
+        avatarZoom: 4.5,
+      },
+      education: [
+        {
+          id: 'edu-rich',
+          school: 'HCMUS',
+          degree: 'M.Sc. Computer Science',
+          startDate: '2023-09',
+          endDate: '2025-11',
+          startYear: '2023',
+          endYear: '2025',
+          logo: 'https://cdn.example.com/hcmus.png',
+          description: 'Distributed systems focus',
+        },
+      ],
+      projects: [
+        {
+          id: 'p-rich',
+          title: 'WikiHub',
+          status: 'Maintaining',
+          color: 'teal',
+          featuredInHero: true,
+          containerCode: 'TQDU 111586 4',
+          shortDesc: 'Docs hub',
+          description: 'Full docs hub',
+          features: [],
+          tags: ['Python'],
+          link: 'https://github.com/QuanBlue/wikihub',
+          icon: 'https://cdn.example.com/icon.png',
+          thumbnail: 'https://cdn.example.com/thumb.png',
+          media: [],
+        },
+      ],
+    });
+
+    expect(upgraded.identity.shipName).toBe('MV THANHQUAN');
+    expect(upgraded.identity.avatarPosX).toBe(100);
+    expect(upgraded.identity.avatarPosY).toBe(0);
+    expect(upgraded.identity.avatarZoom).toBe(2.5);
+    expect(getAvatarImageStyle(upgraded.identity)).toBe(
+      'object-position: 100% 0%; transform: scale(2.5); transform-origin: 100% 0%;',
+    );
+
+    const customShip = normalizePortfolioData({
+      identity: {
+        ...defaultPortfolioData.identity,
+        shipName: 'MV PACIFIC',
+      },
+    });
+    expect(customShip.identity.shipName).toBe('MV PACIFIC');
+
+    expect(upgraded.education[0].startDate).toBe('2023-09');
+    expect(upgraded.education[0].endDate).toBe('2025-11');
+    expect(upgraded.education[0].logo).toBe('https://cdn.example.com/hcmus.png');
+    expect(upgraded.education[0].description).toBe('Distributed systems focus');
+    expect(upgraded.projects[0].status).toBe('Maintaining');
+    expect(upgraded.projects[0].icon).toBe('https://cdn.example.com/icon.png');
+    expect(upgraded.projects[0].thumbnail).toBe('https://cdn.example.com/thumb.png');
   });
 
   it('sanitizes blog slugs against path traversal and handles malformed percent-encoding in socials', () => {

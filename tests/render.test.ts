@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import type { ExperienceItem, Project } from '../src/data/portfolio';
+import type { EducationItem, ExperienceItem, Project } from '../src/data/portfolio';
 import {
+  renderCertificationPlate,
+  renderConveyorBelt,
+  renderEducationTags,
   renderExperienceCards,
   renderExperienceModalContent,
   renderProjectCards,
+  renderProjectModalContent,
   renderVoyageMap,
 } from '../src/lib/render';
 
@@ -21,8 +25,9 @@ describe('Container Yard HTML renderers', () => {
       },
     ];
 
-    const singleHtml = renderVoyageMap(singleJob, 'QUAN 03');
+    const singleHtml = renderVoyageMap(singleJob);
     expect(singleHtml).toContain('--voyage-max: 1.0000');
+    expect(singleHtml).toContain('MV THANHQUAN');
     expect(singleHtml).toContain('Viettel Solutions');
     expect(singleHtml).toContain('Present');
     expect(singleHtml).toContain('bollard present');
@@ -107,5 +112,87 @@ describe('Container Yard HTML renderers', () => {
     expect(html).not.toContain('proj-link');
     expect(html).not.toContain('github.com/QuanBlue/k9w');
     expect(html).not.toContain('k9w.dev');
+  });
+
+  it('renders icon/thumbnail on project cards and moves compact links into modal right column with 4-image carousel', () => {
+    const richProj: Project = {
+      id: 'wikihub',
+      title: 'WikiHub',
+      status: 'Maintaining',
+      color: 'teal',
+      featuredInHero: true,
+      containerCode: 'TQDU 111586 4',
+      shortDesc: 'Knowledge platform.',
+      description: 'Detailed WikiHub description',
+      features: ['Spaces', 'RBAC'],
+      tags: ['Python', 'Next.js'],
+      link: 'https://github.com/QuanBlue/wikihub',
+      websiteUrl: 'https://wikihub.thanhquan.dev',
+      videoUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      icon: 'https://cdn.example.com/wikihub-icon.png',
+      thumbnail: 'https://cdn.example.com/wikihub-thumb.png',
+      media: [
+        { src: 'https://cdn.example.com/1.png', caption: 'Shot 1' },
+        { src: 'https://cdn.example.com/2.png', caption: 'Shot 2' },
+        { src: 'https://cdn.example.com/3.png', caption: 'Shot 3' },
+      ],
+    };
+
+    const cardHtml = renderProjectCards([richProj]);
+    expect(cardHtml).toContain('proj-status-pill is-maintaining');
+    expect(cardHtml).toContain('https://cdn.example.com/wikihub-icon.png');
+    expect(cardHtml).toContain('https://cdn.example.com/wikihub-thumb.png');
+
+    const modalHtml = renderProjectModalContent(richProj);
+    const [mleftPart, minfoPart] = modalHtml.split('<div class="minfo">');
+    expect(mleftPart).toContain('mgal-strip');
+    expect(mleftPart).toContain('data-modal-prev');
+    expect(mleftPart).toContain('data-modal-next');
+    expect(mleftPart).toContain('data-modal-zoom');
+    expect(mleftPart).not.toContain('mlinks-compact');
+    expect(minfoPart).toContain('mlinks-compact');
+    expect(minfoPart).toContain('https://github.com/QuanBlue/wikihub');
+    expect(minfoPart).toContain('https://wikihub.thanhquan.dev');
+    expect(minfoPart).toContain('Demo (YouTube)');
+  });
+
+  it('pads conveyor belt into two balanced >=24 item halves for seamless infinite loop', () => {
+    const html = renderConveyorBelt([
+      { id: 'k8s', name: 'Kubernetes', category: 'Orchestration', color: 'navy' },
+      { id: 'dkr', name: 'Docker', category: 'Packaging', color: 'rust' },
+    ]);
+    const groups = html.split('<div class="belt-group"');
+    expect(groups).toHaveLength(3);
+    const firstHalfCount = (groups[1].match(/class="mini"/g) || []).length;
+    const secondHalfCount = (groups[2].match(/class="mini"/g) || []).length;
+    expect(firstHalfCount).toBeGreaterThanOrEqual(24);
+    expect(secondHalfCount).toBe(firstHalfCount);
+  });
+
+  it('hides certification plate when empty and renders readable education cards with logo and description', () => {
+    expect(renderCertificationPlate([])).toBe('');
+    expect(
+      renderCertificationPlate([{ id: 'c1', name: 'CKA', issuer: 'CNCF', year: '2025' }]),
+    ).toContain('Certification Plate');
+
+    const edu: EducationItem[] = [
+      {
+        id: 'edu-1',
+        school: 'VNUHCM - University of Science',
+        degree: 'M.Sc. Computer Science',
+        startDate: '2023-09',
+        endDate: '',
+        startYear: '2023',
+        endYear: '',
+        logo: 'https://cdn.example.com/hcmus.png',
+        description: 'Focus on distributed infrastructure.',
+      },
+    ];
+    const eduHtml = renderEducationTags(edu);
+    expect(eduHtml).toContain('edu-card');
+    expect(eduHtml).toContain('https://cdn.example.com/hcmus.png');
+    expect(eduHtml).toContain('09/2023 — Present');
+    expect(eduHtml).toContain('From 09/2023');
+    expect(eduHtml).toContain('Focus on distributed infrastructure.');
   });
 });
