@@ -278,6 +278,7 @@ const jsonLd = [
     renderProjectModalContent,
     renderVoyageMap,
     sortExperienceForVoyage,
+    type ModalRevealFx,
   } from '../lib/render';
   import { esc, safeHref, safeMediaSrc } from '../lib/sanitize';
 
@@ -805,18 +806,35 @@ const jsonLd = [
   lbPrev?.addEventListener('click', () => goToSlide(modalSlideIdx - 1, true));
   lbNext?.addEventListener('click', () => goToSlide(modalSlideIdx + 1, true));
 
-  function presentModal(html: string, fallbackAlt: string) {
+  function presentModal(
+    html: string,
+    fallbackAlt: string,
+    fx: ModalRevealFx = 'container-doors',
+    originRect?: DOMRect | null,
+  ) {
     if (!modal || !modalPanel) return;
     stopSlideAutoPlay();
     closeLightbox();
     lastFocus = document.activeElement as HTMLElement | null;
     modalFallbackAlt = fallbackAlt;
     modalSlidePaused = false;
+
+    modalPanel.classList.toggle('fx-project-hatch', fx === 'project-hatch');
+    if (fx === 'project-hatch' && originRect && originRect.width > 0) {
+      const dx = Math.max(-240, Math.min(240, Math.round(originRect.left + originRect.width / 2 - window.innerWidth / 2)));
+      const dy = Math.max(-200, Math.min(200, Math.round(originRect.top + originRect.height / 2 - window.innerHeight / 2)));
+      modalPanel.style.setProperty('--from-x', `${dx}px`);
+      modalPanel.style.setProperty('--from-y', `${dy}px`);
+    } else {
+      modalPanel.style.removeProperty('--from-x');
+      modalPanel.style.removeProperty('--from-y');
+    }
+
     modalPanel.innerHTML = html;
     modal.hidden = false;
     document.body.style.overflow = 'hidden';
 
-    // Re-trigger crane drop animation
+    // Re-trigger opening animation cleanly
     modalPanel.style.animation = 'none';
     void modalPanel.offsetWidth;
     modalPanel.style.animation = '';
@@ -862,11 +880,15 @@ const jsonLd = [
     startSlideAutoPlay();
   }
 
-  function openProjectModal(projectId: string) {
+  function openProjectModal(
+    projectId: string,
+    fx: ModalRevealFx = 'project-hatch',
+    originRect?: DOMRect | null,
+  ) {
     if (!currentData) return;
     const proj = (currentData.projects || []).find((p: Project) => p.id === projectId);
     if (!proj) return;
-    presentModal(renderProjectModalContent(proj), proj.title);
+    presentModal(renderProjectModalContent(proj, fx), proj.title, fx, originRect);
   }
 
   function openExperienceModal(expId: string) {
@@ -875,7 +897,7 @@ const jsonLd = [
     const idx = ordered.findIndex((e: ExperienceItem) => e.id === expId);
     if (idx === -1) return;
     const exp = ordered[idx];
-    presentModal(renderExperienceModalContent(exp, idx + 1), exp.company || exp.role);
+    presentModal(renderExperienceModalContent(exp, idx + 1), exp.company || exp.role, 'container-doors');
   }
 
   function closeProjectModal() {
@@ -918,7 +940,7 @@ const jsonLd = [
       latchCraneAndRun(
         heroBox,
         () => {
-          if (projId) openProjectModal(projId);
+          if (projId) openProjectModal(projId, 'container-doors');
           else if (href) window.location.href = href;
         },
         Boolean(projId),
@@ -930,7 +952,8 @@ const jsonLd = [
     if (projTrigger) {
       e.preventDefault();
       const id = projTrigger.getAttribute('data-open-project');
-      if (id) openProjectModal(id);
+      const originRect = (projTrigger.closest<HTMLElement>('.proj') || projTrigger).getBoundingClientRect();
+      if (id) openProjectModal(id, 'project-hatch', originRect);
       return;
     }
 

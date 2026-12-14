@@ -448,6 +448,47 @@ function renderCompactLinksBlock(links: ModalLinkItem[]): string {
   `;
 }
 
+function renderContainerDoorsHtml(bg: string, dark: string, ink: string, label: string): string {
+  const leafInner = (side: 'left' | 'right') => `
+    <span class="mdoor-hinges" aria-hidden="true">
+      <span class="mdoor-hinge"></span>
+      <span class="mdoor-hinge"></span>
+      <span class="mdoor-hinge"></span>
+    </span>
+    <span class="mdoor-rods" aria-hidden="true">
+      <span class="mdoor-rod"><span class="mdoor-handle"></span></span>
+      <span class="mdoor-rod"><span class="mdoor-handle"></span></span>
+    </span>
+    ${
+      side === 'right'
+        ? `<span class="mdoor-code mono" style="color: ${ink}">${esc(label)}</span><span class="mdoor-seal" aria-hidden="true"></span>`
+        : '<span class="mdoor-cam-plate" aria-hidden="true"></span>'
+    }
+  `;
+
+  return `
+    <div class="mdoor-stage" aria-hidden="true">
+      <div class="mdoor ml" style="background-color: ${bg}; border-color: ${dark}; color: ${ink}">
+        ${leafInner('left')}
+      </div>
+      <div class="mdoor mr" style="background-color: ${bg}; border-color: ${dark}; color: ${ink}">
+        ${leafInner('right')}
+      </div>
+    </div>
+  `;
+}
+
+function renderProjectHatchHtml(bg: string, dark: string, ink: string, code: string): string {
+  return `
+    <div class="mhatch" aria-hidden="true" style="--hc: ${bg}; --hd: ${dark}; --hi: ${ink}">
+      <div class="mhatch-top">
+        <span class="mhatch-badge mono">CARGO BAY · ${esc(code)}</span>
+      </div>
+      <div class="mhatch-lip"></div>
+    </div>
+  `;
+}
+
 export function renderExperienceModalContent(exp: ExperienceItem, portNumber: number): string {
   const isCurrent = exp.portStatus === 'current';
   const isPlanned = exp.portStatus === 'planned';
@@ -581,22 +622,23 @@ export function renderExperienceModalContent(exp: ExperienceItem, portNumber: nu
     `;
 
   return `
-    <div class="mdoor ml" style="background-color: ${theme.bg}; border-color: ${theme.dark}"></div>
-    <div class="mdoor mr" style="background-color: ${theme.bg}; border-color: ${theme.dark}"></div>
-    <div class="mhead" style="background-color: ${theme.bg}; color: ${theme.ink}; border-color: ${theme.dark}">
-      <div class="mhead-brand">
-        ${headLogoHtml}
-        <div class="mhead-title-wrap">
-          <span class="mhead-code">${esc(portLabel)}</span>
-          <h2 id="modal-project-title" class="stencil mhead-title">${esc(exp.role)}</h2>
-          ${exp.company ? `<span class="mhead-sub">${esc(exp.company)}${exp.period ? ` · ${esc(exp.period)}` : ''}</span>` : ''}
+    ${renderContainerDoorsHtml(theme.bg, theme.dark, theme.ink, portLabel)}
+    <div class="mpanel-inner">
+      <div class="mhead" style="background-color: ${theme.bg}; color: ${theme.ink}; border-color: ${theme.dark}">
+        <div class="mhead-brand">
+          ${headLogoHtml}
+          <div class="mhead-title-wrap">
+            <span class="mhead-code">${esc(portLabel)}</span>
+            <h2 id="modal-project-title" class="stencil mhead-title">${esc(exp.role)}</h2>
+            ${exp.company ? `<span class="mhead-sub">${esc(exp.company)}${exp.period ? ` · ${esc(exp.period)}` : ''}</span>` : ''}
+          </div>
         </div>
+        <button type="button" id="modal-close-btn" class="mclose" style="color: ${theme.ink}; border-color: ${theme.ink}" aria-label="Close experience details">Close</button>
       </div>
-      <button type="button" id="modal-close-btn" class="mclose" style="color: ${theme.ink}; border-color: ${theme.ink}" aria-label="Close experience details">Close</button>
-    </div>
-    <div class="exp-modal-body">
-      ${metaGridHtml}
-      ${bodyGridHtml}
+      <div class="exp-modal-body">
+        ${metaGridHtml}
+        ${bodyGridHtml}
+      </div>
     </div>
   `;
 }
@@ -639,8 +681,8 @@ export function renderProjectCards(projects: Project[]): string {
         `;
 
       const avatarHtml = iconSrc
-        ? `<span class="logo-frame proj-avatar"><img src="${esc(iconSrc)}" alt="${esc(p.title)} icon" style="${esc(iconStyle)}" loading="lazy" /></span>`
-        : `<span class="proj-avatar is-fallback stencil" style="background-color: ${pal.bg}; color: ${pal.ink}" aria-hidden="true">${esc(initials)}</span>`;
+        ? `<button type="button" class="logo-frame proj-avatar" data-open-project="${esc(p.id)}" aria-label="View ${esc(p.title)} details"><img src="${esc(iconSrc)}" alt="${esc(p.title)} icon" style="${esc(iconStyle)}" loading="lazy" /></button>`
+        : `<button type="button" class="proj-avatar is-fallback stencil" data-open-project="${esc(p.id)}" aria-label="View ${esc(p.title)} details" style="background-color: ${pal.bg}; color: ${pal.ink}">${esc(initials)}</button>`;
 
       return `
         <article id="p-${esc(p.id)}" class="proj load" style="transition-delay: ${delay}; --c: ${pal.bg}; --ink: ${pal.ink}">
@@ -652,7 +694,7 @@ export function renderProjectCards(projects: Project[]): string {
                 ${avatarHtml}
                 <div class="proj-heading">
                   <div class="proj-title-line">
-                    <h3 class="pname stencil">${esc(p.title)}</h3>
+                    <h3 class="pname stencil"><button type="button" class="proj-title-btn" data-open-project="${esc(p.id)}">${esc(p.title)}</button></h3>
                     <span class="proj-status-pill is-${tone}">
                       <span class="proj-status-dot" aria-hidden="true"></span>
                       ${esc(p.status)}
@@ -678,7 +720,9 @@ export function renderProjectCards(projects: Project[]): string {
     .join('');
 }
 
-export function renderProjectModalContent(p: Project): string {
+export type ModalRevealFx = 'project-hatch' | 'container-doors';
+
+export function renderProjectModalContent(p: Project, fx: ModalRevealFx = 'project-hatch'): string {
   const pal = CONTAINER_PALETTE[p.color] || CONTAINER_PALETTE.navy;
   const code = p.containerCode || generateIsoContainerCode('TQDU', p.id);
   const { color: statusColor } = getProjectStatusMeta(p.status);
@@ -763,32 +807,39 @@ export function renderProjectModalContent(p: Project): string {
     `
     : '';
 
+  const doorOverlayHtml =
+    fx === 'container-doors' ? renderContainerDoorsHtml(pal.bg, pal.dark, pal.ink, code) : '';
+  const hatchOverlayHtml =
+    fx === 'project-hatch' ? renderProjectHatchHtml(pal.bg, pal.dark, pal.ink, code) : '';
+
   return `
-    <div class="mdoor ml" style="background-color: ${pal.bg}; border-color: ${pal.dark}"></div>
-    <div class="mdoor mr" style="background-color: ${pal.bg}; border-color: ${pal.dark}"></div>
-    <div class="mhead" style="background-color: ${pal.bg}; color: ${pal.ink}; border-color: ${pal.dark}">
-      <div class="mhead-brand">
-        ${iconSrc ? `<span class="logo-frame mhead-logo"><img src="${esc(iconSrc)}" alt="${esc(p.title)} icon" style="${esc(iconStyle)}" /></span>` : ''}
-        <div class="mhead-title-wrap">
-          <span class="mhead-code">${esc(code)}</span>
-          <h2 id="modal-project-title" class="stencil mhead-title">${esc(p.title)}</h2>
+    ${doorOverlayHtml}
+    <div class="mpanel-inner">
+      <div class="mhead" style="background-color: ${pal.bg}; color: ${pal.ink}; border-color: ${pal.dark}">
+        <div class="mhead-brand">
+          ${iconSrc ? `<span class="logo-frame mhead-logo"><img src="${esc(iconSrc)}" alt="${esc(p.title)} icon" style="${esc(iconStyle)}" /></span>` : ''}
+          <div class="mhead-title-wrap">
+            <span class="mhead-code">${esc(code)}</span>
+            <h2 id="modal-project-title" class="stencil mhead-title">${esc(p.title)}</h2>
+          </div>
         </div>
+        <button type="button" id="modal-close-btn" class="mclose" style="color: ${pal.ink}; border-color: ${pal.ink}" aria-label="Close project details">Close</button>
       </div>
-      <button type="button" id="modal-close-btn" class="mclose" style="color: ${pal.ink}; border-color: ${pal.ink}" aria-label="Close project details">Close</button>
-    </div>
-    <div class="mbody">
-      <div class="mleft">
-        ${galleryHtml}
-        ${linksHtml}
-      </div>
-      <div class="minfo">
-        <span class="minfo-status" style="color: ${statusColor}">
-          <span class="minfo-status-sq" style="background: ${statusColor}"></span>
-          ${esc(p.status)}
-        </span>
-        <p class="minfo-desc">${esc(p.description || p.shortDesc)}</p>
-        ${featuresHtml}
-        ${tagsHtml}
+      <div class="mbody">
+        ${hatchOverlayHtml}
+        <div class="mleft">
+          ${galleryHtml}
+          ${linksHtml}
+        </div>
+        <div class="minfo">
+          <span class="minfo-status" style="color: ${statusColor}">
+            <span class="minfo-status-sq" style="background: ${statusColor}"></span>
+            ${esc(p.status)}
+          </span>
+          <p class="minfo-desc">${esc(p.description || p.shortDesc)}</p>
+          ${featuresHtml}
+          ${tagsHtml}
+        </div>
       </div>
     </div>
   `;

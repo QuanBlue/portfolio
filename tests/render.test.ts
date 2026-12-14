@@ -148,6 +148,7 @@ describe('Container Yard HTML renderers', () => {
     expect(cardHtml).toContain('proj-status-pill is-maintaining');
     expect(cardHtml).toContain('proj-cover-btn');
     expect(cardHtml).toContain('proj-avatar');
+    expect(cardHtml).toContain('proj-title-btn');
     expect(cardHtml).toContain('proj-profile-row');
     expect(cardHtml).toContain('proj-details-below');
     expect(cardHtml).toContain('https://cdn.example.com/wikihub-icon.png');
@@ -155,6 +156,9 @@ describe('Container Yard HTML renderers', () => {
 
     const modalHtml = renderProjectModalContent(richProj);
     const [mleftPart, minfoPart] = modalHtml.split('<div class="minfo">');
+    expect(modalHtml).toContain('mhatch');
+    expect(modalHtml).toContain('mhatch-lip');
+    expect(modalHtml).not.toContain('mdoor-stage');
     expect(mleftPart).toContain('mgal-strip');
     expect(mleftPart).toContain('data-modal-prev');
     expect(mleftPart).toContain('data-modal-next');
@@ -164,6 +168,13 @@ describe('Container Yard HTML renderers', () => {
     expect(mleftPart).toContain('https://github.com/QuanBlue/wikihub');
     expect(mleftPart).toContain('Demo (YouTube)');
     expect(minfoPart).not.toContain('mlinks-compact');
+
+    const heroModalHtml = renderProjectModalContent(richProj, 'container-doors');
+    expect(heroModalHtml).toContain('mdoor-stage');
+    expect(heroModalHtml).toContain('mdoor-rods');
+    expect(heroModalHtml).toContain('mdoor-hinges');
+    expect(heroModalHtml).toContain('mdoor-seal');
+    expect(heroModalHtml).not.toContain('mhatch');
   });
 
   it('pads conveyor belt into two balanced >=24 item halves for seamless infinite loop', () => {
