@@ -1133,16 +1133,41 @@ select:focus-visible {
   position: absolute;
   pointer-events: none;
   inset: var(--waterline) 0 0;
+  /* Back swell (slow, drifts left), mid ripples (drift right), deep water body. */
   background:
-    radial-gradient(ellipse at 50% 100%, #73adb5 69%, transparent 72%) 0 0 / 48px 7px repeat-x,
-    linear-gradient(#73adb5, transparent) 0 7px / 100% calc(100% - 7px) no-repeat;
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='14' viewBox='0 0 160 14'%3E%3Cpath d='M0 9Q20 0 40 9T80 9T120 9T160 9V14H0Z' fill='%2394c4ca'/%3E%3C/svg%3E") 0 0 / 160px 14px repeat-x,
+    radial-gradient(ellipse at 50% 100%, #73adb5 69%, transparent 72%) 0 7px / 48px 7px repeat-x,
+    linear-gradient(#73adb5, #5f9ea9 55%, #5a99a4) 0 14px / 100% calc(100% - 14px) no-repeat;
   animation: voyage-swell 7s linear infinite;
 }
 @keyframes voyage-swell {
-  to { background-position: 48px 0, 0 7px; }
+  to { background-position: -160px 0, 48px 7px, 0 14px; }
+}
+/* Front wave: crest band that rolls across and heaves, laps over the hull. */
+.voyage::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: 3;
+  left: 0;
+  right: 0;
+  top: calc(var(--waterline) - 5px);
+  height: 22px;
+  background:
+    radial-gradient(ellipse 16px 2.5px at 24px 4px, rgba(255, 255, 255, 0.75) 98%, transparent) 0 9px / 150px 22px repeat-x,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='18' viewBox='0 0 96 18'%3E%3Cpath d='M0 9Q12 1 24 9T48 9T72 9T96 9V18H0Z' fill='%234f8f9b' fill-opacity='.9'/%3E%3C/svg%3E") 0 4px / 96px 18px repeat-x;
+  animation: voyage-roll 3.6s linear infinite, voyage-heave 2.4s ease-in-out infinite alternate;
+}
+@keyframes voyage-roll {
+  to { background-position: -150px 9px, -96px 4px; }
+}
+@keyframes voyage-heave {
+  from { transform: translateY(-2px); }
+  to { transform: translateY(3px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .voyage::before { animation: none; }
+  .voyage::before,
+  .voyage::after { animation: none; }
 }
 .voyage-line {
   position: absolute;
@@ -1662,6 +1687,23 @@ select:focus-visible {
   overflow: hidden;
   text-align: left;
   flex-shrink: 0;
+}
+/* Slide the spine of each project folder aside as its cover enters view. */
+@media (prefers-reduced-motion: no-preference) {
+  .js .proj.in .proj-cover-btn::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-right: 3px solid var(--ink);
+    background: var(--c);
+    clip-path: polygon(0 0, 79% 0, 79% 8%, 100% 8%, 100% 100%, 0 100%);
+    animation: open-project-folder .65s cubic-bezier(.22,.72,.2,1) both;
+  }
+}
+@keyframes open-project-folder {
+  from { transform: translateX(-12%); }
+  to { transform: translateX(-101%); }
 }
 .proj-cover-btn img {
   width: 100%;
@@ -6862,9 +6904,22 @@ table.tb {
   background: #e8b10a;
   box-shadow: 0 0 0 4px rgb(201 151 0 / 24%);
 }
+#page-root :is(.yard-h2, .footer-h2) {
+  width: fit-content;
+  max-width: 100%;
+}
+#page-root :is(.yard-h2, .footer-h2)::after {
+  content: "";
+  display: block;
+  height: 2px;
+  background: var(--heading-rule, #24527a);
+}
+.footer-h2 { --heading-rule: #8eb5d5; }
 @media (prefers-reduced-motion: no-preference) {
-  .js .voyage::before { opacity: 0; transition: opacity .55s ease; }
-  .js .voyage.in::before { opacity: 1; }
+  .js .voyage::before,
+  .js .voyage::after { opacity: 0; transition: opacity .55s ease; }
+  .js .voyage.in::before,
+  .js .voyage.in::after { opacity: 1; }
   .js :is(#projects, #latest-posts, #contact) h2.wipe {
     clip-path: none;
     opacity: 0;
@@ -6872,16 +6927,12 @@ table.tb {
     transition: opacity .2s, translate .2s;
   }
   .js :is(#projects, #latest-posts, #contact) h2.in { opacity: 1; translate: none; }
-  .js #blueprints h2::after {
-    content: "";
-    display: block;
-    height: 2px;
-    background: #24527a;
+  #page-root.js :is(.yard-h2, .footer-h2)::after {
     transform: scaleX(0);
     transform-origin: left;
     transition: transform .45s ease;
   }
-  .js #blueprints h2.in::after { transform: scaleX(1); }
+  #page-root.js :is(.yard-h2, .footer-h2).in::after { transform: scaleX(1); }
 }
 
 .voyage.returning .ship-bob,
@@ -6907,3 +6958,110 @@ table.tb {
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
 }
+
+/* Harbor details occupy the outer margins of the public homepage. */
+#page-root :is(#about, #experience, #blueprints, #projects, #broadcast, #credentials, #latest-posts, #contact) {
+  position: relative;
+  isolation: isolate;
+}
+#page-root :is(#about, #experience, #broadcast, #credentials, #contact)::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset: 18px 0 auto auto;
+  width: clamp(100px, 19vw, 300px);
+  height: 80px;
+  color: #24527a;
+  opacity: .15;
+  background: var(--port-detail);
+  mask-image: linear-gradient(90deg, transparent, black 65%);
+}
+#about {
+  /* Rolled mooring rope at the edge of the crew manifest. */
+  --port-detail: repeating-radial-gradient(ellipse at 108% 0%, transparent 0 8px, currentColor 9px 11px, transparent 12px 16px);
+}
+#experience, #broadcast {
+  --port-detail: repeating-radial-gradient(circle at 100% 100%, transparent 0 19px, currentColor 20px 21px, transparent 22px 32px);
+}
+#credentials {
+  --port-detail: repeating-radial-gradient(circle at 87% 10%, transparent 0 22px, currentColor 23px 25px, transparent 26px 30px);
+}
+#contact {
+  --port-detail: repeating-linear-gradient(-40deg, currentColor 0 7px, transparent 7px 18px);
+}
+#page-root #contact::before { color: #f2c230; height: 12px; }
+@media (max-width: 640px) {
+  #page-root :is(#about, #experience, #broadcast, #credentials, #contact)::before {
+    top: 6px;
+    width: 90px;
+    max-height: 30px;
+  }
+}
+
+/* Machinery in the distant quay uses the same scale as its crane silhouettes. */
+.quay-hoist {
+  position: absolute;
+  right: calc(6% + 4px);
+  top: 36%;
+  width: 1px;
+  height: 22%;
+  background: #536d76;
+  transform-origin: top;
+}
+.quay-hoist::after {
+  content: "";
+  position: absolute;
+  bottom: -5px;
+  left: -2px;
+  width: 5px;
+  height: 5px;
+  border: 2px solid #536d76;
+  border-top: 0;
+  border-radius: 0 0 5px 5px;
+}
+.quay-truck {
+  position: absolute;
+  bottom: 0;
+  left: 4%;
+  width: 64px;
+  height: 24px;
+  background:
+    radial-gradient(circle, #334753 0 3px, transparent 3.5px) 5px bottom / 9px 9px no-repeat,
+    radial-gradient(circle, #334753 0 3px, transparent 3.5px) 15px bottom / 9px 9px no-repeat,
+    radial-gradient(circle, #334753 0 3px, transparent 3.5px) 50px bottom / 9px 9px no-repeat,
+    linear-gradient(#465b63, #465b63) left bottom 5px / 100% 3px no-repeat;
+}
+.quay-truck::before {
+  content: "";
+  position: absolute;
+  inset: 0 20px 8px 1px;
+  border: 1px solid #7e5444;
+  background: repeating-linear-gradient(90deg, #ad7058 0 4px, #975e49 4px 6px);
+}
+.quay-truck b {
+  position: absolute;
+  inset: 4px 1px 8px auto;
+  width: 15px;
+  background: #526d78;
+  clip-path: polygon(0 0, 68% 0, 100% 55%, 100% 100%, 0 100%);
+}
+.quay-truck b::after {
+  content: "";
+  position: absolute;
+  inset: 2px 3px 6px;
+  background: #ccdde0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .quay-truck { animation: quay-delivery 36s linear infinite; }
+  .quay-hoist { animation: quay-lift 9s ease-in-out infinite alternate; }
+}
+@keyframes quay-delivery {
+  from { transform: translateX(calc(-4vw - 68px)); }
+  to { transform: translateX(98vw); }
+}
+@keyframes quay-lift {
+  0%, 18% { height: 12%; }
+  80%, 100% { height: 40%; }
+}
+

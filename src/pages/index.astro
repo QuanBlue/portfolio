@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import SiteHeader from '../components/SiteHeader.astro';
+import TechScene from '../components/TechScene.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import { getStaticRepoBlogPosts } from '../lib/content-loader';
 import { loadBuildPortfolioData, mergeHybridBlogPosts } from '../lib/blog-hybrid';
@@ -76,7 +77,10 @@ const jsonLd = [
     <main id="main-content">
       <!-- HERO + CRANE CONTAINER STACK -->
       <section class="hero-sec" id="hero-crane">
-        <div class="harbor-horizon" aria-hidden="true"><i></i><i></i></div>
+        <div class="harbor-horizon" aria-hidden="true"><i></i><i></i>
+          <span class="quay-hoist"></span>
+          <span class="quay-truck"><b></b></span>
+        </div>
         <div class="rail" aria-hidden="true"></div>
         <div class="trolley" aria-hidden="true">
           <span class="rope"></span>
@@ -173,6 +177,7 @@ const jsonLd = [
             <h2 class="stencil wipe yard-h2">Shipping Blueprints</h2>
             <p class="exp-sub">Production Kubernetes, observability, and DevSecOps architectures shipped in enterprise operations.</p>
           </div>
+          <TechScene scene="cluster" />
           <div class="bp-grid" id="bind-blueprints" set:html={renderCaseStudyCards(caseStudies)}></div>
         </div>
       </section>
@@ -230,6 +235,7 @@ const jsonLd = [
                 ? 'Certifications'
                 : 'Education'}
           </h2>
+          <div id="bind-education-scene" hidden={education.length === 0}><TechScene scene="education" /></div>
           <div class={`certs-edu-grid ${certifications.length === 0 ? 'edu-solo' : ''}`} id="bind-creds-grid">
             <div
               class="plate stamp"
@@ -1193,6 +1199,8 @@ const jsonLd = [
     }
     if (credsGrid) credsGrid.classList.toggle('edu-solo', !hasCerts);
     if (certEl) certEl.hidden = !hasCerts;
+    const educationScene = document.getElementById('bind-education-scene');
+    if (educationScene) educationScene.hidden = !hasEdu;
     if (eduEl) eduEl.hidden = !hasEdu;
     if (hlWrap) hlWrap.hidden = !hasHighlights;
     if (hlCount) hlCount.textContent = `${highlights.length} verified`;

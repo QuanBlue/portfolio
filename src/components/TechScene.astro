@@ -1,0 +1,248 @@
+---
+interface Props { scene: 'cluster' | 'education' }
+const { scene } = Astro.props;
+
+const MONO = 'ui-monospace, Menlo, Consolas, monospace';
+// Same flat palette and ink outline as the Experience ship.
+const INK = '#1B232B';
+const tone = {
+  navy: '#24527A', gold: '#C99700', rust: '#A6402B', teal: '#2F6B5E', purple: '#6E4B7E',
+};
+
+// Blueprints: coloured server racks, one per platform domain.
+const racks: Array<{ x: number; label: string; fill: string }> = [
+  { x: 70, label: 'K8S', fill: tone.navy },
+  { x: 220, label: 'OBS', fill: tone.teal },
+  { x: 370, label: 'SEC', fill: tone.rust },
+  { x: 520, label: 'CI/CD', fill: tone.purple },
+  { x: 670, label: 'DB', fill: tone.navy },
+  { x: 820, label: 'NET', fill: tone.teal },
+];
+const TARGET = 1;
+// The disk being racked: a colour no rack or crane part uses.
+const DISK = '#3FB8E8';
+
+// Education: learning path as three steps, system-monitoring screens.
+const steps = [
+  { x: 40, y: 110, label: 'B.Sc', fill: tone.navy },
+  { x: 160, y: 80, label: 'M.Sc', fill: tone.rust },
+  { x: 280, y: 50, label: 'DevOps', fill: tone.teal },
+];
+const bars = [14, 26, 20, 34, 28, 38, 24, 32];
+const rolling = [5, 12, 13, 20, 27];
+const pods = Array.from({ length: 32 }, (_, i) => ({
+  x: 5 + (i % 8) * 16.5, y: 16 + Math.floor(i / 8) * 14, roll: rolling.indexOf(i),
+}));
+const tiles = [
+  { x: 6, color: '#3fa387', d: 0 },
+  { x: 71, color: '#E8B10A', d: 1.3 },
+  { x: 136, color: '#3fa387', d: 2.4 },
+];
+---
+<div class:list={['tech-scene', scene]} aria-hidden="true">
+  <svg viewBox={scene === 'education' ? '0 0 1136 150' : '0 0 1136 170'} preserveAspectRatio="xMinYMax slice" focusable="false">
+    <defs>
+      <pattern id={scene + '-ridge'} width="5" height="5" patternUnits="userSpaceOnUse">
+        <path d="M1 0v5" stroke="rgba(0,0,0,.25)" stroke-width="2"/>
+      </pattern>
+      <clipPath id="education-panel-clip"><rect x="1" y="10" width="90" height="33"/></clipPath>
+      <clipPath id={scene + '-cable-clip'}><rect x="-300" y="22" width="600" height="160"/></clipPath>
+    </defs>
+    <g class="machines" fill="none" stroke={INK} stroke-width="2" stroke-linejoin="round">
+      {scene === 'education' && <>
+        <rect x="0" y="140" width="1136" height="4" fill={INK} stroke="none"/>
+
+        {steps.map(s => <g transform={`translate(${s.x} ${s.y})`}>
+          <rect width="120" height={140 - s.y} fill={s.fill}/>
+          <rect x="1" y="1" width="118" height={138 - s.y} fill={`url(#${scene}-ridge)`} stroke="none"/>
+          <rect x="8" y="7" width={s.label.length * 8 + 14} height="16" fill="rgba(27,35,43,.88)" stroke="none"/>
+          <text x="15" y="19" font-family={MONO} font-size="11" font-weight="700" letter-spacing=".8" fill="#F3F5F6" stroke="none">{s.label}</text>
+        </g>)}
+
+        <path d="M388 50V16" stroke-width="3"/>
+        <path class="edu-flag" d="M388 16l26 8-26 8z" fill={tone.gold}/>
+
+        <g class="edu-hop">
+          <g class="edu-fade">
+            <rect x="-6" y="-5" width="5" height="5" fill={INK} stroke="none"/>
+            <rect x="1" y="-5" width="5" height="5" fill={INK} stroke="none"/>
+            <rect x="-7" y="-19" width="14" height="14" fill={tone.gold}/>
+            <circle cy="-26" r="7" fill="#F3F5F6"/>
+            <rect x="-11" y="-37" width="22" height="4" fill={INK} stroke="none"/>
+            <path d="M-7 -37l7-5 7 5z" fill={INK} stroke="none"/>
+            <path d="M10 -35v9" stroke={tone.gold} stroke-width="1.5"/>
+          </g>
+        </g>
+
+        <g class="edu-glyph" font-family={MONO} font-size="15" font-weight="700" stroke="none">
+          <text x="60" y="34" fill={tone.navy}>&lt;/&gt;</text>
+          <text class="g2" x="415" y="86" fill={tone.rust}>{'{ }'}</text>
+          <text class="g3" x="418" y="124" fill={tone.teal}>$_</text>
+        </g>
+
+        <g transform="translate(490 4)">
+          <path d="M92 120h30l4 14H88z" fill={INK}/>
+          <rect x="72" y="134" width="70" height="6" fill={INK} stroke="none"/>
+          <rect width="214" height="120" rx="4" fill="#E8ECEE"/>
+          <circle cx="107" cy="113" r="1.8" fill={tone.teal} stroke="none"/>
+          <g transform="translate(6 6)" stroke="none">
+            <rect width="202" height="100" fill={INK}/>
+            <rect width="202" height="12" fill="#202c35"/>
+            <circle cx="8" cy="6" r="2" fill={tone.rust}/><circle cx="15" cy="6" r="2" fill={tone.gold}/><circle cx="22" cy="6" r="2" fill="#8fd0b8"/>
+            <rect x="34" y="4" width="64" height="4" fill="#6c7c87"/>
+            <rect x="166" y="4" width="30" height="4" fill="#6c7c87"/>
+
+            <g transform="translate(6 18)">
+              <rect width="92" height="44" fill="#202c35" stroke="#33424c" stroke-width="1"/>
+              <rect x="5" y="4" width="34" height="3" fill="#6c7c87"/>
+              <g clip-path="url(#education-panel-clip)" fill="none" stroke-linejoin="round">
+                <g class="chart-a"><path d="M0 34L12 28L24 32L36 20L48 27L60 18L72 25L84 22L92 34L104 28L116 32L128 20L140 27L152 18L164 25L176 22L184 34" stroke="#8fd0b8" stroke-width="1.5"/></g>
+                <g class="chart-b"><path d="M0 39L12 36L24 38L36 32L48 35L60 30L72 34L84 32L92 39L104 36L116 38L128 32L140 35L152 30L164 34L176 32L184 39" stroke="#E8B10A" stroke-width="1.5"/></g>
+              </g>
+            </g>
+
+            <g transform="translate(104 18)">
+              <rect width="92" height="44" fill="#202c35" stroke="#33424c" stroke-width="1"/>
+              <rect x="5" y="4" width="26" height="3" fill="#6c7c87"/>
+              {bars.map((h, i) => <rect class="bar" style={`--i:${i}`} x={8 + i * 10.5} y={40 - h} width="7" height={h} fill="#8fb8de"/>)}
+            </g>
+
+            {tiles.map(t => <g transform={`translate(${t.x} 68)`}>
+              <rect width="60" height="26" fill="#202c35" stroke={t.color} stroke-width="1"/>
+              <rect x="5" y="5" width="22" height="3" fill="#6c7c87"/>
+              <rect x="5" y="15" width="50" height="6" fill="#33424c"/>
+              <rect class="meter" style={`--d:${t.d}s`} x="5" y="15" width="50" height="6" fill={t.color}/>
+            </g>)}
+          </g>
+        </g>
+
+        <g transform="translate(800 38)">
+          <rect x="-12" y="94" width="174" height="8" rx="3" fill="#F3F5F6"/>
+          <rect x="60" y="94" width="30" height="3.5" fill={INK} stroke="none"/>
+          <rect width="150" height="94" rx="4" fill="#E8ECEE"/>
+          <g transform="translate(6 6)" stroke="none">
+            <rect width="138" height="82" fill={INK}/>
+            <rect width="138" height="10" fill="#202c35"/>
+            <circle cx="7" cy="5" r="1.8" fill={tone.rust}/><circle cx="13" cy="5" r="1.8" fill={tone.gold}/><circle cx="19" cy="5" r="1.8" fill="#8fd0b8"/>
+            <rect x="30" y="3.5" width="44" height="3" fill="#6c7c87"/>
+            {pods.map(pd => <rect class={pd.roll >= 0 ? 'pod roll' : 'pod'} style={pd.roll >= 0 ? `--d:${pd.roll * 1.3}s` : undefined} x={pd.x} y={pd.y} width="12" height="10" fill="#3fa387"/>)}
+            <rect x="5" y="73" width="70" height="3" fill="#6c7c87"/>
+            <rect class="alert" x="100" y="72" width="33" height="5" fill={tone.rust}/>
+          </g>
+        </g>
+
+        <g transform="translate(1030 92)">
+          <rect y="32" width="70" height="16" fill={tone.navy}/>
+          <rect x="6" y="16" width="60" height="16" fill={tone.rust}/>
+          <rect x="-4" width="64" height="16" fill={tone.gold}/>
+          <path d="M10 32v16M62 32v16M16 16v16M60 16v16M6 0v16M54 0v16" stroke="rgba(0,0,0,.35)" stroke-width="2"/>
+        </g>
+      </>}
+      {scene === 'cluster' && <>
+        <rect x="16" y="14" width="8" height="146" fill={INK}/>
+        <rect x="1112" y="14" width="8" height="146" fill={INK}/>
+        <rect x="12" y="6" width="1112" height="8" fill={INK}/>
+        <rect x="0" y="160" width="1136" height="4" fill={INK} stroke="none"/>
+        <path class="bus" d="M100 52H1010" stroke={tone.teal} stroke-width="2.5" stroke-dasharray="4 8"/>
+        {racks.map((r, i) => <g transform={`translate(${r.x} 60)`}>
+          <path d="M42 -8v8" stroke={tone.teal} stroke-width="2.5"/>
+          <rect width="84" height="100" fill={r.fill}/>
+          <rect x="1" y="1" width="82" height="98" fill={`url(#${scene}-ridge)`} stroke="none"/>
+          <text x="42" y="16" text-anchor="middle" font-family={MONO} font-size="10" font-weight="700" letter-spacing="1" fill="#F3F5F6" stroke="none">{r.label}</text>
+          {[12, 34, 56].map((y, s) => (i === TARGET && s === 1)
+            ? <rect x="8" y={y + 12} width="68" height="16" fill={INK} stroke-width="1.5"/>
+            : <g>
+                <rect x="8" y={y + 12} width="68" height="16" fill="#F3F5F6" stroke-width="1.5"/>
+                <rect x="12" y={y + 15} width="34" height="10" fill={`url(#${scene}-ridge)`} stroke="none"/>
+                <circle class="led" style={`--delay:${i * .6 + s * .35}s`} cx="66" cy={y + 20} r="3" fill={tone.teal} stroke="none"/>
+              </g>)}
+          <rect x="8" y="88" width="68" height="6" fill={INK} stroke="none"/>
+        </g>)}
+        <g class="cluster-slot" transform="translate(228 106)">
+          <rect width="68" height="16" fill={DISK} stroke-width="1.5"/>
+          <rect x="4" y="3" width="34" height="10" fill={`url(#${scene}-ridge)`} stroke="none"/>
+          <circle class="led" style="--delay:0s" cx="58" cy="8" r="3" fill="#F3F5F6" stroke="none"/>
+        </g>
+        <rect x="940" y="140" width="120" height="8" fill="#6d7b84"/>
+        <circle cx="962" cy="154" r="5" fill={INK}/><circle cx="1038" cy="154" r="5" fill={INK}/>
+        <g transform="translate(1000 0)">
+          <g class="cluster-trolley">
+            <rect x="-16" y="14" width="32" height="8" fill={tone.gold}/>
+            <g clip-path={`url(#${scene}-cable-clip)`}>
+              <g class="cluster-hoist">
+                <path d="M-10 -80V28m20-108V28" stroke-width="1.5"/>
+                <rect x="-22" y="22" width="44" height="6" fill={tone.gold}/>
+                <g class="cluster-carried" transform="translate(-34 28)">
+                  <rect width="68" height="16" fill={DISK} stroke-width="1.5"/>
+                  <rect x="4" y="3" width="34" height="10" fill={`url(#${scene}-ridge)`} stroke="none"/>
+                  <circle cx="58" cy="8" r="3" fill="#F3F5F6" stroke="none"/>
+                </g>
+              </g>
+            </g>
+          </g>
+        </g>
+      </>}
+    </g>
+  </svg>
+</div>
+<style>
+  .tech-scene { overflow: hidden; pointer-events: none; width: 100%; }
+  svg { display: block; }
+  .tech-scene > svg { width: 100%; height: auto; min-height: 130px; }
+  .edu-flag, .bar, .meter { transform-box: fill-box; transform-origin: left center; }
+
+  /* Resting pose (also used for reduced motion): the work is done. */
+  .edu-hop { transform: translate(340px, 50px); }
+  .cluster-trolley { transform: translateX(-738px); }
+  .cluster-hoist { transform: translateY(0); }
+  .cluster-carried { opacity: 0; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .edu-hop { animation: edu-hop 14s ease-in-out infinite; }
+    .edu-fade { animation: edu-fade 14s linear infinite; }
+    .edu-flag { animation: edu-flag 14s ease-out infinite; }
+    .chart-a { animation: chart-scroll 5s linear infinite; }
+    .chart-b { animation: chart-scroll 8s linear infinite; }
+    .bar { animation: bar-pulse 2.6s ease-in-out infinite; animation-delay: calc(var(--i) * -.37s); }
+    .meter { animation: meter 6s ease-in-out infinite alternate; animation-delay: calc(var(--d) * -1); }
+    .pod.roll { animation: pod-roll 8s ease-in-out infinite; animation-delay: var(--d); }
+    .alert { animation: blink 1.4s steps(1) infinite; }
+    .edu-glyph text { animation: glyph-bob 3.4s ease-in-out infinite alternate; }
+    .edu-glyph .g2 { animation-delay: -1.2s; }
+    .edu-glyph .g3 { animation-delay: -2.1s; }
+    .cluster-trolley { animation: cl-trolley 24s ease-in-out infinite; }
+    .cluster-hoist { animation: cl-hoist 24s ease-in-out infinite; }
+    .cluster-carried { animation: cl-carried 24s linear infinite; }
+    .cluster-slot { animation: cl-slot 24s linear infinite; }
+    .bus { animation: bus-flow 1.6s linear infinite; }
+    .led { animation: heartbeat 2s var(--delay) ease-in-out infinite alternate; }
+  }
+
+  /* Education: the graduate hops up B.Sc -> M.Sc -> DevOps and plants the flag. */
+  @keyframes edu-hop {
+    0%, 6% { transform: translate(24px, 140px); }
+    9% { transform: translate(62px, 92px); }
+    12%, 20% { transform: translate(100px, 110px); }
+    23% { transform: translate(162px, 64px); }
+    26%, 34% { transform: translate(220px, 80px); }
+    37% { transform: translate(280px, 34px); }
+    40%, 88% { transform: translate(340px, 50px); }
+    98%, 100% { transform: translate(24px, 140px); }
+  }
+  @keyframes edu-fade { 0%, 84% { opacity: 1; } 90%, 96% { opacity: 0; } 100% { opacity: 1; } }
+  @keyframes edu-flag { 0%, 40% { transform: scaleX(0); } 50%, 88% { transform: scaleX(1); } 92%, 100% { transform: scaleX(0); } }
+  @keyframes chart-scroll { to { transform: translateX(-92px); } }
+  @keyframes bar-pulse { 0%, 100% { transform: scaleY(.35); } 50% { transform: scaleY(1); } }
+  @keyframes meter { from { transform: scaleX(.3); } to { transform: scaleX(.92); } }
+  @keyframes pod-roll { 0%, 18%, 100% { fill: #3fa387; } 28%, 58% { fill: #E8B10A; } 70% { fill: #3fa387; } }
+  @keyframes blink { 50% { opacity: .15; } }
+  @keyframes glyph-bob { from { transform: translateY(-4px); } to { transform: translateY(5px); } }
+
+  /* Blueprints: a new node comes off the cart and is racked into the empty slot. */
+  @keyframes cl-trolley { 0%, 20% { transform: translateX(0); } 55%, 78% { transform: translateX(-738px); } 95%, 100% { transform: translateX(0); } }
+  @keyframes cl-hoist { 0%, 6% { transform: translateY(96px); } 20%, 55% { transform: translateY(0); } 66%, 69% { transform: translateY(78px); } 78%, 95% { transform: translateY(0); } 100% { transform: translateY(96px); } }
+  @keyframes cl-carried { 0%, 65% { opacity: 1; } 66%, 98% { opacity: 0; } 100% { opacity: 1; } }
+  @keyframes cl-slot { 0%, 65% { opacity: 0; } 66%, 96% { opacity: 1; } 99%, 100% { opacity: 0; } }
+  @keyframes bus-flow { to { stroke-dashoffset: -12; } }
+  @keyframes heartbeat { to { fill: #8fd0b8; } }
+</style>
