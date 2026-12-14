@@ -1,5 +1,5 @@
 ---
-interface Props { scene: 'cluster' | 'education' }
+interface Props { scene: 'cluster' | 'education' | 'posts' }
 const { scene } = Astro.props;
 
 const MONO = 'ui-monospace, Menlo, Consolas, monospace';
@@ -19,8 +19,24 @@ const racks: Array<{ x: number; label: string; fill: string }> = [
   { x: 820, label: 'NET', fill: tone.teal },
 ];
 const TARGET = 1;
+
+// Lattice truss: zig-zag between two chords.
+const zigX = (a: number, b: number, y0: number, y1: number, step: number) => {
+  let d = `M${a} ${y0}`, i = 0;
+  for (let y = y0 + step; y <= y1 + 0.1; y += step, i++) d += `L${i % 2 ? a : b} ${y}`;
+  return d;
+};
+const zigY = (x0: number, x1: number, a: number, b: number, step: number) => {
+  let d = `M${x0} ${a}`, i = 0;
+  for (let x = x0 + step; x <= x1 + 0.1; x += step, i++) d += `L${x} ${i % 2 ? a : b}`;
+  return d;
+};
+const beamTruss = zigY(12, 1124, 5, 11, 14);
+const legL = zigX(16, 28, 14, 154, 20);
+const legR = zigX(1108, 1120, 14, 154, 20);
+const hangers = [100, 380, 660, 900];
 // The disk being racked: a colour no rack or crane part uses.
-const DISK = '#3FB8E8';
+const DISK = '#5E8FA3';
 
 // Education: learning path as three steps, system-monitoring screens.
 const steps = [
@@ -29,10 +45,26 @@ const steps = [
   { x: 280, y: 50, label: 'DevOps', fill: tone.teal },
 ];
 const bars = [14, 26, 20, 34, 28, 38, 24, 32];
-const rolling = [5, 12, 13, 20, 27];
-const pods = Array.from({ length: 32 }, (_, i) => ({
-  x: 5 + (i % 8) * 16.5, y: 16 + Math.floor(i / 8) * 14, roll: rolling.indexOf(i),
-}));
+// Laptop terminal: [y, prompt, command | columns, colours]
+const termRows: Array<{ y: number; cols: Array<[number, string, string]> }> = [
+  { y: 22, cols: [[6, '$', '#8fd0b8'], [13, 'kubectl get pods', '#F3F5F6']] },
+  { y: 32, cols: [[6, 'NAME', '#6c7c87'], [52, 'READY', '#6c7c87'], [80, 'STATUS', '#6c7c87']] },
+  { y: 41, cols: [[6, 'api-7f9c', '#F3F5F6'], [52, '1/1', '#F3F5F6'], [80, 'Running', '#8fd0b8']] },
+  { y: 50, cols: [[6, 'web-5d8b', '#F3F5F6'], [52, '1/1', '#F3F5F6'], [80, 'Running', '#8fd0b8']] },
+  { y: 59, cols: [[6, 'worker-0', '#F3F5F6'], [52, '0/1', '#F3F5F6'], [80, 'Pending', '#E8B10A']] },
+  { y: 70, cols: [[6, '$', '#8fd0b8']] },
+];
+const k8sNodes = [
+  { x: 792, d: 0, roll: 4, name: 'node-1' },
+  { x: 846, d: 3, roll: 2, name: 'node-2' },
+  { x: 900, d: 6, roll: 7, name: 'node-3' },
+];
+const podTones = [tone.navy, tone.teal, tone.rust, tone.gold, tone.purple];
+const wheel = Array.from({ length: 7 }, (_, i) => {
+  const a = -Math.PI / 2 + (i * 2 * Math.PI) / 7;
+  return { x: Math.cos(a) * 8, y: Math.sin(a) * 8 };
+});
+const sheets = [0, 1, 2];
 const tiles = [
   { x: 6, color: '#3fa387', d: 0 },
   { x: 71, color: '#E8B10A', d: 1.3 },
@@ -40,7 +72,7 @@ const tiles = [
 ];
 ---
 <div class:list={['tech-scene', scene]} aria-hidden="true">
-  <svg viewBox={scene === 'education' ? '0 0 1136 150' : '0 0 1136 170'} preserveAspectRatio="xMinYMax slice" focusable="false">
+  <svg viewBox={scene === 'cluster' ? '0 0 1136 170' : '0 0 1136 150'} preserveAspectRatio="xMinYMax slice" focusable="false">
     <defs>
       <pattern id={scene + '-ridge'} width="5" height="5" patternUnits="userSpaceOnUse">
         <path d="M1 0v5" stroke="rgba(0,0,0,.25)" stroke-width="2"/>
@@ -74,10 +106,29 @@ const tiles = [
           </g>
         </g>
 
+        <g class="edu-star" transform="translate(312 24)"><path d="M0 -6L1.8 -1.8L6 -1.5L2.8 1.4L3.8 6L0 3.6L-3.8 6L-2.8 1.4L-6 -1.5L-1.8 -1.8Z" fill={tone.gold} stroke-width="1.2"/></g>
+        <g class="edu-star s2" transform="translate(372 12) scale(.8)"><path d="M0 -6L1.8 -1.8L6 -1.5L2.8 1.4L3.8 6L0 3.6L-3.8 6L-2.8 1.4L-6 -1.5L-1.8 -1.8Z" fill={tone.gold} stroke-width="1.2"/></g>
+        <g class="edu-star s3" transform="translate(420 56) scale(.7)"><path d="M0 -6L1.8 -1.8L6 -1.5L2.8 1.4L3.8 6L0 3.6L-3.8 6L-2.8 1.4L-6 -1.5L-1.8 -1.8Z" fill={tone.gold} stroke-width="1.2"/></g>
+
         <g class="edu-glyph" font-family={MONO} font-size="15" font-weight="700" stroke="none">
           <text x="60" y="34" fill={tone.navy}>&lt;/&gt;</text>
           <text class="g2" x="415" y="86" fill={tone.rust}>{'{ }'}</text>
           <text class="g3" x="418" y="124" fill={tone.teal}>$_</text>
+        </g>
+
+        <path d="M410 137H1020" stroke-width="1.5"/>
+        <path class="bus" d="M410 137H1020" stroke="#3fa387" stroke-width="2.5" stroke-dasharray="6 66"/>
+
+        <g transform="translate(96 4)">
+          <path d="M10 30H40C48 30 50 20 43 17C44 9 34 5 28 10C22 3 10 6 11 14C3 14 2 30 10 30Z" fill="#F3F5F6"/>
+          <path class="cloud-up" d="M26 26V14M21 18l5-5 5 5" stroke={tone.teal} stroke-width="2.5" stroke-linecap="round"/>
+        </g>
+
+        <g transform="translate(722 118)">
+          <path d="M16 5h4a4 4 0 0 1 0 9h-4" stroke-width="2"/>
+          <rect width="17" height="22" rx="2" fill={tone.rust}/>
+          <path class="steam" d="M5 -4c-3-4 3-6 0-10" stroke="#6c7c87" stroke-width="1.5" stroke-linecap="round"/>
+          <path class="steam s2" d="M11 -4c-3-4 3-6 0-10" stroke="#6c7c87" stroke-width="1.5" stroke-linecap="round"/>
         </g>
 
         <g transform="translate(490 4)">
@@ -124,11 +175,22 @@ const tiles = [
             <rect width="138" height="82" fill={INK}/>
             <rect width="138" height="10" fill="#202c35"/>
             <circle cx="7" cy="5" r="1.8" fill={tone.rust}/><circle cx="13" cy="5" r="1.8" fill={tone.gold}/><circle cx="19" cy="5" r="1.8" fill="#8fd0b8"/>
-            <rect x="30" y="3.5" width="44" height="3" fill="#6c7c87"/>
-            {pods.map(pd => <rect class={pd.roll >= 0 ? 'pod roll' : 'pod'} style={pd.roll >= 0 ? `--d:${pd.roll * 1.3}s` : undefined} x={pd.x} y={pd.y} width="12" height="10" fill="#3fa387"/>)}
-            <rect x="5" y="73" width="70" height="3" fill="#6c7c87"/>
-            <rect class="alert" x="100" y="72" width="33" height="5" fill={tone.rust}/>
+            <text x="30" y="7" font-family={MONO} font-size="5.5" fill="#6c7c87">zsh · prod-cluster</text>
+            {termRows.map((row, i) => <g class="tline" style={`--i:${i}`}>
+              {row.cols.map(([x, t, c]) => <text x={x} y={row.y} font-family={MONO} font-size="6.5" font-weight="600" fill={c}>{t}</text>)}
+              {i === termRows.length - 1 && <rect class="caret" x="14" y="64.5" width="4" height="7" fill="#F3F5F6"/>}
+            </g>)}
           </g>
+        </g>
+
+        <g transform="translate(978 80)">
+          <rect width="42" height="60" fill="#E8ECEE"/>
+          <rect x="-3" y="56" width="48" height="4" fill={INK} stroke="none"/>
+          {[0, 1, 2, 3].map(i => <g>
+            <rect x="5" y={6 + i * 13} width="32" height="9" fill={INK} stroke="none"/>
+            <rect x="8" y={9 + i * 13} width="14" height="3" fill="#33424c" stroke="none"/>
+            <circle class="led" style={`--delay:${i * .5}s`} cx="31" cy={10.5 + i * 13} r="2" fill={tone.teal} stroke="none"/>
+          </g>)}
         </g>
 
         <g transform="translate(1030 92)">
@@ -138,12 +200,184 @@ const tiles = [
           <path d="M10 32v16M62 32v16M16 16v16M60 16v16M6 0v16M54 0v16" stroke="rgba(0,0,0,.35)" stroke-width="2"/>
         </g>
       </>}
+      {scene === 'posts' && <>
+        <rect x="0" y="140" width="1136" height="4" fill={INK} stroke="none"/>
+
+        <g transform="translate(50 28)">
+          <rect x="-12" y="104" width="194" height="8" rx="3" fill="#F3F5F6"/>
+          <rect x="70" y="104" width="30" height="3.5" fill={INK} stroke="none"/>
+          <rect width="170" height="104" rx="4" fill="#E8ECEE"/>
+          <g transform="translate(6 6)">
+            <rect width="158" height="92" fill={INK} stroke="none"/>
+            <rect width="158" height="10" fill="#202c35" stroke="none"/>
+            <circle cx="7" cy="5" r="1.8" fill={tone.rust} stroke="none"/><circle cx="13" cy="5" r="1.8" fill={tone.gold} stroke="none"/><circle cx="19" cy="5" r="1.8" fill="#8fd0b8" stroke="none"/>
+            <text x="30" y="7.5" font-family={MONO} font-size="5.5" fill="#6c7c87" stroke="none">git · portfolio</text>
+            <g fill="none" stroke-width="1.6" stroke-linecap="round">
+              <path d="M10 40H146" stroke="#6c7c87"/>
+              <path d="M34 40C42 40 46 26 56 26H92C102 26 106 40 114 40" stroke="#8fb8de"/>
+            </g>
+            <g stroke="none">
+              {[[14, 40], [34, 40], [114, 40], [130, 40]].map(([x, y]) => <circle cx={x} cy={y} r="3.4" fill="#8fd0b8"/>)}
+              {[[58, 26], [74, 26], [90, 26]].map(([x, y]) => <circle cx={x} cy={y} r="3.4" fill="#8fb8de"/>)}
+              <circle class="commit-new" cx="144" cy="40" r="4" fill="#E8B10A"/>
+              <text x="10" y="52" font-family={MONO} font-size="5.5" fill="#8fd0b8">main</text>
+              <text x="54" y="19" font-family={MONO} font-size="5.5" fill="#8fb8de">feature/post</text>
+              <rect x="0" y="57" width="158" height="1" fill="#33424c"/>
+            </g>
+            <g class="tline" style="--i:0" stroke="none">
+              <text x="8" y="68" font-family={MONO} font-size="6.5" font-weight="600" fill="#8fd0b8">$</text>
+              <text x="15" y="68" font-family={MONO} font-size="6.5" font-weight="600" fill="#F3F5F6">git push origin main</text>
+            </g>
+            <g class="tline" style="--i:2" stroke="none">
+              <text x="8" y="77" font-family={MONO} font-size="6.5" font-weight="600" fill="#E8B10A">&gt; pipeline #128 triggered</text>
+            </g>
+            <g class="tline" style="--i:4" stroke="none">
+              <text x="8" y="86" font-family={MONO} font-size="6.5" font-weight="600" fill="#8fd0b8">$</text>
+              <rect class="caret" x="15" y="80" width="4" height="7" fill="#F3F5F6"/>
+            </g>
+          </g>
+        </g>
+
+        <g class="post-glyph" font-family={MONO} font-size="13" font-weight="700" stroke="none">
+          <text x="292" y="56" fill={tone.teal}>#lint</text>
+          <text class="g2" x="352" y="80" fill={tone.navy}>#test</text>
+          <text class="g3" x="540" y="60" fill={tone.rust}>#scan</text>
+          <text class="g2" x="610" y="82" fill={tone.purple}>#deploy</text>
+        </g>
+
+        <rect x="250" y="118" width="470" height="8" fill={INK} stroke="none"/>
+        <path class="belt-run" d="M256 122H714" stroke="#6c7c87" stroke-width="2" stroke-dasharray="6 8"/>
+        <circle cx="250" cy="122" r="7" fill="#6d7b84"/><circle cx="720" cy="122" r="7" fill="#6d7b84"/>
+        <rect x="290" y="126" width="6" height="14" fill={INK} stroke="none"/>
+        <rect x="480" y="126" width="6" height="14" fill={INK} stroke="none"/>
+        <rect x="670" y="126" width="6" height="14" fill={INK} stroke="none"/>
+
+        {sheets.map(i => <g transform="translate(262 0)">
+          <g class="sheet" style={`--d:${-i * 3}s; --sx:${i * 150}px`}>
+            <path d="M0 86h20l8 8v24H0z" fill="#F3F5F6"/>
+            <path d="M20 86v8h8" stroke-width="1.5"/>
+            <rect x="5" y="98" width="16" height="2" fill="#6c7c87" stroke="none"/>
+            <rect x="5" y="104" width="12" height="2" fill="#6c7c87" stroke="none"/>
+            <g class="sheet-ok" style={`--d:${-i * 3}s`}>
+              <circle cx="22" cy="112" r="5.5" fill={tone.teal} stroke-width="1.2"/>
+              <path d="M19.5 112l2 2 3.2-4" stroke="#F3F5F6" stroke-width="1.4" stroke-linecap="round"/>
+            </g>
+          </g>
+        </g>)}
+
+        {[398, 514].map(x => <g>
+          {[0, 1, 2, 3].map(k => <rect x={x + k * 1.6} y="88" width="1.4" height="30" fill="#33424c" stroke="none"/>)}
+        </g>)}
+
+        <g>
+          <rect x="486" y="44" width="12" height="18" fill="#6d7b84"/>
+          <rect x="404" y="60" width="110" height="58" fill={tone.navy}/>
+          <rect x="405" y="61" width="108" height="56" fill={`url(#${scene}-ridge)`} stroke="none"/>
+          <rect x="414" y="68" width="76" height="26" fill={INK}/>
+          {[0, 1, 2].map(i => <g>
+            <circle class="step" style={`--i:${i}`} cx="423" cy={75 + i * 8} r="2.4" fill="#8fd0b8" stroke="none"/>
+            <rect x="430" y={73.5 + i * 8} width={34 - i * 6} height="3" fill="#6c7c87" stroke="none"/>
+          </g>)}
+          <rect class="scan" x="418" y="70" width="3" height="22" fill="#8fd0b8" stroke="none"/>
+          <rect x="414" y="100" width="76" height="12" fill={INK} stroke="none"/>
+          <text x="452" y="109" text-anchor="middle" font-family={MONO} font-size="8" font-weight="700" letter-spacing="1.5" fill="#F3F5F6" stroke="none">BUILD</text>
+          <circle class="led" style="--delay:0s" cx="502" cy="72" r="2.6" fill={tone.teal} stroke="none"/>
+          <circle class="led" style="--delay:.8s" cx="502" cy="82" r="2.6" fill={tone.gold} stroke="none"/>
+          <path class="steam" d="M492 40c-3-4 3-6 0-10" stroke="#6c7c87" stroke-width="1.5" stroke-linecap="round"/>
+          <path class="steam s2" d="M496 40c-3-4 3-6 0-10" stroke="#6c7c87" stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M424 60v-4h28v4" fill="#6d7b84"/>
+          <g transform="translate(428 50)"><g class="gear">
+            <circle r="9" stroke={tone.gold} stroke-width="5" stroke-dasharray="4.4 4.4"/>
+            <circle r="6.5" fill={tone.gold}/><circle r="2" fill={INK} stroke="none"/>
+          </g></g>
+          <g transform="translate(446 54)"><g class="gear rev">
+            <circle r="6" stroke={tone.gold} stroke-width="4" stroke-dasharray="3.1 3.1"/>
+            <circle r="4" fill={tone.gold}/><circle r="1.4" fill={INK} stroke="none"/>
+          </g></g>
+        </g>
+
+        {k8sNodes.map(n => <g>
+          <path d={`M781 54C${n.x + 13} 54 ${n.x + 23} 62 ${n.x + 23} 84`} stroke-width="1.5"/>
+          <path class="link" d={`M781 54C${n.x + 13} 54 ${n.x + 23} 62 ${n.x + 23} 84`} stroke="#3fa387" stroke-width="2.5" stroke-dasharray="4 30"/>
+        </g>)}
+
+        <g>
+          <path d="M755 140L760 62M777 140L772 62" stroke-width="2.5"/>
+          <path d="M756.4 118H775.6M757.8 96H774.2M759.1 76H772.9M756.4 118L774.2 96M775.6 118L757.8 96M757.8 96L772.9 76M774.2 96L759.1 76" stroke-width="1.4"/>
+          <rect x="750" y="138" width="32" height="2" fill={INK} stroke="none"/>
+          <rect x="751" y="48" width="30" height="14" fill={tone.navy}/>
+          <rect x="755" y="51" width="22" height="4" fill={INK} stroke="none"/>
+          <text x="766" y="60.5" text-anchor="middle" font-family={MONO} font-size="5" font-weight="700" letter-spacing=".6" fill="#F3F5F6" stroke="none">CTRL</text>
+          <g transform="translate(766 38)"><g class="gear slow" stroke={tone.gold} stroke-width="1.8">
+            <circle r="8" fill="none"/>
+            {wheel.map(w => <g><path d={`M0 0L${w.x.toFixed(2)} ${w.y.toFixed(2)}`}/><circle cx={w.x.toFixed(2)} cy={w.y.toFixed(2)} r="1.7" fill={tone.gold} stroke="none"/></g>)}
+          </g></g>
+        </g>
+
+        {k8sNodes.map((n, ni) => <g transform={`translate(${n.x} 0)`}>
+          <text x="23" y="78" text-anchor="middle" font-family={MONO} font-size="5.5" font-weight="700" fill="#6c7c87" stroke="none">{n.name}</text>
+          <rect x="0" y="84" width="2" height="56" fill={INK} stroke="none"/>
+          <rect x="44" y="84" width="2" height="56" fill={INK} stroke="none"/>
+          {[84, 102, 120, 138].map(y => <rect x="0" y={y} width="46" height="2" fill={INK} stroke="none"/>)}
+          {[0, 1, 2, 3, 4, 5, 6, 7, 8].map(k => <g>
+            <rect class={k === n.roll ? 'pod-roll' : undefined} style={k === n.roll ? `--d:${n.d}s` : undefined} x={3 + (k % 3) * 13.5} y={88 + Math.floor(k / 3) * 18} width="12" height="14" fill={podTones[(k + ni * 2) % 5]} stroke-width="1.2"/>
+            <rect x={4 + (k % 3) * 13.5} y={89 + Math.floor(k / 3) * 18} width="10" height="12" fill={`url(#${scene}-ridge)`} stroke="none"/>
+          </g>)}
+        </g>)}
+
+        <g transform="translate(964 56)">
+          <rect width="46" height="84" rx="6" fill={INK}/>
+          <rect x="3" y="3" width="40" height="78" rx="4" fill="#F3F5F6" stroke="none"/>
+          <rect x="16" y="5" width="14" height="3" rx="1.5" fill={INK} stroke="none"/>
+          <g stroke="none">
+            <rect x="7" y="13" width="22" height="3" fill={INK}/>
+            <rect x="7" y="20" width="32" height="16" fill={tone.rust}/>
+            <path d="M7 36l9-8 7 5 5-4 11 7z" fill="#d98a76"/>
+            <rect x="7" y="40" width="30" height="3.5" fill={INK}/>
+            <rect x="7" y="47" width="22" height="3" fill="#6c7c87"/>
+            <rect x="7" y="53" width="26" height="3" fill="#6c7c87"/>
+            <rect class="new-badge" x="7" y="60" width="16" height="8" fill={tone.gold}/>
+            <text x="15" y="66" text-anchor="middle" font-family={MONO} font-size="5.5" font-weight="700" fill={INK}>NEW</text>
+            <rect x="7" y="72" width="32" height="5" fill="#E8ECEE"/>
+          </g>
+          <g class="notif" stroke-width="1.5">
+            <rect x="-6" y="-18" width="58" height="13" rx="3" fill="#FFFFFF"/>
+            <circle cx="3" cy="-11.5" r="2.5" fill="#3fa387" stroke="none"/>
+            <text x="9" y="-8.5" font-family={MONO} font-size="6" font-weight="700" fill={INK} stroke="none">deployed</text>
+          </g>
+        </g>
+
+        <g stroke-width="2.5">
+          <path d="M1032 140L1050 52L1068 140"/>
+          <path d="M1036 124H1064M1040 108H1060M1043 92H1057M1046 76H1054" stroke-width="2"/>
+          <path d="M1036 124L1060 108L1040 108L1057 92L1043 92L1054 76" stroke-width="1.2"/>
+        </g>
+        <circle class="led" style="--delay:0s" cx="1050" cy="48" r="4" fill={tone.gold}/>
+        <circle class="wave" cx="1050" cy="48" r="24" stroke={tone.teal} stroke-width="2"/>
+        <circle class="wave w2" cx="1050" cy="48" r="24" stroke={tone.teal} stroke-width="2"/>
+        <circle class="wave w3" cx="1050" cy="48" r="24" stroke={tone.teal} stroke-width="2"/>
+
+        <g transform="translate(1086 104)">
+          <rect width="34" height="34" rx="4" fill={tone.gold}/>
+          <circle cx="9" cy="25" r="3" fill={INK} stroke="none"/>
+          <path d="M7 15a12 12 0 0 1 12 12M7 7a20 20 0 0 1 20 20" stroke-width="2.5" stroke-linecap="round"/>
+        </g>
+      </>}
       {scene === 'cluster' && <>
-        <rect x="16" y="14" width="8" height="146" fill={INK}/>
-        <rect x="1112" y="14" width="8" height="146" fill={INK}/>
-        <rect x="12" y="6" width="1112" height="8" fill={INK}/>
         <rect x="0" y="160" width="1136" height="4" fill={INK} stroke="none"/>
-        <path class="bus" d="M100 52H1010" stroke={tone.teal} stroke-width="2.5" stroke-dasharray="4 8"/>
+        <g stroke={INK} stroke-width="1.5">
+          <rect x="12" y="2" width="1112" height="3" fill={INK} stroke="none"/>
+          <rect x="12" y="11" width="1112" height="3" fill={INK} stroke="none"/>
+          <path d={beamTruss}/>
+          <rect x="14" y="14" width="3" height="140" fill={INK} stroke="none"/><rect x="27" y="14" width="3" height="140" fill={INK} stroke="none"/>
+          <rect x="1106" y="14" width="3" height="140" fill={INK} stroke="none"/><rect x="1119" y="14" width="3" height="140" fill={INK} stroke="none"/>
+          <path d={legL}/><path d={legR}/>
+          <rect x="8" y="154" width="26" height="6" fill={INK} stroke="none"/><rect x="1102" y="154" width="26" height="6" fill={INK} stroke="none"/>
+        </g>
+        {hangers.map(x => <path d={`M${x} 14V46`} stroke-width="1.5"/>)}
+        <rect x="64" y="46" width="860" height="8" fill="#6d7b84"/>
+        <rect x="65" y="47" width="858" height="6" fill={`url(#${scene}-ridge)`} stroke="none"/>
+        <path class="bus" d="M66 50H922" stroke="#9fd8c4" stroke-width="2.5" stroke-dasharray="8 64"/>
         {racks.map((r, i) => <g transform={`translate(${r.x} 60)`}>
           <path d="M42 -8v8" stroke={tone.teal} stroke-width="2.5"/>
           <rect width="84" height="100" fill={r.fill}/>
@@ -189,32 +423,60 @@ const tiles = [
   .tech-scene { overflow: hidden; pointer-events: none; width: 100%; }
   svg { display: block; }
   .tech-scene > svg { width: 100%; height: auto; min-height: 130px; }
-  .edu-flag, .bar, .meter { transform-box: fill-box; transform-origin: left center; }
+  .edu-flag, .bar, .meter, .steam, .md-line { transform-box: fill-box; transform-origin: left center; }
+
+  .gear, .wave, .commit-new { transform-box: fill-box; transform-origin: center; }
 
   /* Resting pose (also used for reduced motion): the work is done. */
   .edu-hop { transform: translate(340px, 50px); }
   .cluster-trolley { transform: translateX(-738px); }
   .cluster-hoist { transform: translateY(0); }
   .cluster-carried { opacity: 0; }
+  .sheet { transform: translateX(var(--sx, 0px)); }
+  .wave { opacity: 0; }
 
   @media (prefers-reduced-motion: no-preference) {
     .edu-hop { animation: edu-hop 14s ease-in-out infinite; }
     .edu-fade { animation: edu-fade 14s linear infinite; }
     .edu-flag { animation: edu-flag 14s ease-out infinite; }
+    .cloud-up { animation: cloud-up 2.4s ease-in-out infinite; }
+    .steam { animation: steam 3s ease-in-out infinite; }
+    .steam.s2 { animation-delay: -1.5s; }
+    .edu-star { animation: star-pop 14s ease-in-out infinite; }
+    .edu-star.s2 { animation-delay: .35s; }
+    .edu-star.s3 { animation-delay: .7s; }
     .chart-a { animation: chart-scroll 5s linear infinite; }
     .chart-b { animation: chart-scroll 8s linear infinite; }
     .bar { animation: bar-pulse 2.6s ease-in-out infinite; animation-delay: calc(var(--i) * -.37s); }
     .meter { animation: meter 6s ease-in-out infinite alternate; animation-delay: calc(var(--d) * -1); }
-    .pod.roll { animation: pod-roll 8s ease-in-out infinite; animation-delay: var(--d); }
-    .alert { animation: blink 1.4s steps(1) infinite; }
-    .edu-glyph text { animation: glyph-bob 3.4s ease-in-out infinite alternate; }
-    .edu-glyph .g2 { animation-delay: -1.2s; }
-    .edu-glyph .g3 { animation-delay: -2.1s; }
+    .tline { animation: term-line 13s steps(1) infinite; animation-delay: calc(var(--i) * .9s); }
+    .caret { animation: blink 1s steps(1) infinite; }
+    .edu-glyph text, .post-glyph text { animation: glyph-bob 3.4s ease-in-out infinite alternate; }
+    .edu-glyph .g2, .post-glyph .g2 { animation-delay: -1.2s; }
+    .edu-glyph .g3, .post-glyph .g3 { animation-delay: -2.1s; }
+    .md-line { animation: md-type 11s ease-out infinite; animation-delay: calc(var(--i) * .5s); }
+    .commit-new { animation: commit-pulse 1.4s ease-in-out infinite alternate; }
+    .pod-roll { animation: pod-roll 9s ease-in-out infinite; animation-delay: var(--d); }
+    .notif { animation: notif-pop 9s ease-out infinite; }
+    .new-badge { animation: blink 1.6s steps(1) infinite; }
+    .gear { animation: gear-spin 5s linear infinite; }
+    .gear.slow { animation-duration: 14s; }
+    .link { animation: link-flow 1.4s linear infinite; }
+    .gear.rev { animation-direction: reverse; animation-duration: 3.4s; }
+    .scan { animation: scan 1.8s ease-in-out infinite alternate; }
+    .step { animation: step-on 2.4s steps(1) infinite; animation-delay: calc(var(--i) * .6s); }
+    .belt-run { animation: belt-run .9s linear infinite; }
+    .sheet { animation: sheet-run 9s linear infinite; animation-delay: var(--d); }
+    .sheet-ok { animation: sheet-ok 9s linear infinite; animation-delay: var(--d); }
+    .post-card { animation: post-flash 9s ease-out infinite; animation-delay: var(--d); }
+    .wave { animation: wave-out 3s ease-out infinite; }
+    .wave.w2 { animation-delay: -1s; }
+    .wave.w3 { animation-delay: -2s; }
     .cluster-trolley { animation: cl-trolley 24s ease-in-out infinite; }
     .cluster-hoist { animation: cl-hoist 24s ease-in-out infinite; }
     .cluster-carried { animation: cl-carried 24s linear infinite; }
     .cluster-slot { animation: cl-slot 24s linear infinite; }
-    .bus { animation: bus-flow 1.6s linear infinite; }
+    .bus { animation: bus-flow 3.2s linear infinite; }
     .led { animation: heartbeat 2s var(--delay) ease-in-out infinite alternate; }
   }
 
@@ -231,18 +493,36 @@ const tiles = [
   }
   @keyframes edu-fade { 0%, 84% { opacity: 1; } 90%, 96% { opacity: 0; } 100% { opacity: 1; } }
   @keyframes edu-flag { 0%, 40% { transform: scaleX(0); } 50%, 88% { transform: scaleX(1); } 92%, 100% { transform: scaleX(0); } }
+  @keyframes cloud-up { 0% { transform: translateY(5px); opacity: 0; } 35%, 65% { opacity: 1; } 100% { transform: translateY(-5px); opacity: 0; } }
+  @keyframes steam { 0% { transform: translateY(2px); opacity: 0; } 40% { opacity: .9; } 100% { transform: translateY(-6px); opacity: 0; } }
+  @keyframes star-pop { 0%, 40% { opacity: 0; } 46%, 52% { opacity: 1; } 58%, 64% { opacity: .35; } 70%, 84% { opacity: 1; } 90%, 100% { opacity: 0; } }
   @keyframes chart-scroll { to { transform: translateX(-92px); } }
   @keyframes bar-pulse { 0%, 100% { transform: scaleY(.35); } 50% { transform: scaleY(1); } }
   @keyframes meter { from { transform: scaleX(.3); } to { transform: scaleX(.92); } }
-  @keyframes pod-roll { 0%, 18%, 100% { fill: #3fa387; } 28%, 58% { fill: #E8B10A; } 70% { fill: #3fa387; } }
-  @keyframes blink { 50% { opacity: .15; } }
+  @keyframes term-line { 0% { opacity: 0; } 1%, 88% { opacity: 1; } 94%, 100% { opacity: 0; } }
+  @keyframes blink { 50% { opacity: 0; } }
   @keyframes glyph-bob { from { transform: translateY(-4px); } to { transform: translateY(5px); } }
+
+  /* Posts: write markdown, push it through the build gate, see it published, broadcast the feed. */
+  @keyframes md-type { 0% { transform: scaleX(0); } 12%, 82% { transform: scaleX(1); } 92%, 100% { transform: scaleX(0); } }
+  @keyframes scan { to { transform: translateX(66px); } }
+  @keyframes step-on { 0% { opacity: .25; } 25%, 100% { opacity: 1; } }
+  @keyframes link-flow { to { stroke-dashoffset: -34; } }
+  @keyframes commit-pulse { from { transform: scale(.8); } to { transform: scale(1.4); } }
+  @keyframes pod-roll { 18%, 58% { fill: #E8B10A; } }
+  @keyframes notif-pop { 0%, 3% { opacity: 0; transform: translateY(6px); } 10%, 34% { opacity: 1; transform: translateY(0); } 44%, 100% { opacity: 0; transform: translateY(-3px); } }
+  @keyframes gear-spin { to { transform: rotate(360deg); } }
+  @keyframes belt-run { to { stroke-dashoffset: -14; } }
+  @keyframes sheet-run { 0% { transform: translateX(0); opacity: 0; } 4% { opacity: 1; } 90% { opacity: 1; } 100% { transform: translateX(440px); opacity: 0; } }
+  @keyframes sheet-ok { 0%, 56% { opacity: 0; } 60%, 100% { opacity: 1; } }
+  @keyframes post-flash { 0% { transform: translateX(8px); opacity: .4; } 8% { transform: translateX(0); opacity: 1; } 100% { transform: translateX(0); opacity: 1; } }
+  @keyframes wave-out { 0% { transform: scale(.2); opacity: .9; } 100% { transform: scale(1); opacity: 0; } }
 
   /* Blueprints: a new node comes off the cart and is racked into the empty slot. */
   @keyframes cl-trolley { 0%, 20% { transform: translateX(0); } 55%, 78% { transform: translateX(-738px); } 95%, 100% { transform: translateX(0); } }
   @keyframes cl-hoist { 0%, 6% { transform: translateY(96px); } 20%, 55% { transform: translateY(0); } 66%, 69% { transform: translateY(78px); } 78%, 95% { transform: translateY(0); } 100% { transform: translateY(96px); } }
   @keyframes cl-carried { 0%, 65% { opacity: 1; } 66%, 98% { opacity: 0; } 100% { opacity: 1; } }
   @keyframes cl-slot { 0%, 65% { opacity: 0; } 66%, 96% { opacity: 1; } 99%, 100% { opacity: 0; } }
-  @keyframes bus-flow { to { stroke-dashoffset: -12; } }
+  @keyframes bus-flow { to { stroke-dashoffset: -72; } }
   @keyframes heartbeat { to { fill: #8fd0b8; } }
 </style>

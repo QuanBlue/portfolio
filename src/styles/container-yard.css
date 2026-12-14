@@ -1133,17 +1133,17 @@ select:focus-visible {
   position: absolute;
   pointer-events: none;
   inset: var(--waterline) 0 0;
-  /* Back swell (slow, drifts left), mid ripples (drift right), deep water body. */
+  /* Back swell, drifting ripple strokes, then the deep water body (it overlaps the swell: no seams). */
   background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='14' viewBox='0 0 160 14'%3E%3Cpath d='M0 9Q20 0 40 9T80 9T120 9T160 9V14H0Z' fill='%2394c4ca'/%3E%3C/svg%3E") 0 0 / 160px 14px repeat-x,
-    radial-gradient(ellipse at 50% 100%, #73adb5 69%, transparent 72%) 0 7px / 48px 7px repeat-x,
-    linear-gradient(#73adb5, #5f9ea9 55%, #5a99a4) 0 14px / 100% calc(100% - 14px) no-repeat;
-  animation: voyage-swell 7s linear infinite;
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='18' viewBox='0 0 260 18'%3E%3Cpath d='M0 11C40 1 80 1 120 11S200 21 260 11V18H0Z' fill='%238cc0c6'/%3E%3C/svg%3E") 0 0 / 260px 18px repeat-x,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='56' viewBox='0 0 180 56'%3E%3Cg fill='none' stroke='%2395c6cc' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M12 12q11-6 22 0'/%3E%3Cpath d='M96 30q15-7 30 0'/%3E%3Cpath d='M146 10q9-5 18 0'/%3E%3Cpath d='M50 46q12-6 24 0'/%3E%3C/g%3E%3C/svg%3E") 0 22px / 180px 56px repeat,
+    linear-gradient(#73adb5, #5a99a4) 0 10px / 100% calc(100% - 10px) no-repeat;
+  animation: voyage-swell 16s linear infinite;
 }
 @keyframes voyage-swell {
-  to { background-position: -160px 0, 48px 7px, 0 14px; }
+  to { background-position: -260px 0, -180px 22px, 0 10px; }
 }
-/* Front wave: crest band that rolls across and heaves, laps over the hull. */
+/* Front swell: same colour as the water, so only its silhouette shows; rolls and heaves against the back swell. */
 .voyage::after {
   content: "";
   position: absolute;
@@ -1152,18 +1152,16 @@ select:focus-visible {
   left: 0;
   right: 0;
   top: calc(var(--waterline) - 5px);
-  height: 22px;
-  background:
-    radial-gradient(ellipse 16px 2.5px at 24px 4px, rgba(255, 255, 255, 0.75) 98%, transparent) 0 9px / 150px 22px repeat-x,
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='18' viewBox='0 0 96 18'%3E%3Cpath d='M0 9Q12 1 24 9T48 9T72 9T96 9V18H0Z' fill='%234f8f9b' fill-opacity='.9'/%3E%3C/svg%3E") 0 4px / 96px 18px repeat-x;
-  animation: voyage-roll 3.6s linear infinite, voyage-heave 2.4s ease-in-out infinite alternate;
+  height: 17px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='17' viewBox='0 0 150 17'%3E%3Cpath d='M0 10C20 2 40 2 62 9S104 17 150 10V17H0Z' fill='%2373adb5'/%3E%3C/svg%3E") 0 0 / 150px 17px repeat-x;
+  animation: voyage-roll 9s linear infinite, voyage-heave 3.4s ease-in-out infinite alternate;
 }
 @keyframes voyage-roll {
-  to { background-position: -150px 9px, -96px 4px; }
+  to { background-position: 150px 0; }
 }
 @keyframes voyage-heave {
   from { transform: translateY(-2px); }
-  to { transform: translateY(3px); }
+  to { transform: translateY(2px); }
 }
 @media (prefers-reduced-motion: reduce) {
   .voyage::before,
@@ -1184,7 +1182,6 @@ select:focus-visible {
   width: calc(var(--tp, 0) * var(--voyage-max, 1) * 80%);
   background: #1B232B;
   border-radius: 3px;
-  transition: width 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 .voyage-port {
   position: absolute;
@@ -1252,11 +1249,13 @@ select:focus-visible {
 .ship {
   position: absolute;
   top: 34px;
-  left: calc(16px + var(--tp, 0) * var(--voyage-max, 1) * (100% - var(--ship-w, 240px) - 32px));
+  left: 16px;
+  /* --ship-x is eased every frame by script; translate stays on the compositor. */
+  translate: var(--ship-x, 0px) 0;
+  will-change: translate;
   margin-left: 0;
   width: 240px;
   height: 120px;
-  transition: left 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 .ship-bob {
   position: absolute;
@@ -1412,7 +1411,7 @@ select:focus-visible {
   width: 78px;
   height: 8px;
   z-index: 0;
-  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.9) 0 10px, transparent 10px 18px);
+  background: repeating-linear-gradient(90deg, rgba(143, 191, 199, 0.9) 0 10px, transparent 10px 18px);
   border-radius: 4px;
   opacity: 0.85;
   animation: wake 1s linear infinite;
@@ -6874,9 +6873,19 @@ table.tb {
 }
 
 /* The distant quay sits behind the interactive cargo. */
+.hero-sec {
+  /* Yard floor in front of the distant quay. */
+  background: linear-gradient(transparent calc(100% - 30px), #dfe6e9 0);
+}
+.hero-inner {
+  /* Positioned so the cargo and copy always paint over the quay behind them. */
+  position: relative;
+  z-index: 1;
+}
 .harbor-horizon {
   position: absolute;
-  inset: auto 0 0;
+  z-index: 0;
+  inset: auto 0 30px;
   height: clamp(48px, 8vw, 100px);
   pointer-events: none;
   color: #b8c8cd;

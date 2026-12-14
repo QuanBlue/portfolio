@@ -267,6 +267,7 @@ const jsonLd = [
             <h2 class="stencil wipe yard-h2">Latest Posts</h2>
             <a href="/blog/">View all articles</a>
           </div>
+          <TechScene scene="posts" />
           <div class="board">
             <div class="board-cols" aria-hidden="true">
               <span>Voyage</span>
@@ -402,6 +403,43 @@ const jsonLd = [
 
   const backToTop = root?.querySelector<HTMLElement>('.back-to-top');
   let previousVoyageProgress = 0;
+
+  // The ship follows scroll through a per-frame ease, so wheel notches glide instead of stepping.
+  let voyageTarget = 0;
+  let voyageCurrent = 0;
+  let voyageRaf = 0;
+  let voyageLast = 0;
+  function paintVoyage() {
+    const tl = root?.querySelector<HTMLElement>('.tl-wrap');
+    if (!tl) return;
+    const ship = tl.querySelector<HTMLElement>('.ship');
+    tl.style.setProperty('--tp', voyageCurrent.toFixed(4));
+    if (!ship) return;
+    const max = Number.parseFloat(getComputedStyle(tl).getPropertyValue('--voyage-max')) || 1;
+    const travel = Math.max(0, tl.clientWidth - ship.getBoundingClientRect().width - 32);
+    ship.style.setProperty('--ship-x', `${(voyageCurrent * max * travel).toFixed(2)}px`);
+  }
+  function stepVoyage(now: number) {
+    const dt = Math.min(0.05, Math.max(0.001, (now - (voyageLast || now)) / 1000));
+    voyageLast = now;
+    const diff = voyageTarget - voyageCurrent;
+    voyageCurrent = Math.abs(diff) < 0.0004 ? voyageTarget : voyageCurrent + diff * (1 - Math.exp(-dt / 0.14));
+    paintVoyage();
+    if (voyageCurrent === voyageTarget) {
+      voyageRaf = 0;
+      voyageLast = 0;
+      return;
+    }
+    voyageRaf = requestAnimationFrame(stepVoyage);
+  }
+  function startVoyageEase() {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      voyageCurrent = voyageTarget;
+      paintVoyage();
+      return;
+    }
+    if (!voyageRaf) voyageRaf = requestAnimationFrame(stepVoyage);
+  }
   function updateScrollProgress() {
     if (!root) return;
     const sy = window.scrollY || document.documentElement.scrollTop || 0;
@@ -423,7 +461,8 @@ const jsonLd = [
         tl.classList.toggle('returning', progress < previousVoyageProgress);
         previousVoyageProgress = progress;
       }
-      root.style.setProperty('--tp', String(progress));
+      voyageTarget = progress;
+      startVoyageEase();
       const ports = Array.from(tl.querySelectorAll('.voyage-port'));
       const current = ports.findIndex((port) => port.classList.contains('is-present'));
       ports.forEach((port, index) => {
@@ -575,10 +614,30 @@ const jsonLd = [
       crane.style.setProperty('--hy', `${y}px`);
     });
 
-    crane.addEventListener('mouseleave', () => {
+    const resetHook = () => {
       if (heroLatchBusy) return;
       crane.style.setProperty('--hx', '78%');
       crane.style.setProperty('--hy', '96px');
+    };
+    const headerBar = document.querySelector<HTMLElement>('.yard-header-bar');
+
+    crane.addEventListener('mouseleave', (e) => {
+      // Moving up into the sticky header is not leaving the yard: keep the hook where it is.
+      if (headerBar && (e.relatedTarget as Node | null) && headerBar.contains(e.relatedTarget as Node)) return;
+      resetHook();
+    });
+
+    // While the pointer is over the header, the hook keeps following it sideways.
+    headerBar?.addEventListener('mousemove', (e) => {
+      if (heroLatchBusy) return;
+      const r = crane.getBoundingClientRect();
+      if (r.bottom <= 0 || r.top > window.innerHeight) return;
+      crane.style.setProperty('--hx', `${Math.max(40, Math.min(r.width - 40, e.clientX - r.left))}px`);
+    });
+    headerBar?.addEventListener('mouseleave', (e) => {
+      const to = e.relatedTarget as Node | null;
+      if (to && crane.contains(to)) return;
+      resetHook();
     });
 
     crane.addEventListener('click', (e) => {
