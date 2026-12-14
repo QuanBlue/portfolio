@@ -1513,7 +1513,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
         title: `${pj.title} Cover Banner · View & Reposition`,
         src: pj.thumbnail,
         alt: `${pj.title} cover banner`,
-        aspect: '16 / 6',
+        aspect: '16 / 9',
         fit: 'cover',
         frame: pj.thumbnailFrame,
         onUploadClick: () => document.getElementById('p-upload-thumb')?.click(),
@@ -2714,7 +2714,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
                     wrapStyle: 'width: 112px; height: 112px',
                   })}
                 </div>
-                <div class="field" style="flex: 1 1 260px; max-width: 440px">
+                <div class="field" style="flex: 1 1 260px; max-width: 360px">
                   <label>Project cover banner (card header)</label>
                   ${renderFramedDropZone({
                     src: pj.thumbnail || '',
@@ -2722,11 +2722,11 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
                     mediaKey: 'proj-thumb',
                     fit: 'cover',
                     frame: pj.thumbnailFrame,
-                    placeholder: 'Upload cover banner (16:6)',
+                    placeholder: 'Upload cover banner (16:9)',
                     inputAttrs: 'id="p-upload-thumb"',
                     clearAttrs: 'id="p-clear-thumb"',
                     clearLabel: 'Remove cover banner',
-                    wrapStyle: 'width: 100%; aspect-ratio: 16 / 6',
+                    wrapStyle: 'width: 100%; aspect-ratio: 16 / 9',
                   })}
                 </div>
               </div>

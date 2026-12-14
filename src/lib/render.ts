@@ -663,13 +663,13 @@ export function renderProjectCards(projects: Project[]): string {
                   </div>
                 </div>
               </div>
-              <div class="proj-header-cta">
-                <button type="button" class="morebtn" data-open-project="${esc(p.id)}">View details →</button>
-              </div>
             </div>
             <div class="proj-details-below">
               <p class="proj-desc">${esc(p.shortDesc || p.description)}</p>
-              ${tagsHtml ? `<div class="proj-tag-list">${tagsHtml}</div>` : ''}
+              <div class="proj-footer-bar">
+                ${tagsHtml ? `<div class="proj-tag-list">${tagsHtml}</div>` : '<span></span>'}
+                <button type="button" class="morebtn" data-open-project="${esc(p.id)}">View details →</button>
+              </div>
             </div>
           </div>
         </article>
