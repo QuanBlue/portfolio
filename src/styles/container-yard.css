@@ -1114,11 +1114,23 @@ select:focus-visible {
   box-sizing: border-box;
   --ship-w: 240px;
   height: 248px;
-  border-radius: 6px;
-  background-color: #D3DDE2;
-  background-image: radial-gradient(ellipse 18px 5px at 18px 100%, transparent 70%, rgba(255, 255, 255, 0.55) 72%, transparent 78%);
-  background-size: 36px 22px;
-  box-shadow: inset 0 0 0 2px #1B232B;
+  --waterline: 140px;
+}
+.voyage::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: var(--waterline) 0 0;
+  background:
+    radial-gradient(ellipse at 50% 100%, #b9d9dd 69%, transparent 72%) 0 0 / 48px 7px repeat-x,
+    linear-gradient(#b9d9dd, transparent) 0 7px / 100% calc(100% - 7px) no-repeat;
+  animation: voyage-swell 7s linear infinite;
+}
+@keyframes voyage-swell {
+  to { background-position: 48px 0, 0 7px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .voyage::before { animation: none; }
 }
 .voyage-line {
   position: absolute;
@@ -6113,6 +6125,7 @@ table.tb {
   .voyage {
     height: 226px;
     --ship-w: 156px;
+    --waterline: 114px;
   }
   .voyage-line,
   .trail {
