@@ -96,6 +96,12 @@ export interface Certification {
   badge?: string;
 }
 
+export interface ImageFrame {
+  x: number;
+  y: number;
+  zoom: number;
+}
+
 export interface ExperienceItem {
   id: string;
   role: string;
@@ -108,6 +114,7 @@ export interface ExperienceItem {
   bullets: string[];
   tags?: string[];
   companyLogo?: string;
+  companyLogoFrame?: ImageFrame;
   companyUrl?: string;
   companyAbout?: string;
   location?: string;
@@ -125,12 +132,16 @@ export interface EducationItem {
   period?: string;
   description?: string;
   logo?: string;
+  logoFrame?: ImageFrame;
   badge?: string;
 }
 
 export interface ProjectMedia {
   src: string;
   caption?: string;
+  posX?: number;
+  posY?: number;
+  zoom?: number;
 }
 
 export interface Project {
@@ -147,7 +158,9 @@ export interface Project {
   link: string;
   websiteUrl?: string;
   icon?: string;
+  iconFrame?: ImageFrame;
   thumbnail?: string;
+  thumbnailFrame?: ImageFrame;
   media: ProjectMedia[];
   videoUrl?: string;
 }
@@ -164,6 +177,7 @@ export interface BlogPostItem {
   draft?: boolean;
   pinned?: boolean;
   coverImage?: string;
+  coverFrame?: ImageFrame;
   containerCode?: string;
   projectRepo?: string;
   content: string;
@@ -213,6 +227,33 @@ function clampFiniteNumber(val: unknown, min: number, max: number, fallback: num
   const n = typeof val === 'number' ? val : Number(val);
   if (!Number.isFinite(n)) return fallback;
   return Math.min(max, Math.max(min, n));
+}
+
+export function normalizeImageFrame(raw?: Partial<ImageFrame> | null): ImageFrame | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  return {
+    x: Math.round(clampFiniteNumber(raw.x, 0, 100, 50)),
+    y: Math.round(clampFiniteNumber(raw.y, 0, 100, 50)),
+    zoom: Number(clampFiniteNumber(raw.zoom, 1, 2.5, 1).toFixed(2)),
+  };
+}
+
+export function getImageFrameStyle(
+  frame?: Partial<ImageFrame> | null,
+  fit: 'cover' | 'contain' = 'cover',
+): string {
+  const x = clampFiniteNumber(frame?.x, 0, 100, 50);
+  const y = clampFiniteNumber(frame?.y, 0, 100, 50);
+  const zoom = clampFiniteNumber(frame?.zoom, 1, 2.5, 1);
+  if (fit === 'contain') {
+    if (x === 50 && y === 50 && zoom === 1) {
+      return 'object-fit: contain; object-position: 50% 50%;';
+    }
+    const tx = Number(((50 - x) * 0.8).toFixed(2));
+    const ty = Number(((50 - y) * 0.8).toFixed(2));
+    return `object-fit: contain; object-position: 50% 50%; transform: translate(${tx}%, ${ty}%) scale(${zoom}); transform-origin: 50% 50%;`;
+  }
+  return `object-fit: cover; object-position: ${x}% ${y}%; transform: scale(${zoom}); transform-origin: ${x}% ${y}%;`;
 }
 
 export function getAvatarImageStyle(identity?: Partial<Identity> | null): string {
@@ -555,6 +596,26 @@ function normalizeIdentity(base: Identity, incoming?: Partial<Identity>): Identi
   };
 }
 
+function normalizeMediaItem(raw: unknown): ProjectMedia | null {
+  const m = (raw ?? {}) as Partial<ProjectMedia>;
+  const src = String(m.src || '').trim();
+  if (!src) return null;
+  const out: ProjectMedia = {
+    src,
+    caption: m.caption ? String(m.caption) : undefined,
+  };
+  if (typeof m.posX === 'number' && Number.isFinite(m.posX)) {
+    out.posX = Math.round(clampFiniteNumber(m.posX, 0, 100, 50));
+  }
+  if (typeof m.posY === 'number' && Number.isFinite(m.posY)) {
+    out.posY = Math.round(clampFiniteNumber(m.posY, 0, 100, 50));
+  }
+  if (typeof m.zoom === 'number' && Number.isFinite(m.zoom)) {
+    out.zoom = Number(clampFiniteNumber(m.zoom, 1, 2.5, 1).toFixed(2));
+  }
+  return out;
+}
+
 function normalizeExperienceList(list: unknown[], fallback: ExperienceItem[]): ExperienceItem[] {
   if (!Array.isArray(list)) return fallback;
   return list.map((raw, i) => {
@@ -569,11 +630,8 @@ function normalizeExperienceList(list: unknown[], fallback: ExperienceItem[]): E
     }
     const rawMedia = Array.isArray(item.media) ? item.media : [];
     const media: ProjectMedia[] = rawMedia
-      .map((m) => ({
-        src: String((m as Partial<ProjectMedia>)?.src || ''),
-        caption: (m as Partial<ProjectMedia>)?.caption ? String((m as Partial<ProjectMedia>).caption) : undefined,
-      }))
-      .filter((m) => Boolean(m.src));
+      .map(normalizeMediaItem)
+      .filter((m): m is ProjectMedia => Boolean(m));
 
     return {
       id: String(item.id || `exp-${i + 1}`),
@@ -587,6 +645,7 @@ function normalizeExperienceList(list: unknown[], fallback: ExperienceItem[]): E
       bullets: Array.isArray(item.bullets) ? item.bullets.map((b) => String(b)).filter(Boolean) : [],
       tags: Array.isArray(item.tags) ? item.tags.map((t) => String(t)).filter(Boolean) : [],
       companyLogo: item.companyLogo ? String(item.companyLogo) : undefined,
+      companyLogoFrame: normalizeImageFrame(item.companyLogoFrame),
       companyUrl: item.companyUrl ? String(item.companyUrl) : undefined,
       companyAbout: item.companyAbout ? String(item.companyAbout) : undefined,
       location: item.location ? String(item.location) : undefined,
@@ -613,6 +672,7 @@ function normalizeEducationList(list: unknown[], fallback: EducationItem[]): Edu
       period: String(item.period || (startYear && endYear ? `${startYear} ─ ${endYear}` : startYear || endYear || '')),
       description: item.description ? String(item.description) : undefined,
       logo: item.logo ? String(item.logo) : undefined,
+      logoFrame: normalizeImageFrame(item.logoFrame),
       badge: item.badge ? String(item.badge) : undefined,
     };
   });
@@ -667,12 +727,7 @@ function normalizeProjectList(list: unknown[], fallback: Project[]): Project[] {
     if (featured) autoPinned++;
 
     const media: ProjectMedia[] = Array.isArray(item.media)
-      ? item.media
-          .map((m) => ({
-            src: String((m as ProjectMedia)?.src || '').trim(),
-            caption: (m as ProjectMedia)?.caption ? String((m as ProjectMedia).caption) : undefined,
-          }))
-          .filter((m) => Boolean(m.src))
+      ? item.media.map(normalizeMediaItem).filter((m): m is ProjectMedia => Boolean(m))
       : [];
 
     const features = Array.isArray(item.features)
@@ -693,7 +748,9 @@ function normalizeProjectList(list: unknown[], fallback: Project[]): Project[] {
       link: String(item.link || ''),
       websiteUrl: item.websiteUrl ? String(item.websiteUrl) : undefined,
       icon: item.icon ? String(item.icon) : undefined,
+      iconFrame: normalizeImageFrame(item.iconFrame),
       thumbnail: item.thumbnail ? String(item.thumbnail) : undefined,
+      thumbnailFrame: normalizeImageFrame(item.thumbnailFrame),
       media,
       videoUrl: item.videoUrl ? String(item.videoUrl) : undefined,
     };
@@ -722,6 +779,7 @@ function normalizeBlogList(list: unknown[], fallback: BlogPostItem[]): BlogPostI
       draft: Boolean(item.draft),
       pinned: Boolean(item.pinned),
       coverImage: item.coverImage ? String(item.coverImage) : undefined,
+      coverFrame: normalizeImageFrame(item.coverFrame),
       containerCode: item.containerCode ? String(item.containerCode) : generateIsoContainerCode('TQBU', slug),
       projectRepo: item.projectRepo ? String(item.projectRepo) : undefined,
       content: String(item.content || ''),

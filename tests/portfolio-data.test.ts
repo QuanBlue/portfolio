@@ -4,9 +4,11 @@ import {
   defaultPortfolioData,
   generateIsoContainerCode,
   getAvatarImageStyle,
+  getImageFrameStyle,
   getProjectStatusMeta,
   mergePortfolioData,
   normalizeContainerColor,
+  normalizeImageFrame,
   normalizePortfolioData,
   normalizeProjectStatus,
 } from '../src/data/portfolio';
@@ -223,6 +225,95 @@ describe('portfolio data normalization & backward compatibility', () => {
     expect(upgraded.projects[0].status).toBe('Maintaining');
     expect(upgraded.projects[0].icon).toBe('https://cdn.example.com/icon.png');
     expect(upgraded.projects[0].thumbnail).toBe('https://cdn.example.com/thumb.png');
+  });
+
+  it('normalizes and formats universal ImageFrame across experience, education, project, media, and blog', () => {
+    expect(normalizeImageFrame(null)).toBeUndefined();
+    expect(normalizeImageFrame({ x: 140, y: -15, zoom: 4.5 })).toEqual({ x: 100, y: 0, zoom: 2.5 });
+    expect(getImageFrameStyle({ x: 40, y: 30, zoom: 1.5 }, 'cover')).toBe(
+      'object-fit: cover; object-position: 40% 30%; transform: scale(1.5); transform-origin: 40% 30%;',
+    );
+    expect(getImageFrameStyle({ x: 50, y: 50, zoom: 1 }, 'contain')).toBe(
+      'object-fit: contain; object-position: 50% 50%;',
+    );
+    expect(getImageFrameStyle({ x: 25, y: 75, zoom: 1.4 }, 'contain')).toBe(
+      'object-fit: contain; object-position: 50% 50%; transform: translate(20%, -20%) scale(1.4); transform-origin: 50% 50%;',
+    );
+
+    const framed = normalizePortfolioData({
+      experience: [
+        {
+          id: 'exp-f',
+          role: 'SRE',
+          company: 'Viettel',
+          period: '01/2024 ─ Present',
+          portStatus: 'current',
+          bullets: [],
+          companyLogo: 'https://cdn.example.com/v.png',
+          companyLogoFrame: { x: 45, y: 40, zoom: 1.25 },
+          media: [{ src: 'https://cdn.example.com/p.png', posX: 20, posY: 80, zoom: 1.4 }],
+        },
+      ],
+      education: [
+        {
+          id: 'edu-f',
+          school: 'HCMUS',
+          degree: 'M.Sc.',
+          startYear: '2023',
+          endYear: '2025',
+          logo: 'https://cdn.example.com/hcmus.png',
+          logoFrame: { x: 60, y: 30, zoom: 1.3 },
+        },
+      ],
+      projects: [
+        {
+          id: 'proj-f',
+          title: 'k9w',
+          status: 'Running',
+          color: 'purple',
+          featuredInHero: true,
+          containerCode: 'TQGU 720543 9',
+          shortDesc: '',
+          description: '',
+          features: [],
+          tags: [],
+          link: '',
+          icon: 'https://cdn.example.com/i.png',
+          iconFrame: { x: 55, y: 45, zoom: 1.2 },
+          thumbnail: 'https://cdn.example.com/t.png',
+          thumbnailFrame: { x: 30, y: 60, zoom: 1.6 },
+          media: [{ src: 'https://cdn.example.com/s1.png', posX: 10, posY: 20, zoom: 1.8 }],
+        },
+      ],
+      blog: [
+        {
+          id: 'b-f',
+          slug: 'framed-post',
+          title: 'Framed Post',
+          description: '',
+          pubDate: '2026-01-01',
+          category: 'Kubernetes',
+          tags: [],
+          coverImage: 'https://cdn.example.com/c.png',
+          coverFrame: { x: 35, y: 25, zoom: 1.5 },
+          content: '',
+        },
+      ],
+    });
+
+    expect(framed.experience[0].companyLogoFrame).toEqual({ x: 45, y: 40, zoom: 1.25 });
+    expect(framed.experience[0].media?.[0]).toEqual({
+      src: 'https://cdn.example.com/p.png',
+      caption: undefined,
+      posX: 20,
+      posY: 80,
+      zoom: 1.4,
+    });
+    expect(framed.education[0].logoFrame).toEqual({ x: 60, y: 30, zoom: 1.3 });
+    expect(framed.projects[0].iconFrame).toEqual({ x: 55, y: 45, zoom: 1.2 });
+    expect(framed.projects[0].thumbnailFrame).toEqual({ x: 30, y: 60, zoom: 1.6 });
+    expect(framed.projects[0].media[0].zoom).toBe(1.8);
+    expect(framed.blog[0].coverFrame).toEqual({ x: 35, y: 25, zoom: 1.5 });
   });
 
   it('sanitizes blog slugs against path traversal and handles malformed percent-encoding in socials', () => {

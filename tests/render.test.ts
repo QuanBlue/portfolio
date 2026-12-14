@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import type { EducationItem, ExperienceItem, Project } from '../src/data/portfolio';
+import { defaultPortfolioData, type EducationItem, type ExperienceItem, type Project } from '../src/data/portfolio';
 import {
   renderCertificationPlate,
   renderConveyorBelt,
+  renderCrewAvatar,
   renderEducationTags,
   renderExperienceCards,
   renderExperienceModalContent,
+  renderHeroSocials,
   renderProjectCards,
   renderProjectModalContent,
   renderVoyageMap,
@@ -76,6 +78,10 @@ describe('Container Yard HTML renderers', () => {
 
     const modalHtml = renderExperienceModalContent(exp, 1);
     expect(modalHtml).toContain('PORT 01');
+    expect(modalHtml).toContain('exp-modal-body');
+    expect(modalHtml).toContain('exp-meta-grid');
+    expect(modalHtml).toContain('exp-bullet-row');
+    expect(modalHtml).not.toContain('exp-modal-placard');
     expect(modalHtml).toContain('Viettel Solutions');
     expect(modalHtml).toContain('Ho Chi Minh City');
     expect(modalHtml).toContain('Automated RKE2 upgrades');
@@ -190,9 +196,47 @@ describe('Container Yard HTML renderers', () => {
     ];
     const eduHtml = renderEducationTags(edu);
     expect(eduHtml).toContain('edu-card');
+    expect(eduHtml).toContain('edu-diploma-frame');
+    expect(eduHtml).toContain('edu-seal-badge');
+    expect(eduHtml).toContain('Postgraduate Diploma');
     expect(eduHtml).toContain('https://cdn.example.com/hcmus.png');
     expect(eduHtml).toContain('09/2023 — Present');
     expect(eduHtml).toContain('From 09/2023');
     expect(eduHtml).toContain('Focus on distributed infrastructure.');
+
+    const dupEdu: EducationItem[] = [
+      {
+        id: 'edu-dup',
+        school: 'HCMUS',
+        degree: "Bachelor's degree, Information Technology · Major: Computer Networking · GPA: 3.64/4.0",
+        startYear: '2019',
+        endYear: '2023',
+        description: 'Major: Computer Networking · GPA: 3.64/4.0',
+      },
+    ];
+    const dupHtml = renderEducationTags(dupEdu);
+    expect(dupHtml).toContain('Bachelor&#39;s Diploma');
+    expect(dupHtml.match(/Major: Computer Networking/g)?.length).toBe(1);
+  });
+
+  it('wraps Crew ID avatar in 4:5 clipping frame and renders hover icons for social links', () => {
+    const avatarHtml = renderCrewAvatar({
+      ...defaultPortfolioData,
+      identity: {
+        ...defaultPortfolioData.identity,
+        avatar: 'https://cdn.example.com/avatar.jpg',
+        avatarPosX: 40,
+        avatarPosY: 20,
+        avatarZoom: 1.75,
+      },
+    });
+    expect(avatarHtml).toContain('id-avatar-frame');
+    expect(avatarHtml).toContain('transform: scale(1.75)');
+
+    const socialsHtml = renderHeroSocials(defaultPortfolioData.identity);
+    expect(socialsHtml).toContain('social-hover-link is-github');
+    expect(socialsHtml).toContain('social-hover-link is-linkedin');
+    expect(socialsHtml).toContain('social-hover-link is-youtube');
+    expect(socialsHtml).toContain('social-hover-ico');
   });
 });

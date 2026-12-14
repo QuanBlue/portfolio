@@ -95,7 +95,7 @@ import { portfolioData } from '../../data/portfolio';
 </BaseLayout>
 
 <script>
-  import { generateIsoContainerCode, getAvatarImageStyle, resolveAvatarUrl, type BlogPostItem, type PortfolioData } from '../../data/portfolio';
+  import { generateIsoContainerCode, getAvatarImageStyle, getImageFrameStyle, resolveAvatarUrl, type BlogPostItem, type PortfolioData } from '../../data/portfolio';
   import { formatDisplayDate } from '../../lib/date-range';
   import { formatReadingTimeLabel, mergeHybridBlogPosts, resolveTopicMeta } from '../../lib/blog-hybrid';
   import { renderMarkdown } from '../../lib/markdown';
@@ -157,7 +157,7 @@ import { portfolioData } from '../../data/portfolio';
     const coverSrc = safeMediaSrc(post.coverImage);
     if (coverWrap) {
       coverWrap.innerHTML = coverSrc
-        ? `<img src="${esc(coverSrc)}" alt="${esc(post.title)}" class="prose-img" />`
+        ? `<div class="post-cover-frame"><img src="${esc(coverSrc)}" alt="${esc(post.title)}" style="${esc(getImageFrameStyle(post.coverFrame, 'cover'))}" /></div>`
         : '';
     }
 

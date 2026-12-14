@@ -371,11 +371,75 @@ const jsonLd = [
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', onScroll, { passive: true });
 
-  // Crane trolley mouse tracking & interactive click drop / container latch
+  // Crane trolley mouse tracking, raycast drop, collision impact & auto-retract
   const crane = document.getElementById('hero-crane');
   const trolley = crane?.querySelector<HTMLElement>('.trolley') || null;
-  let craneBusyTimer: number | null = null;
+  let craneTimers: number[] = [];
   let heroLatchBusy = false;
+
+  function clearCraneTimers() {
+    for (const id of craneTimers) window.clearTimeout(id);
+    craneTimers = [];
+  }
+
+  function scheduleCrane(fn: () => void, ms: number) {
+    const id = window.setTimeout(fn, ms);
+    craneTimers.push(id);
+  }
+
+  function clearTransientBoxStates() {
+    crane?.querySelectorAll<HTMLElement>('.box.is-impacted, .box.is-hooked').forEach((b) => {
+      b.classList.remove('is-impacted', 'is-hooked');
+    });
+  }
+
+  function clearTrolleyStates() {
+    trolley?.classList.remove('is-dropping', 'is-retracting', 'is-impact', 'is-latched', 'is-empty-miss');
+  }
+
+  function spawnImpactVfx(x: number, y: number) {
+    if (!crane) return;
+    const pulse = document.createElement('span');
+    pulse.className = 'hook-ring';
+    pulse.style.left = `${x}px`;
+    pulse.style.top = `${y}px`;
+    crane.appendChild(pulse);
+
+    const sparks = document.createElement('span');
+    sparks.className = 'hook-sparks';
+    sparks.style.left = `${x}px`;
+    sparks.style.top = `${y}px`;
+    const angles = [-152, -112, -52, -16, 22, 146];
+    const colors = ['#C99700', '#1B232B', '#A6402B', '#C99700', '#1B232B', '#C99700'];
+    angles.forEach((deg, idx) => {
+      const sp = document.createElement('span');
+      sp.className = 'hook-spark';
+      sp.style.setProperty('--ang', `${deg}deg`);
+      sp.style.setProperty('--spark-c', colors[idx]);
+      sparks.appendChild(sp);
+    });
+    crane.appendChild(sparks);
+
+    window.setTimeout(() => {
+      pulse.remove();
+      sparks.remove();
+    }, 520);
+  }
+
+  function retractCraneToStandby() {
+    if (!crane || !trolley) {
+      heroLatchBusy = false;
+      return;
+    }
+    clearTrolleyStates();
+    trolley.classList.add('is-retracting');
+    crane.style.setProperty('--hy', '96px');
+    scheduleCrane(() => {
+      clearTrolleyStates();
+      clearTransientBoxStates();
+      heroLatchBusy = false;
+    }, 420);
+  }
 
   if (crane && trolley) {
     crane.addEventListener('mousemove', (e) => {
@@ -385,13 +449,13 @@ const jsonLd = [
       if (hoveredBox) {
         const br = hoveredBox.getBoundingClientRect();
         const bx = br.left + br.width / 2 - r.left;
-        const by = Math.max(44, br.top - r.top - 16);
+        const by = Math.max(58, Math.min(130, br.top - r.top - 22));
         crane.style.setProperty('--hx', `${bx}px`);
         crane.style.setProperty('--hy', `${by}px`);
         return;
       }
       const x = Math.max(40, Math.min(r.width - 40, e.clientX - r.left));
-      const y = Math.max(60, Math.min(r.height * 0.45, e.clientY - r.top - 40));
+      const y = Math.max(58, Math.min(128, e.clientY - r.top - 40));
       crane.style.setProperty('--hx', `${x}px`);
       crane.style.setProperty('--hy', `${y}px`);
     });
@@ -405,58 +469,125 @@ const jsonLd = [
     crane.addEventListener('click', (e) => {
       const target = e.target as HTMLElement | null;
       if (!target) return;
-      // Only drop on empty hero backdrop clicks; hero box latches are handled separately below
       if (target.closest('a, button, .box')) return;
 
+      const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (prefersReduced || getComputedStyle(trolley).display === 'none') return;
+
       const r = crane.getBoundingClientRect();
-      const x = Math.max(36, Math.min(r.width - 36, e.clientX - r.left));
-      const y = Math.max(48, Math.min(r.height - 32, e.clientY - r.top - 12));
-      if (craneBusyTimer !== null) window.clearTimeout(craneBusyTimer);
+      const clickX = Math.max(36, Math.min(r.width - 36, e.clientX - r.left));
+      const clickY = e.clientY - r.top;
+
+      // Vertical raycast straight down at clickX against container boxes and hazard apron
+      let hitTop = Number.POSITIVE_INFINITY;
+      let hitBox: HTMLElement | null = null;
+      crane.querySelectorAll<HTMLElement>('.hero-yard .box').forEach((b) => {
+        const br = b.getBoundingClientRect();
+        const relLeft = br.left - r.left + 6;
+        const relRight = br.right - r.left - 6;
+        const relTop = br.top - r.top;
+        if (clickX >= relLeft && clickX <= relRight && relTop > 48 && relTop < hitTop) {
+          hitTop = relTop;
+          hitBox = b;
+        }
+      });
+
+      let hitObstacle = hitBox !== null;
+      if (!hitObstacle) {
+        const apron = crane.querySelector<HTMLElement>('.hero-apron');
+        if (apron) {
+          const ar = apron.getBoundingClientRect();
+          const relLeft = ar.left - r.left + 4;
+          const relRight = ar.right - r.left - 4;
+          const relTop = ar.top - r.top;
+          if (clickX >= relLeft && clickX <= relRight && relTop > 60) {
+            hitTop = relTop;
+            hitObstacle = true;
+          }
+        }
+      }
+
+      clearCraneTimers();
+      clearTrolleyStates();
+      clearTransientBoxStates();
       heroLatchBusy = true;
-      trolley.classList.remove('is-latched');
-      trolley.classList.add('is-dropping');
-      crane.style.setProperty('--hx', `${x}px`);
-      crane.style.setProperty('--hy', `${y}px`);
 
-      const pulse = document.createElement('span');
-      pulse.className = 'hook-ring';
-      pulse.style.left = `${x}px`;
-      pulse.style.top = `${y + 12}px`;
-      crane.appendChild(pulse);
-      window.setTimeout(() => pulse.remove(), 620);
+      if (hitObstacle) {
+        const dropY = Math.max(52, hitTop - 18);
+        trolley.classList.add('is-dropping');
+        crane.style.setProperty('--hx', `${clickX}px`);
+        crane.style.setProperty('--hy', `${dropY}px`);
 
-      craneBusyTimer = window.setTimeout(() => {
-        heroLatchBusy = false;
-        trolley.classList.remove('is-dropping');
-      }, 650);
+        scheduleCrane(() => {
+          trolley.classList.remove('is-dropping');
+          trolley.classList.add('is-impact');
+          spawnImpactVfx(clickX, hitTop);
+          if (hitBox) {
+            hitBox.classList.add('is-impacted');
+          }
+          scheduleCrane(() => {
+            clearTransientBoxStates();
+            retractCraneToStandby();
+          }, 220);
+        }, 280);
+      } else {
+        const missY = Math.max(150, Math.min(r.height - 44, Math.max(clickY - 12, Math.round(r.height * 0.72))));
+        trolley.classList.add('is-dropping');
+        crane.style.setProperty('--hx', `${clickX}px`);
+        crane.style.setProperty('--hy', `${missY}px`);
+
+        scheduleCrane(() => {
+          trolley.classList.remove('is-dropping');
+          trolley.classList.add('is-empty-miss');
+          scheduleCrane(() => {
+            retractCraneToStandby();
+          }, 220);
+        }, 300);
+      }
     });
   }
 
   function latchCraneAndRun(boxEl: HTMLElement, action: () => void) {
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!crane || !trolley || prefersReduced) {
+    if (!crane || !trolley || prefersReduced || getComputedStyle(trolley).display === 'none') {
       action();
       return;
     }
     const r = crane.getBoundingClientRect();
     const br = boxEl.getBoundingClientRect();
     const bx = Math.max(40, Math.min(r.width - 40, br.left + br.width / 2 - r.left));
-    const by = Math.max(36, br.top - r.top - 10);
+    const impactY = Math.max(40, br.top - r.top);
+    const dropY = Math.max(36, impactY - 18);
 
-    if (craneBusyTimer !== null) window.clearTimeout(craneBusyTimer);
+    clearCraneTimers();
+    clearTrolleyStates();
+    clearTransientBoxStates();
     heroLatchBusy = true;
-    trolley.classList.remove('is-dropping');
-    trolley.classList.add('is-latched');
+    trolley.classList.add('is-dropping');
     crane.style.setProperty('--hx', `${bx}px`);
-    crane.style.setProperty('--hy', `${by}px`);
-    boxEl.classList.add('is-hooked');
+    crane.style.setProperty('--hy', `${dropY}px`);
 
-    craneBusyTimer = window.setTimeout(() => {
-      boxEl.classList.remove('is-hooked');
-      trolley.classList.remove('is-latched');
-      heroLatchBusy = false;
-      action();
-    }, 260);
+    scheduleCrane(() => {
+      trolley.classList.remove('is-dropping');
+      trolley.classList.add('is-impact');
+      spawnImpactVfx(bx, impactY);
+      boxEl.classList.add('is-impacted');
+
+      scheduleCrane(() => {
+        trolley.classList.remove('is-impact');
+        trolley.classList.add('is-latched');
+        boxEl.classList.remove('is-impacted');
+        boxEl.classList.add('is-hooked');
+        crane.style.setProperty('--hy', `${Math.max(24, dropY - 14)}px`);
+
+        scheduleCrane(() => {
+          boxEl.classList.remove('is-hooked');
+          trolley.classList.remove('is-latched');
+          action();
+          retractCraneToStandby();
+        }, 220);
+      }, 150);
+    }, 220);
   }
 
   // Certification plate 3D tilt
@@ -489,7 +620,7 @@ const jsonLd = [
   const lbCaption = document.getElementById('lb-caption');
   const lbCounter = document.getElementById('lb-counter');
 
-  let modalSlides: Array<{ src: string; alt: string }> = [];
+  let modalSlides: Array<{ src: string; alt: string; style?: string }> = [];
   let modalSlideIdx = 0;
   let modalSlideTimer: number | null = null;
   let modalSlidePaused = false;
@@ -535,6 +666,11 @@ const jsonLd = [
     if (heroImg && safeUrl) {
       heroImg.src = safeUrl;
       heroImg.alt = slide.alt || modalFallbackAlt;
+      if (slide.style) {
+        heroImg.setAttribute('style', slide.style);
+      } else {
+        heroImg.removeAttribute('style');
+      }
     }
     const counterEl = document.getElementById('modal-slide-counter');
     if (counterEl) {
@@ -598,12 +734,15 @@ const jsonLd = [
         .map((btn) => ({
           src: safeMediaSrc(btn.dataset.modalThumb),
           alt: btn.dataset.modalAlt || fallbackAlt,
+          style: btn.dataset.modalStyle || '',
         }))
         .filter((s) => Boolean(s.src));
     } else {
       const heroImg = document.getElementById('modal-hero-img') as HTMLImageElement | null;
       const singleSrc = safeMediaSrc(heroImg?.getAttribute('src'));
-      modalSlides = singleSrc ? [{ src: singleSrc, alt: heroImg?.alt || fallbackAlt }] : [];
+      modalSlides = singleSrc
+        ? [{ src: singleSrc, alt: heroImg?.alt || fallbackAlt, style: heroImg?.getAttribute('style') || '' }]
+        : [];
     }
     modalSlideIdx = 0;
 

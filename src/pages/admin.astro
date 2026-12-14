@@ -30,8 +30,8 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
         <div class="gate-card-inner">
           <div style="display: flex; flex-direction: column; gap: 6px">
             <div style="display: flex; align-items: center; gap: 10px">
-              <BrandMark size={32} variant="favicon" />
-              <span class="stencil" style="font-size: 26px; font-weight: 800; line-height: 1">Thanh Quân</span>
+              <BrandMark size={30} variant="favicon" />
+              <span class="stencil" style="font-size: 22px; font-weight: 800; line-height: 1">Thanh Quân</span>
             </div>
             <h1 style="margin: 0; font-size: 28px; font-weight: 800; line-height: 1.15; font-variation-settings: 'wdth' 88">
               Enter Control Station
@@ -134,7 +134,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
         <div style="padding: 22px 18px 18px; display: flex; flex-direction: column; gap: 4px">
           <div style="display: flex; align-items: center; gap: 10px">
             <BrandMark size={28} variant="favicon" />
-            <span class="stencil" style="font-size: 26px; font-weight: 800; color: #FFFFFF; line-height: 1">Thanh Quân</span>
+            <span class="stencil" style="font-size: 21px; font-weight: 800; color: #FFFFFF; line-height: 1">Thanh Quân</span>
           </div>
           <span style="font-size: 13px; color: #9AA5AD">Control Station · thanhquan.dev</span>
           <span id="studio-mode-pill" class="pill draft" style="align-self: flex-start; margin-top: 6px; font-size: 12px; height: 24px">Local Draft</span>
@@ -266,6 +266,8 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
     defaultPortfolioData,
     generateIsoContainerCode,
     getAvatarImageStyle,
+    getImageFrameStyle,
+    getProjectStatusMeta,
     mergePortfolioData,
     normalizePortfolioData,
     resolveAvatarUrl,
@@ -274,6 +276,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
     type ContainerColor,
     type EducationItem,
     type ExperienceItem,
+    type ImageFrame,
     type PortfolioData,
     type PortStatus,
     type Project,
@@ -337,6 +340,30 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
   let toastTimer: number | undefined;
   let studioLoadedUserId: string | null = null;
   let authEvalInFlight = false;
+  let showAddSkillCatForm = false;
+  let newSkillCatColor: ContainerColor = 'navy';
+  let focusSkillCat: string | null = null;
+  const customBlogTopics: string[] = [];
+
+  function getAvailableBlogTopics(currentTopic?: string): string[] {
+    const seen = new Set<string>();
+    const out: string[] = [];
+    const addTopic = (raw?: string) => {
+      const clean = String(raw || '').trim();
+      if (!clean) return;
+      const key = clean.toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      out.push(clean);
+    };
+    BLOG_TOPICS.forEach(addTopic);
+    customBlogTopics.forEach(addTopic);
+    const repo = ((window as any).__REPO_BLOG_POSTS__ || []) as BlogPostItem[];
+    repo.forEach((p) => addTopic(p.category));
+    (stateData.blog || []).forEach((p) => addTopic(p.category));
+    addTopic(currentTopic);
+    return out;
+  }
 
   const uid = () => Math.random().toString(36).slice(2, 10);
   const initialRepoPosts: BlogPostItem[] = (() => {
@@ -988,9 +1015,220 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
   }
 
   // =========================================================================
-  // AVATAR VIEWER, REPOSITION & ZOOM MODAL (SINGLETON WIRING)
+  // UNIVERSAL MEDIA VIEWER, REPOSITION & ZOOM MODAL + CUSTOM SELECT HELPERS
   // =========================================================================
+  interface CustomSelectOption {
+    value: string;
+    label: string;
+    color?: string;
+  }
+
+  function renderCustomSelect(opts: {
+    id?: string;
+    dataAttr?: string;
+    value: string;
+    ariaLabel: string;
+    options: CustomSelectOption[];
+    creatable?: { placeholder: string; buttonLabel?: string };
+  }): string {
+    const selected = opts.options.find((o) => o.value === opts.value) || opts.options[0];
+    const selAttrs = [
+      opts.id ? `id="${esc(opts.id)}"` : '',
+      opts.dataAttr || '',
+      'class="adm-select-native"',
+      'tabindex="-1"',
+      'aria-hidden="true"',
+    ]
+      .filter(Boolean)
+      .join(' ');
+    const checkSvg =
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+    const chevronSvg =
+      '<svg class="adm-select-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+
+    return `
+      <div class="adm-select" data-adm-select>
+        <select ${selAttrs}>
+          ${opts.options
+            .map((o) => `<option value="${esc(o.value)}" ${o.value === selected?.value ? 'selected' : ''}>${esc(o.label)}</option>`)
+            .join('')}
+        </select>
+        <button type="button" class="adm-select-trigger" aria-haspopup="listbox" aria-expanded="false" aria-label="${esc(opts.ariaLabel)}">
+          <span class="adm-select-val">
+            ${selected?.color ? `<span class="adm-select-dot" style="background: ${esc(selected.color)}"></span>` : ''}
+            <span>${esc(selected?.label || opts.value)}</span>
+          </span>
+          ${chevronSvg}
+        </button>
+        <div class="adm-select-menu" role="listbox" aria-label="${esc(opts.ariaLabel)}" hidden>
+          <div class="adm-select-list">
+            ${opts.options
+              .map((o) => {
+                const isSel = o.value === selected?.value;
+                return `
+                  <button type="button" class="adm-select-opt ${isSel ? 'is-selected' : ''}" role="option" aria-selected="${isSel ? 'true' : 'false'}" data-opt-value="${esc(o.value)}" data-opt-label="${esc(o.label)}" data-opt-color="${esc(o.color || '')}">
+                    <span class="adm-select-opt-left">
+                      ${o.color ? `<span class="adm-select-dot" style="background: ${esc(o.color)}"></span>` : ''}
+                      <span>${esc(o.label)}</span>
+                    </span>
+                    ${isSel ? checkSvg : ''}
+                  </button>
+                `;
+              })
+              .join('')}
+          </div>
+          ${
+            opts.creatable
+              ? `
+            <div class="adm-select-create">
+              <input type="text" class="adm-select-create-inp" placeholder="${esc(opts.creatable.placeholder)}" aria-label="${esc(opts.creatable.placeholder)}" />
+              <button type="button" class="adm-select-create-btn">${esc(opts.creatable.buttonLabel || '+ Add')}</button>
+            </div>
+          `
+              : ''
+          }
+        </div>
+      </div>
+    `;
+  }
+
+  function closeAllCustomSelects(except?: HTMLElement | null) {
+    document.querySelectorAll<HTMLElement>('[data-adm-select].open').forEach((wrap) => {
+      if (except && wrap === except) return;
+      wrap.classList.remove('open');
+      wrap.querySelector<HTMLButtonElement>('.adm-select-trigger')?.setAttribute('aria-expanded', 'false');
+      const menu = wrap.querySelector<HTMLElement>('.adm-select-menu');
+      if (menu) menu.hidden = true;
+    });
+  }
+
+  function wireCustomSelects(root: HTMLElement, onCreateTopic?: (topic: string) => void) {
+    root.querySelectorAll<HTMLElement>('[data-adm-select]').forEach((wrap) => {
+      const nativeSel = wrap.querySelector<HTMLSelectElement>('select.adm-select-native');
+      const trigger = wrap.querySelector<HTMLButtonElement>('.adm-select-trigger');
+      const menu = wrap.querySelector<HTMLElement>('.adm-select-menu');
+      if (!nativeSel || !trigger || !menu) return;
+
+      trigger.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const willOpen = !wrap.classList.contains('open');
+        closeAllCustomSelects(wrap);
+        wrap.classList.toggle('open', willOpen);
+        trigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        menu.hidden = !willOpen;
+        if (willOpen) {
+          menu.querySelector<HTMLButtonElement>('.adm-select-opt.is-selected')?.scrollIntoView({ block: 'nearest' });
+        }
+      });
+
+      wrap.querySelectorAll<HTMLButtonElement>('.adm-select-opt').forEach((optBtn) => {
+        optBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const val = optBtn.dataset.optValue || '';
+          const lbl = optBtn.dataset.optLabel || val;
+          const col = optBtn.dataset.optColor || '';
+          nativeSel.value = val;
+
+          const valEl = trigger.querySelector<HTMLElement>('.adm-select-val');
+          if (valEl) {
+            valEl.innerHTML = `${col ? `<span class="adm-select-dot" style="background: ${esc(col)}"></span>` : ''}<span>${esc(lbl)}</span>`;
+          }
+          wrap.querySelectorAll<HTMLButtonElement>('.adm-select-opt').forEach((b) => {
+            const on = b === optBtn;
+            b.classList.toggle('is-selected', on);
+            b.setAttribute('aria-selected', on ? 'true' : 'false');
+            const oldCheck = b.querySelector('svg');
+            if (!on && oldCheck) oldCheck.remove();
+            if (on && !oldCheck) {
+              b.insertAdjacentHTML(
+                'beforeend',
+                '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
+              );
+            }
+          });
+          closeAllCustomSelects();
+          nativeSel.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+      });
+
+      const createInp = wrap.querySelector<HTMLInputElement>('.adm-select-create-inp');
+      const createBtn = wrap.querySelector<HTMLButtonElement>('.adm-select-create-btn');
+      const handleCreate = () => {
+        const raw = createInp?.value.trim() || '';
+        if (!raw || !onCreateTopic) return;
+        closeAllCustomSelects();
+        onCreateTopic(raw);
+      };
+      createInp?.addEventListener('click', (e) => e.stopPropagation());
+      createInp?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          e.stopPropagation();
+          handleCreate();
+        } else if (e.key === 'Escape') {
+          e.stopPropagation();
+          closeAllCustomSelects();
+        }
+      });
+      createBtn?.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        handleCreate();
+      });
+    });
+  }
+
+  document.addEventListener('click', () => closeAllCustomSelects());
+
+  interface MediaEditorOptions {
+    title: string;
+    src: string;
+    alt: string;
+    aspect: '4 / 5' | '1 / 1' | '16 / 9';
+    fit: 'cover' | 'contain';
+    frame?: Partial<ImageFrame> | null;
+    onUploadClick: () => void;
+    onApply: (frame: ImageFrame) => void;
+  }
+
+  function renderFramedDropZone(opts: {
+    src: string;
+    alt: string;
+    mediaKey: string;
+    fit: 'cover' | 'contain';
+    frame?: Partial<ImageFrame> | null;
+    placeholder: string;
+    inputAttrs: string;
+    clearAttrs: string;
+    clearLabel: string;
+    wrapStyle: string;
+  }): string {
+    const cleanSrc = safeMediaSrc(opts.src);
+    if (cleanSrc) {
+      const styleStr = `${getImageFrameStyle(opts.frame, opts.fit)}${opts.fit === 'contain' ? '; padding: 6px; box-sizing: border-box' : ''}`;
+      return `
+        <div class="img-drop-wrap" style="${opts.wrapStyle}">
+          <button type="button" class="img-drop img-drop-reposition" style="width: 100%; height: 100%" data-open-media="${esc(opts.mediaKey)}" aria-label="View or reposition ${esc(opts.alt)}">
+            <img src="${esc(cleanSrc)}" alt="${esc(opts.alt)}" style="${esc(styleStr)}" />
+            <span class="img-drop-hint">Reposition</span>
+          </button>
+          <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" ${opts.inputAttrs} hidden />
+          <button type="button" class="img-drop-clear" ${opts.clearAttrs} title="${esc(opts.clearLabel)}" aria-label="${esc(opts.clearLabel)}">×</button>
+        </div>
+      `;
+    }
+    return `
+      <div class="img-drop-wrap" style="${opts.wrapStyle}">
+        <label class="img-drop" style="width: 100%; height: 100%">
+          <span style="font-size: 12.5px; padding: 6px">${opts.placeholder}</span>
+          <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" ${opts.inputAttrs} hidden />
+        </label>
+      </div>
+    `;
+  }
+
   const avmEl = document.getElementById('avatar-editor-modal');
+  const avmTitle = document.getElementById('avm-title');
   const avmImg = document.getElementById('avm-img') as HTMLImageElement | null;
   const avmStage = document.getElementById('avm-stage');
   const avmZoom = document.getElementById('avm-zoom') as HTMLInputElement | null;
@@ -1005,12 +1243,15 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
   let avmX = 50;
   let avmY = 50;
   let avmZ = 1;
+  let avmAspect: '4 / 5' | '1 / 1' | '16 / 9' = '4 / 5';
+  let avmFit: 'cover' | 'contain' = 'cover';
   let avmFullMode = false;
   let avmDragging = false;
   let avmStartClientX = 0;
   let avmStartClientY = 0;
   let avmStartX = 50;
   let avmStartY = 50;
+  let activeMediaOpts: MediaEditorOptions | null = null;
 
   function syncAvmPreview() {
     if (avmZoom) avmZoom.value = String(avmZ);
@@ -1019,41 +1260,220 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
     if (avmZoomVal) avmZoomVal.textContent = `${avmZ.toFixed(2)}×`;
     if (avmPosXVal) avmPosXVal.textContent = `${Math.round(avmX)}%`;
     if (avmPosYVal) avmPosYVal.textContent = `${Math.round(avmY)}%`;
-    if (avmStage) avmStage.classList.toggle('is-full', avmFullMode);
-    if (avmFullBtn) avmFullBtn.textContent = avmFullMode ? '4:5 Crop frame' : 'Full view';
+    if (avmStage) {
+      avmStage.classList.toggle('is-square', avmAspect === '1 / 1');
+      avmStage.classList.toggle('is-wide', avmAspect === '16 / 9');
+      avmStage.classList.toggle('is-contain', avmFit === 'contain');
+      avmStage.classList.toggle('is-full', avmFullMode);
+    }
+    if (avmFullBtn) avmFullBtn.textContent = avmFullMode ? `${avmAspect} Crop frame` : 'Full view';
     if (avmDragHint) {
       avmDragHint.textContent = avmFullMode
         ? 'Showing full uncropped original image'
-        : 'Drag image to frame inside 4:5 Crew ID';
+        : `Drag image to adjust framing (${avmAspect})`;
     }
     if (avmImg) {
       if (avmFullMode) {
         avmImg.setAttribute('style', '');
       } else {
-        avmImg.setAttribute(
-          'style',
-          `object-position: ${avmX}% ${avmY}%; transform: scale(${avmZ}); transform-origin: ${avmX}% ${avmY}%;`,
-        );
+        avmImg.setAttribute('style', getImageFrameStyle({ x: avmX, y: avmY, zoom: avmZ }, avmFit));
       }
     }
   }
 
-  function openAvatarEditorModal() {
-    const url = resolveAvatarUrl(stateData);
-    if (!url || !avmEl || !avmImg) return;
-    avmX = Number.isFinite(Number(stateData.identity.avatarPosX)) ? Number(stateData.identity.avatarPosX) : 50;
-    avmY = Number.isFinite(Number(stateData.identity.avatarPosY)) ? Number(stateData.identity.avatarPosY) : 50;
-    avmZ = Number.isFinite(Number(stateData.identity.avatarZoom)) ? Number(stateData.identity.avatarZoom) : 1;
+  function openMediaEditorModal(opts: MediaEditorOptions) {
+    const cleanSrc = safeMediaSrc(opts.src);
+    if (!cleanSrc || !avmEl || !avmImg) return;
+    activeMediaOpts = opts;
+    avmAspect = opts.aspect;
+    avmFit = opts.fit;
+    avmX = Number.isFinite(Number(opts.frame?.x)) ? Number(opts.frame!.x) : 50;
+    avmY = Number.isFinite(Number(opts.frame?.y)) ? Number(opts.frame!.y) : 50;
+    avmZ = Number.isFinite(Number(opts.frame?.zoom)) ? Number(opts.frame!.zoom) : 1;
     avmFullMode = false;
-    avmImg.src = url;
-    avmImg.alt = `${stateData.identity.name} portrait`;
+    if (avmTitle) avmTitle.textContent = opts.title;
+    avmImg.src = cleanSrc;
+    avmImg.alt = opts.alt;
     syncAvmPreview();
     avmEl.hidden = false;
   }
 
+  function openAvatarEditorModal() {
+    const url = resolveAvatarUrl(stateData);
+    if (!url) return;
+    openMediaEditorModal({
+      title: 'Crew ID Portrait · View & Reposition',
+      src: url,
+      alt: `${stateData.identity.name} portrait`,
+      aspect: '4 / 5',
+      fit: 'cover',
+      frame: {
+        x: stateData.identity.avatarPosX ?? 50,
+        y: stateData.identity.avatarPosY ?? 50,
+        zoom: stateData.identity.avatarZoom ?? 1,
+      },
+      onUploadClick: () => document.getElementById('input-avatar-file')?.click(),
+      onApply: (frame) => {
+        stateData.identity.avatarPosX = frame.x;
+        stateData.identity.avatarPosY = frame.y;
+        stateData.identity.avatarZoom = frame.zoom;
+        markDirty(true);
+        renderStudio();
+        showToast('Portrait framing updated — click Save changes to publish');
+      },
+    });
+  }
+
+  function openMediaByKey(key: string) {
+    if (key.startsWith('exp-logo:')) {
+      const idx = Number(key.split(':')[1]);
+      const item = stateData.experience[idx];
+      if (!item?.companyLogo) return;
+      openMediaEditorModal({
+        title: `Company Logo (${item.company || item.role}) · View & Reposition`,
+        src: item.companyLogo,
+        alt: `${item.company || item.role} logo`,
+        aspect: '1 / 1',
+        fit: 'contain',
+        frame: item.companyLogoFrame,
+        onUploadClick: () => panelEl.querySelector<HTMLInputElement>(`[data-exp-upload-logo="${idx}"]`)?.click(),
+        onApply: (frame) => {
+          item.companyLogoFrame = frame;
+          markDirty(true);
+          renderExperience();
+          showToast('Company logo framing updated');
+        },
+      });
+    } else if (key.startsWith('exp-img:')) {
+      const [, idxStr, slotStr] = key.split(':');
+      const idx = Number(idxStr);
+      const slot = Number(slotStr);
+      const item = stateData.experience[idx];
+      const m = item?.media?.[slot];
+      if (!m?.src) return;
+      openMediaEditorModal({
+        title: `Experience Photo ${slot + 1} · View & Reposition`,
+        src: m.src,
+        alt: m.caption || `Experience photo ${slot + 1}`,
+        aspect: '16 / 9',
+        fit: 'cover',
+        frame: { x: m.posX ?? 50, y: m.posY ?? 50, zoom: m.zoom ?? 1 },
+        onUploadClick: () => panelEl.querySelector<HTMLInputElement>(`[data-exp-upload-img="${idx}:${slot}"]`)?.click(),
+        onApply: (frame) => {
+          item.media![slot] = { ...m, posX: frame.x, posY: frame.y, zoom: frame.zoom };
+          markDirty(true);
+          renderExperience();
+          showToast('Experience photo framing updated');
+        },
+      });
+    } else if (key.startsWith('edu-logo:')) {
+      const idx = Number(key.split(':')[1]);
+      const ed = stateData.education[idx];
+      if (!ed?.logo) return;
+      openMediaEditorModal({
+        title: `School Logo (${ed.school}) · View & Reposition`,
+        src: ed.logo,
+        alt: `${ed.school} logo`,
+        aspect: '1 / 1',
+        fit: 'contain',
+        frame: ed.logoFrame,
+        onUploadClick: () => panelEl.querySelector<HTMLInputElement>(`[data-edu-upload-logo="${idx}"]`)?.click(),
+        onApply: (frame) => {
+          ed.logoFrame = frame;
+          markDirty(true);
+          renderEducationAndCerts();
+          showToast('School logo framing updated');
+        },
+      });
+    } else if (key === 'proj-icon') {
+      const pj = stateData.projects[activeProjectIndex];
+      if (!pj?.icon) return;
+      openMediaEditorModal({
+        title: `${pj.title} Icon · View & Reposition`,
+        src: pj.icon,
+        alt: `${pj.title} icon`,
+        aspect: '1 / 1',
+        fit: 'contain',
+        frame: pj.iconFrame,
+        onUploadClick: () => document.getElementById('p-upload-icon')?.click(),
+        onApply: (frame) => {
+          pj.iconFrame = frame;
+          markDirty(true);
+          renderProjects();
+          showToast('Project icon framing updated');
+        },
+      });
+    } else if (key === 'proj-thumb') {
+      const pj = stateData.projects[activeProjectIndex];
+      if (!pj?.thumbnail) return;
+      openMediaEditorModal({
+        title: `${pj.title} Thumbnail · View & Reposition`,
+        src: pj.thumbnail,
+        alt: `${pj.title} thumbnail`,
+        aspect: '16 / 9',
+        fit: 'cover',
+        frame: pj.thumbnailFrame,
+        onUploadClick: () => document.getElementById('p-upload-thumb')?.click(),
+        onApply: (frame) => {
+          pj.thumbnailFrame = frame;
+          markDirty(true);
+          renderProjects();
+          showToast('Project thumbnail framing updated');
+        },
+      });
+    } else if (key.startsWith('proj-img:')) {
+      const slot = Number(key.split(':')[1]);
+      const pj = stateData.projects[activeProjectIndex];
+      const m = pj?.media?.[slot];
+      if (!m?.src) return;
+      openMediaEditorModal({
+        title: `${pj.title} Screenshot ${slot + 1} · View & Reposition`,
+        src: m.src,
+        alt: m.caption || `${pj.title} screenshot ${slot + 1}`,
+        aspect: '16 / 9',
+        fit: 'cover',
+        frame: { x: m.posX ?? 50, y: m.posY ?? 50, zoom: m.zoom ?? 1 },
+        onUploadClick: () => panelEl.querySelector<HTMLInputElement>(`[data-proj-upload-img="${slot}"]`)?.click(),
+        onApply: (frame) => {
+          pj.media[slot] = { ...m, posX: frame.x, posY: frame.y, zoom: frame.zoom };
+          markDirty(true);
+          renderProjects();
+          showToast('Project screenshot framing updated');
+        },
+      });
+    } else if (key === 'blog-cover') {
+      if (!editingPostSlug) return;
+      const post = ensureEditablePost(editingPostSlug);
+      if (!post.coverImage) return;
+      openMediaEditorModal({
+        title: 'Blog Cover Image · View & Reposition',
+        src: post.coverImage,
+        alt: post.title || 'Cover image',
+        aspect: '16 / 9',
+        fit: 'cover',
+        frame: post.coverFrame,
+        onUploadClick: () => document.getElementById('b-cover-file')?.click(),
+        onApply: (frame) => {
+          post.coverFrame = frame;
+          markDirty(true);
+          renderBlogEditor();
+          showToast('Blog cover framing updated');
+        },
+      });
+    }
+  }
+
+  panelEl.addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-open-media]');
+    if (!btn) return;
+    const key = btn.dataset.openMedia;
+    if (key) openMediaByKey(key);
+  });
+
   function closeAvatarEditorModal() {
     if (!avmEl || avmEl.hidden) return;
     avmDragging = false;
+    activeMediaOpts = null;
     avmEl.hidden = true;
   }
 
@@ -1108,18 +1528,25 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
     syncAvmPreview();
   });
   document.getElementById('avm-upload')?.addEventListener('click', () => {
-    document.getElementById('input-avatar-file')?.click();
+    if (activeMediaOpts) {
+      activeMediaOpts.onUploadClick();
+    } else {
+      document.getElementById('input-avatar-file')?.click();
+    }
   });
   document.getElementById('avm-close')?.addEventListener('click', closeAvatarEditorModal);
   document.getElementById('avm-cancel')?.addEventListener('click', closeAvatarEditorModal);
   document.getElementById('avm-apply')?.addEventListener('click', () => {
-    stateData.identity.avatarPosX = Math.round(avmX);
-    stateData.identity.avatarPosY = Math.round(avmY);
-    stateData.identity.avatarZoom = Number(avmZ.toFixed(2));
-    markDirty(true);
+    const frame: ImageFrame = {
+      x: Math.round(avmX),
+      y: Math.round(avmY),
+      zoom: Number(avmZ.toFixed(2)),
+    };
+    const handler = activeMediaOpts?.onApply;
     closeAvatarEditorModal();
-    renderStudio();
-    showToast('Portrait framing updated — click Save changes to publish');
+    if (handler) {
+      handler(frame);
+    }
   });
 
   // =========================================================================
@@ -1195,9 +1622,42 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
         <div class="card">
           <div class="ch">
             <h3>Cargo Loaded Aboard (Skills &amp; Stack)</h3>
-            <button type="button" id="btn-add-skill-cat" class="adm-btn adm-btn-line" style="min-height: 36px; padding: 0 12px">+ Add category</button>
+            <button type="button" id="btn-add-skill-cat" class="adm-btn adm-btn-line" style="min-height: 36px; padding: 0 12px">${showAddSkillCatForm ? 'Close form' : '+ Add category'}</button>
           </div>
           <div class="cb" style="display: flex; flex-direction: column">
+            ${
+              showAddSkillCatForm
+                ? `
+              <form id="skill-cat-creator" class="skill-cat-creator">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px">
+                  <strong style="font-size: 15px">New Cargo Category</strong>
+                  <div style="display: flex; align-items: center; gap: 6px">
+                    <span style="font-size: 12.5px; color: #56626B; font-weight: 600">Color:</span>
+                    ${CONTAINER_COLORS.map((c) => {
+                      const pal = CONTAINER_PALETTE[c];
+                      const on = newSkillCatColor === c;
+                      return `<button type="button" class="swatch ${on ? 'on' : ''}" data-new-cat-color="${c}" aria-label="${esc(pal.label)}" aria-pressed="${on ? 'true' : 'false'}" style="width: 24px; height: 24px; background-color: ${pal.bg}"></button>`;
+                    }).join('')}
+                  </div>
+                </div>
+                <div class="grid2">
+                  <div class="field">
+                    <label for="new-skill-cat-name">Category name</label>
+                    <input id="new-skill-cat-name" class="inp" placeholder="e.g. Security, Cloud, Storage" required />
+                  </div>
+                  <div class="field">
+                    <label for="new-skill-cat-tools">Initial tools (comma separated)</label>
+                    <input id="new-skill-cat-tools" class="inp" placeholder="e.g. Vault, Trivy, OPA" />
+                  </div>
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 8px">
+                  <button type="button" id="btn-cancel-skill-cat" class="adm-btn adm-btn-ghost" style="min-height: 36px">Cancel</button>
+                  <button type="submit" id="btn-create-skill-cat" class="adm-btn adm-btn-ink" style="min-height: 36px">Create category</button>
+                </div>
+              </form>
+            `
+                : ''
+            }
             ${[...groups.entries()]
               .map(([cat, g]) => {
                 const pal = CONTAINER_PALETTE[g.color] || CONTAINER_PALETTE.navy;
@@ -1215,7 +1675,10 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
                       `,
                         )
                         .join('')}
-                      <button type="button" class="adm-btn adm-btn-ghost" data-add-skill-cat="${esc(cat)}" data-add-skill-color="${g.color}" style="min-height: 32px; padding: 0 10px; font-size: 14px">+ Add tool</button>
+                      <form class="skill-inline-form" data-skill-form="${esc(cat)}" data-skill-color="${g.color}">
+                        <input type="text" class="skill-inline-inp" placeholder="Add tool..." aria-label="Add tool to ${esc(cat)}" />
+                        <button type="submit" class="skill-inline-btn">+ Add</button>
+                      </form>
                     </span>
                   </div>
                 `;
@@ -1354,26 +1817,83 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
       });
     });
 
-    panelEl.querySelectorAll<HTMLButtonElement>('[data-add-skill-cat]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const cat = btn.dataset.addSkillCat || 'Infrastructure';
-        const color = (btn.dataset.addSkillColor || 'navy') as ContainerColor;
-        const name = window.prompt(`Add tool to "${cat}":`);
-        if (!name || !name.trim()) return;
-        stateData.skills.push({ id: uid(), name: name.trim(), category: cat, color, status: 'ACTIVE' });
+    panelEl.querySelectorAll<HTMLFormElement>('[data-skill-form]').forEach((form) => {
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const inp = form.querySelector<HTMLInputElement>('.skill-inline-inp');
+        const cat = form.dataset.skillForm || 'Infrastructure';
+        const color = (form.dataset.skillColor || 'navy') as ContainerColor;
+        const tools = (inp?.value || '')
+          .split(',')
+          .map((t) => t.trim())
+          .filter(Boolean);
+        if (tools.length === 0) {
+          inp?.focus();
+          return;
+        }
+        for (const name of tools) {
+          stateData.skills.push({ id: uid(), name, category: cat, color, status: 'ACTIVE' });
+        }
         markDirty(true);
-        logActivity(`Added ${name.trim()} to ${cat} cargo manifest`, color);
+        logActivity(`Added ${tools.join(', ')} to ${cat} cargo manifest`, color);
+        focusSkillCat = cat;
         renderProfile();
       });
     });
 
+    if (focusSkillCat) {
+      const targetCat = focusSkillCat;
+      focusSkillCat = null;
+      const targetForm = Array.from(panelEl.querySelectorAll<HTMLFormElement>('[data-skill-form]')).find(
+        (f) => f.dataset.skillForm === targetCat,
+      );
+      targetForm?.querySelector<HTMLInputElement>('.skill-inline-inp')?.focus();
+    }
+
     document.getElementById('btn-add-skill-cat')?.addEventListener('click', () => {
-      const cat = window.prompt('New cargo category name (e.g. Security, Cloud):');
-      if (!cat || !cat.trim()) return;
-      const tool = window.prompt(`First tool in "${cat.trim()}":`) || 'New Tool';
-      const color = CONTAINER_COLORS[groups.size % CONTAINER_COLORS.length];
-      stateData.skills.push({ id: uid(), name: tool.trim(), category: cat.trim(), color, status: 'ACTIVE' });
+      showAddSkillCatForm = !showAddSkillCatForm;
+      if (showAddSkillCatForm) {
+        newSkillCatColor = CONTAINER_COLORS[groups.size % CONTAINER_COLORS.length];
+      }
+      renderProfile();
+      if (showAddSkillCatForm) {
+        document.getElementById('new-skill-cat-name')?.focus();
+      }
+    });
+
+    panelEl.querySelectorAll<HTMLButtonElement>('[data-new-cat-color]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        newSkillCatColor = (btn.dataset.newCatColor || 'navy') as ContainerColor;
+        renderProfile();
+      });
+    });
+
+    document.getElementById('btn-cancel-skill-cat')?.addEventListener('click', () => {
+      showAddSkillCatForm = false;
+      renderProfile();
+    });
+
+    document.getElementById('skill-cat-creator')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const nameInp = document.getElementById('new-skill-cat-name') as HTMLInputElement | null;
+      const toolsInp = document.getElementById('new-skill-cat-tools') as HTMLInputElement | null;
+      const cat = nameInp?.value.trim() || '';
+      if (!cat) {
+        nameInp?.focus();
+        return;
+      }
+      const parsedTools = (toolsInp?.value || '')
+        .split(',')
+        .map((t) => t.trim())
+        .filter(Boolean);
+      const list = parsedTools.length > 0 ? parsedTools : ['New Tool'];
+      for (const toolName of list) {
+        stateData.skills.push({ id: uid(), name: toolName, category: cat, color: newSkillCatColor, status: 'ACTIVE' });
+      }
+      showAddSkillCatForm = false;
+      focusSkillCat = cat;
       markDirty(true);
+      logActivity(`Added category "${cat}" to cargo manifest`, newSkillCatColor);
       renderProfile();
     });
   }
@@ -1428,28 +1948,34 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
                     <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
                       <div style="flex: 0 0 112px; display: flex; flex-direction: column; gap: 8px">
                         <span style="font-size: 14px; font-weight: 600; color: #3E4951">Company logo</span>
-                        <div class="img-drop-wrap" style="width: 112px; height: 112px">
-                          <label class="img-drop" style="width: 100%; height: 100%; background: #FFFFFF">
-                            ${
-                              logoSrc
-                                ? `<img src="${esc(logoSrc)}" alt="${esc(j.company || j.role)} logo" style="object-fit: contain; padding: 8px; box-sizing: border-box" />`
-                                : `<span style="padding: 10px; font-size: 12px">Upload logo</span>`
-                            }
-                            <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-exp-upload-logo="${i}" hidden />
-                          </label>
-                          ${logoSrc ? `<button type="button" class="img-drop-clear" data-exp-clear-logo="${i}" title="Remove logo" aria-label="Remove logo">×</button>` : ''}
-                        </div>
+                        ${renderFramedDropZone({
+                          src: logoSrc,
+                          alt: `${j.company || j.role} logo`,
+                          mediaKey: `exp-logo:${i}`,
+                          fit: 'contain',
+                          frame: j.companyLogoFrame,
+                          placeholder: 'Upload logo',
+                          inputAttrs: `data-exp-upload-logo="${i}"`,
+                          clearAttrs: `data-exp-clear-logo="${i}"`,
+                          clearLabel: 'Remove logo',
+                          wrapStyle: 'width: 112px; height: 112px',
+                        })}
                       </div>
                       <div class="grid2" style="flex: 1 1 420px; min-width: 0">
                         <div class="field"><label>Role title</label><input class="inp" data-exp-field="role" data-exp-idx="${i}" value="${esc(j.role)}" /></div>
                         <div class="field"><label>Company / Harbor</label><input class="inp" data-exp-field="company" data-exp-idx="${i}" value="${esc(j.company)}" /></div>
                         <div class="field">
                           <label>Port status</label>
-                          <select class="inp" data-exp-status="${i}">
-                            <option value="current" ${j.portStatus === 'current' ? 'selected' : ''}>Docked (Current role)</option>
-                            <option value="past" ${j.portStatus === 'past' ? 'selected' : ''}>Departed (Past role)</option>
-                            <option value="planned" ${j.portStatus === 'planned' ? 'selected' : ''}>Planned (Next stop)</option>
-                          </select>
+                          ${renderCustomSelect({
+                            dataAttr: `data-exp-status="${i}"`,
+                            value: j.portStatus,
+                            ariaLabel: 'Port status',
+                            options: [
+                              { value: 'current', label: 'Docked (Current role)', color: '#C99700' },
+                              { value: 'past', label: 'Departed (Past role)', color: '#56626B' },
+                              { value: 'planned', label: 'Planned (Next stop)', color: '#9AA5AD' },
+                            ],
+                          })}
                         </div>
                         <div class="field"><label>Period display label</label><input class="inp" data-exp-field="period" data-exp-idx="${i}" value="${esc(j.period)}" /></div>
                         <div class="field"><label>Start month</label><input class="inp" type="month" data-exp-start="${i}" value="${esc(range.startDate)}" /></div>
@@ -1482,19 +2008,19 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
                           .map((slot) => {
                             const m = j.media?.[slot];
                             const src = safeMediaSrc(m?.src);
-                            return `
-                              <div class="img-drop-wrap" style="width: 100%; aspect-ratio: 4 / 3">
-                                <label class="img-drop" style="width: 100%; height: 100%">
-                                  ${
-                                    src
-                                      ? `<img src="${esc(src)}" alt="Experience photo ${slot + 1}" />`
-                                      : `<span style="font-size: 13px; padding: 6px">${slot === 0 ? 'Main photo' : `Photo ${slot + 1}`}</span>`
-                                  }
-                                  <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-exp-upload-img="${i}:${slot}" hidden />
-                                </label>
-                                ${src ? `<button type="button" class="img-drop-clear" data-exp-clear-img="${i}:${slot}" title="Remove photo" aria-label="Remove photo">×</button>` : ''}
-                              </div>
-                            `;
+                            const frame = m ? { x: m.posX ?? 50, y: m.posY ?? 50, zoom: m.zoom ?? 1 } : undefined;
+                            return renderFramedDropZone({
+                              src,
+                              alt: `Experience photo ${slot + 1}`,
+                              mediaKey: `exp-img:${i}:${slot}`,
+                              fit: 'cover',
+                              frame,
+                              placeholder: slot === 0 ? 'Main photo' : `Photo ${slot + 1}`,
+                              inputAttrs: `data-exp-upload-img="${i}:${slot}"`,
+                              clearAttrs: `data-exp-clear-img="${i}:${slot}"`,
+                              clearLabel: 'Remove photo',
+                              wrapStyle: 'width: 100%; aspect-ratio: 4 / 3',
+                            });
                           })
                           .join('')}
                       </div>
@@ -1537,6 +2063,8 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
       markDirty(true);
       renderExperience();
     });
+
+    wireCustomSelects(panelEl);
 
     panelEl.querySelectorAll<HTMLButtonElement>('[data-exp-toggle]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -1619,9 +2147,11 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
         try {
           showToast('Uploading company logo...');
           stateData.experience[idx].companyLogo = await processAndUploadImage(file, 'media', 400);
+          stateData.experience[idx].companyLogoFrame = { x: 50, y: 50, zoom: 1 };
           markDirty(true);
           renderExperience();
-          showToast('Company logo ready — click Save changes to publish');
+          openMediaByKey(`exp-logo:${idx}`);
+          showToast('Company logo ready — adjust framing if needed');
         } catch (err: any) {
           showToast(`Upload blocked: ${err?.message || 'Invalid image'}`);
         }
@@ -1634,6 +2164,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
         e.stopPropagation();
         const idx = Number(btn.dataset.expClearLogo);
         stateData.experience[idx].companyLogo = '';
+        stateData.experience[idx].companyLogoFrame = undefined;
         markDirty(true);
         renderExperience();
       });
@@ -1651,11 +2182,13 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
           const url = await processAndUploadImage(file, 'media', 1400);
           const item = stateData.experience[idx];
           const list = [...(item.media || [])];
-          list[slot] = { src: url, caption: `${item.company || item.role} photo ${slot + 1}` };
+          list[slot] = { src: url, caption: `${item.company || item.role} photo ${slot + 1}`, posX: 50, posY: 50, zoom: 1 };
           item.media = list.filter((m) => Boolean(m?.src));
+          const finalSlot = Math.max(0, item.media.findIndex((m) => m.src === url));
           markDirty(true);
           renderExperience();
-          showToast('Experience photo uploaded');
+          openMediaByKey(`exp-img:${idx}:${finalSlot}`);
+          showToast('Experience photo uploaded — drag/zoom to frame');
         } catch (err: any) {
           showToast(`Upload blocked: ${err?.message || 'Invalid image'}`);
         }
@@ -1792,17 +2325,18 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
                 <div style="display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start">
                   <div style="flex: 0 0 96px; display: flex; flex-direction: column; gap: 6px">
                     <span style="font-size: 13px; font-weight: 600; color: #3E4951">School logo</span>
-                    <div class="img-drop-wrap" style="width: 96px; height: 96px">
-                      <label class="img-drop" style="width: 100%; height: 100%; background: #FFFFFF">
-                        ${
-                          eduLogo
-                            ? `<img src="${esc(eduLogo)}" alt="${esc(ed.school)} logo" style="object-fit: contain; padding: 8px; box-sizing: border-box" />`
-                            : `<span style="padding: 8px; font-size: 12px">Upload logo</span>`
-                        }
-                        <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-edu-upload-logo="${idx}" hidden />
-                      </label>
-                      ${eduLogo ? `<button type="button" class="img-drop-clear" data-edu-clear-logo="${idx}" title="Remove logo" aria-label="Remove school logo">×</button>` : ''}
-                    </div>
+                    ${renderFramedDropZone({
+                      src: eduLogo,
+                      alt: `${ed.school} logo`,
+                      mediaKey: `edu-logo:${idx}`,
+                      fit: 'contain',
+                      frame: ed.logoFrame,
+                      placeholder: 'Upload logo',
+                      inputAttrs: `data-edu-upload-logo="${idx}"`,
+                      clearAttrs: `data-edu-clear-logo="${idx}"`,
+                      clearLabel: 'Remove school logo',
+                      wrapStyle: 'width: 96px; height: 96px',
+                    })}
                   </div>
                   <div class="grid2" style="flex: 1 1 420px; min-width: 0">
                     <div class="field"><label>Institution</label><input class="inp" data-edu-field="school" data-edu-idx="${idx}" value="${esc(ed.school)}" /></div>
@@ -1938,9 +2472,11 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
         try {
           showToast('Uploading school logo...');
           stateData.education[idx].logo = await processAndUploadImage(file, 'media', 400);
+          stateData.education[idx].logoFrame = { x: 50, y: 50, zoom: 1 };
           markDirty(true);
           renderEducationAndCerts();
-          showToast('School logo uploaded');
+          openMediaByKey(`edu-logo:${idx}`);
+          showToast('School logo uploaded — adjust framing if needed');
         } catch (err: any) {
           showToast(`Upload blocked: ${err?.message || 'Invalid image'}`);
         }
@@ -1953,6 +2489,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
         e.stopPropagation();
         const idx = Number(btn.dataset.eduClearLogo);
         stateData.education[idx].logo = '';
+        stateData.education[idx].logoFrame = undefined;
         markDirty(true);
         renderEducationAndCerts();
       });
@@ -1994,7 +2531,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
                   <button type="button" class="jobhead" data-pick-proj="${i}" aria-pressed="${on ? 'true' : 'false'}" style="border-bottom: 1px solid #DCE2E5; background: ${on ? '#F3F5F6' : 'transparent'}">
                     ${
                       iconSrc
-                        ? `<img src="${esc(iconSrc)}" alt="" style="width: 34px; height: 34px; border-radius: 4px; border: 1px solid #C9D0D4; object-fit: contain; background: #FFFFFF; padding: 2px; flex: 0 0 auto" />`
+                        ? `<span class="logo-frame" style="width: 34px; height: 34px; border-radius: 4px; border: 1px solid #C9D0D4; padding: 2px; flex: 0 0 auto"><img src="${esc(iconSrc)}" alt="" style="${esc(getImageFrameStyle(p.iconFrame, 'contain'))}" /></span>`
                         : `<span style="width: 44px; height: 30px; border-radius: 2px; flex: 0 0 auto; background-color: ${pal.bg}; background-image: repeating-linear-gradient(90deg, rgba(0,0,0,.2) 0 3px, transparent 3px 7px)"></span>`
                     }
                     <span style="flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0">
@@ -2025,9 +2562,16 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
                 <div class="field"><label for="p-name">Project name</label><input id="p-name" class="inp" value="${esc(pj.title)}" /></div>
                 <div class="field">
                   <label for="p-status">Status</label>
-                  <select id="p-status" class="inp">
-                    ${PROJECT_STATUS_OPTIONS.map((st) => `<option value="${esc(st)}" ${pj.status === st ? 'selected' : ''}>${esc(st)}</option>`).join('')}
-                  </select>
+                  ${renderCustomSelect({
+                    id: 'p-status',
+                    value: pj.status,
+                    ariaLabel: 'Project status',
+                    options: PROJECT_STATUS_OPTIONS.map((st) => ({
+                      value: st,
+                      label: st,
+                      color: getProjectStatusMeta(st).color,
+                    })),
+                  })}
                 </div>
                 <div class="field"><label for="p-code">ISO container code</label><input id="p-code" class="inp mono" value="${esc(pj.containerCode)}" /></div>
                 <div class="field"><label for="p-tags">Tech stack (comma separated)</label><input id="p-tags" class="inp" value="${esc((pj.tags || []).join(', '))}" /></div>
@@ -2047,31 +2591,33 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
               <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
                 <div class="field" style="flex: 0 0 112px">
                   <label>Project icon</label>
-                  <div class="img-drop-wrap" style="width: 112px; height: 112px">
-                    <label class="img-drop" style="width: 100%; height: 100%; background: #FFFFFF">
-                      ${
-                        safeMediaSrc(pj.icon)
-                          ? `<img src="${esc(safeMediaSrc(pj.icon))}" alt="Project icon" style="object-fit: contain; padding: 8px; box-sizing: border-box" />`
-                          : `<span style="font-size: 12px; padding: 8px">Upload icon</span>`
-                      }
-                      <input id="p-upload-icon" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden />
-                    </label>
-                    ${safeMediaSrc(pj.icon) ? `<button type="button" id="p-clear-icon" class="img-drop-clear" title="Remove icon" aria-label="Remove project icon">×</button>` : ''}
-                  </div>
+                  ${renderFramedDropZone({
+                    src: pj.icon || '',
+                    alt: `${pj.title} icon`,
+                    mediaKey: 'proj-icon',
+                    fit: 'contain',
+                    frame: pj.iconFrame,
+                    placeholder: 'Upload icon',
+                    inputAttrs: 'id="p-upload-icon"',
+                    clearAttrs: 'id="p-clear-icon"',
+                    clearLabel: 'Remove project icon',
+                    wrapStyle: 'width: 112px; height: 112px',
+                  })}
                 </div>
                 <div class="field" style="flex: 1 1 260px; max-width: 340px">
                   <label>Project thumbnail (card preview)</label>
-                  <div class="img-drop-wrap" style="width: 100%; aspect-ratio: 16 / 9">
-                    <label class="img-drop" style="width: 100%; height: 100%">
-                      ${
-                        safeMediaSrc(pj.thumbnail)
-                          ? `<img src="${esc(safeMediaSrc(pj.thumbnail))}" alt="Project thumbnail" />`
-                          : `<span style="font-size: 13px; padding: 10px">Upload 16:9 thumbnail</span>`
-                      }
-                      <input id="p-upload-thumb" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden />
-                    </label>
-                    ${safeMediaSrc(pj.thumbnail) ? `<button type="button" id="p-clear-thumb" class="img-drop-clear" title="Remove thumbnail" aria-label="Remove thumbnail">×</button>` : ''}
-                  </div>
+                  ${renderFramedDropZone({
+                    src: pj.thumbnail || '',
+                    alt: `${pj.title} thumbnail`,
+                    mediaKey: 'proj-thumb',
+                    fit: 'cover',
+                    frame: pj.thumbnailFrame,
+                    placeholder: 'Upload 16:9 thumbnail',
+                    inputAttrs: 'id="p-upload-thumb"',
+                    clearAttrs: 'id="p-clear-thumb"',
+                    clearLabel: 'Remove thumbnail',
+                    wrapStyle: 'width: 100%; aspect-ratio: 16 / 9',
+                  })}
                 </div>
               </div>
 
@@ -2090,19 +2636,19 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
                     .map((slot) => {
                       const m = pj.media?.[slot];
                       const src = safeMediaSrc(m?.src);
-                      return `
-                        <div class="img-drop-wrap" style="width: 100%; aspect-ratio: 4 / 3">
-                          <label class="img-drop" style="width: 100%; height: 100%">
-                            ${
-                              src
-                                ? `<img src="${esc(src)}" alt="Screenshot ${slot + 1}" />`
-                                : `<span style="font-size: 13px; padding: 6px">${slot === 0 ? 'Main image' : `Image ${slot + 1}`}</span>`
-                            }
-                            <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-proj-upload-img="${slot}" hidden />
-                          </label>
-                          ${src ? `<button type="button" class="img-drop-clear" data-proj-clear-img="${slot}" title="Remove image" aria-label="Remove screenshot ${slot + 1}">×</button>` : ''}
-                        </div>
-                      `;
+                      const frame = m ? { x: m.posX ?? 50, y: m.posY ?? 50, zoom: m.zoom ?? 1 } : undefined;
+                      return renderFramedDropZone({
+                        src,
+                        alt: `Screenshot ${slot + 1}`,
+                        mediaKey: `proj-img:${slot}`,
+                        fit: 'cover',
+                        frame,
+                        placeholder: slot === 0 ? 'Main image' : `Image ${slot + 1}`,
+                        inputAttrs: `data-proj-upload-img="${slot}"`,
+                        clearAttrs: `data-proj-clear-img="${slot}"`,
+                        clearLabel: `Remove screenshot ${slot + 1}`,
+                        wrapStyle: 'width: 100%; aspect-ratio: 4 / 3',
+                      });
                     })
                     .join('')}
                 </div>
@@ -2161,6 +2707,8 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
 
     if (!pj) return;
 
+    wireCustomSelects(panelEl);
+
     document.getElementById('p-hero-pin')?.addEventListener('change', (e) => {
       const cb = e.target as HTMLInputElement;
       if (cb.checked && projs.filter((p) => p.featuredInHero).length >= 3) {
@@ -2213,9 +2761,11 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
       try {
         showToast('Uploading project icon...');
         pj.icon = await processAndUploadImage(file, 'projects', 400);
+        pj.iconFrame = { x: 50, y: 50, zoom: 1 };
         markDirty(true);
         renderProjects();
-        showToast('Project icon uploaded');
+        openMediaByKey('proj-icon');
+        showToast('Project icon uploaded — adjust framing if needed');
       } catch (err: any) {
         showToast(`Upload blocked: ${err?.message || 'Invalid image'}`);
       }
@@ -2225,6 +2775,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
       e.preventDefault();
       e.stopPropagation();
       pj.icon = '';
+      pj.iconFrame = undefined;
       markDirty(true);
       renderProjects();
     });
@@ -2235,9 +2786,11 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
       try {
         showToast('Uploading project thumbnail...');
         pj.thumbnail = await processAndUploadImage(file, 'projects', 1200);
+        pj.thumbnailFrame = { x: 50, y: 50, zoom: 1 };
         markDirty(true);
         renderProjects();
-        showToast('Project thumbnail uploaded');
+        openMediaByKey('proj-thumb');
+        showToast('Project thumbnail uploaded — adjust framing if needed');
       } catch (err: any) {
         showToast(`Upload blocked: ${err?.message || 'Invalid image'}`);
       }
@@ -2247,6 +2800,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
       e.preventDefault();
       e.stopPropagation();
       pj.thumbnail = '';
+      pj.thumbnailFrame = undefined;
       markDirty(true);
       renderProjects();
     });
@@ -2260,11 +2814,13 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
           showToast('Uploading project screenshot...');
           const url = await processAndUploadImage(file, 'projects', 1600);
           const list = [...(pj.media || [])];
-          list[slot] = { src: url, caption: `${pj.title} screenshot ${slot + 1}` };
+          list[slot] = { src: url, caption: `${pj.title} screenshot ${slot + 1}`, posX: 50, posY: 50, zoom: 1 };
           pj.media = list.filter((m) => Boolean(m?.src));
+          const finalSlot = Math.max(0, pj.media.findIndex((m) => m.src === url));
           markDirty(true);
           renderProjects();
-          showToast('Screenshot uploaded');
+          openMediaByKey(`proj-img:${finalSlot}`);
+          showToast('Screenshot uploaded — drag/zoom to frame');
         } catch (err: any) {
           showToast(`Upload blocked: ${err?.message || 'Invalid image'}`);
         }
@@ -2426,7 +2982,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
       return;
     }
     const post = ensureEditablePost(editingPostSlug);
-    const topicOptions = BLOG_TOPICS.includes(post.category) ? BLOG_TOPICS : [post.category, ...BLOG_TOPICS];
+    const topicOptions = getAvailableBlogTopics(post.category);
     const topicMeta = resolveTopicMeta(post.category);
     const coverSrc = safeMediaSrc(post.coverImage);
     const repoSet = new Set(
@@ -2490,7 +3046,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
               <h2 id="bp-title" class="stencil" style="margin: 0 0 8px; font-size: 32px; line-height: 1.05">${esc(post.title)}</h2>
               <p id="bp-desc" style="margin: 0 0 18px; font-size: 16px; color: #56626B">${esc(post.description)}</p>
               <div id="bp-cover-wrap" style="margin-bottom: 18px">
-                ${coverSrc ? `<img src="${esc(coverSrc)}" alt="Cover preview" class="prose-img" />` : ''}
+                ${coverSrc ? `<div class="post-cover-frame"><img src="${esc(coverSrc)}" alt="Cover preview" style="${esc(getImageFrameStyle(post.coverFrame, 'cover'))}" /></div>` : ''}
               </div>
               <div id="bp-prose" class="prose">${renderMarkdown(post.content)}</div>
             </div>
@@ -2505,10 +3061,18 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
             <div class="cb" style="display: flex; flex-direction: column; gap: 14px">
               <div class="field">
                 <label for="b-topic">Topic</label>
-                <select id="b-topic" class="inp">
-                  ${topicOptions.map((t) => `<option value="${esc(t)}" ${t === post.category ? 'selected' : ''}>${esc(t)}</option>`).join('')}
-                </select>
-                <span class="hint">Container color is assigned by topic.</span>
+                ${renderCustomSelect({
+                  id: 'b-topic',
+                  value: post.category,
+                  ariaLabel: 'Article topic',
+                  options: topicOptions.map((t) => ({
+                    value: t,
+                    label: t,
+                    color: resolveTopicMeta(t).color,
+                  })),
+                  creatable: { placeholder: 'New topic name...', buttonLabel: '+ Add' },
+                })}
+                <span class="hint">Container color is assigned by topic. Pick existing or add a custom topic inside the menu.</span>
               </div>
               <div class="field">
                 <label for="b-slug">Slug</label>
@@ -2533,17 +3097,18 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
               </label>
               <div class="field">
                 <label>Cover image (optional)</label>
-                <div class="img-drop-wrap" style="width: 100%; max-width: 320px; aspect-ratio: 16 / 9">
-                  <label class="img-drop" style="width: 100%; height: 100%">
-                    ${
-                      coverSrc
-                        ? `<img src="${esc(coverSrc)}" alt="Cover preview" />`
-                        : `<span style="font-size: 13px">Click to upload cover image</span>`
-                    }
-                    <input id="b-cover-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden />
-                  </label>
-                  ${coverSrc ? `<button type="button" id="btn-clear-cover" class="img-drop-clear" title="Remove cover" aria-label="Remove cover image">×</button>` : ''}
-                </div>
+                ${renderFramedDropZone({
+                  src: coverSrc,
+                  alt: 'Cover preview',
+                  mediaKey: 'blog-cover',
+                  fit: 'cover',
+                  frame: post.coverFrame,
+                  placeholder: 'Click to upload cover image',
+                  inputAttrs: 'id="b-cover-file"',
+                  clearAttrs: 'id="btn-clear-cover"',
+                  clearLabel: 'Remove cover image',
+                  wrapStyle: 'width: 100%; max-width: 320px; aspect-ratio: 16 / 9',
+                })}
               </div>
               <div style="margin-top: auto; padding-top: 8px">
                 <button type="button" id="btn-post-del" class="adm-btn adm-btn-danger">Delete article</button>
@@ -2574,9 +3139,23 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
       if (bpProse) bpProse.innerHTML = renderMarkdown(post.content);
       if (bpCoverWrap) {
         const curCover = safeMediaSrc(post.coverImage);
-        bpCoverWrap.innerHTML = curCover ? `<img src="${esc(curCover)}" alt="Cover preview" class="prose-img" />` : '';
+        bpCoverWrap.innerHTML = curCover
+          ? `<div class="post-cover-frame"><img src="${esc(curCover)}" alt="Cover preview" style="${esc(getImageFrameStyle(post.coverFrame, 'cover'))}" /></div>`
+          : '';
       }
     }
+
+    wireCustomSelects(panelEl, (rawTopic) => {
+      const clean = rawTopic.trim();
+      if (!clean) return;
+      if (!customBlogTopics.some((t) => t.toLowerCase() === clean.toLowerCase())) {
+        customBlogTopics.push(clean);
+      }
+      post.category = clean;
+      markDirty(true);
+      renderBlogEditor();
+      showToast(`Topic "${clean}" added & selected`);
+    });
 
     document.getElementById('btn-back-blog')?.addEventListener('click', () => {
       activeSection = 'blog';
@@ -2698,9 +3277,11 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
       try {
         showToast('Uploading cover image...');
         post.coverImage = await processAndUploadImage(file, 'blog', 1600);
+        post.coverFrame = { x: 50, y: 50, zoom: 1 };
         markDirty(true);
         renderBlogEditor();
-        showToast('Cover image ready');
+        openMediaByKey('blog-cover');
+        showToast('Cover image ready — adjust framing if needed');
       } catch (err: any) {
         showToast(`Upload blocked: ${err?.message || 'Invalid image'}`);
       }
@@ -2710,6 +3291,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
       e.preventDefault();
       e.stopPropagation();
       post.coverImage = '';
+      post.coverFrame = undefined;
       markDirty(true);
       renderBlogEditor();
     });
@@ -2758,8 +3340,11 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
   }
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && avmEl && !avmEl.hidden) {
-      closeAvatarEditorModal();
+    if (e.key === 'Escape') {
+      closeAllCustomSelects();
+      if (avmEl && !avmEl.hidden) {
+        closeAvatarEditorModal();
+      }
     }
   });
 

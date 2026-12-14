@@ -13,7 +13,7 @@ import {
   resolveTopicMeta,
 } from '../../lib/blog-hybrid';
 import { renderMarkdown } from '../../lib/markdown';
-import { getAvatarImageStyle, resolveAvatarUrl } from '../../data/portfolio';
+import { getAvatarImageStyle, getImageFrameStyle, resolveAvatarUrl } from '../../data/portfolio';
 import { esc, safeHref, safeJsonLd, safeMediaSrc } from '../../lib/sanitize';
 
 export async function getStaticPaths() {
@@ -45,6 +45,7 @@ const authorInitials = data.identity.name
   .join('')
   .toUpperCase();
 const coverSrc = safeMediaSrc(post.coverImage);
+const coverStyle = getImageFrameStyle(post.coverFrame, 'cover');
 const nextMeta = nextPost ? resolveTopicMeta(nextPost.category) : null;
 const nextCode = nextPost ? nextPost.containerCode || generateIsoContainerCode('TQBU', nextPost.slug) : '';
 const repoHref = safeHref(post.projectRepo);
@@ -114,9 +115,13 @@ const jsonLd = [
             <span class="bol-eyebrow">Article Bill of Lading</span>
             <h1 class="stencil bol-h1" id="post-title">{post.title}</h1>
             <p class="bol-desc" id="post-desc">{post.description}</p>
-            {coverSrc && (
-              <img src={coverSrc} alt={post.title} class="prose-img" loading="eager" />
-            )}
+            <div id="post-cover-wrap">
+              {coverSrc && (
+                <div class="post-cover-frame">
+                  <img src={coverSrc} alt={post.title} style={coverStyle} loading="eager" />
+                </div>
+              )}
+            </div>
           </div>
           <dl>
             <div class="f">
@@ -202,7 +207,7 @@ const jsonLd = [
 <script type="application/json" id="blog-post-bootstrap" set:html={safeJsonLd({ slug: post.slug })} />
 
 <script>
-  import { generateIsoContainerCode, getAvatarImageStyle, resolveAvatarUrl } from '../../data/portfolio';
+  import { generateIsoContainerCode, getAvatarImageStyle, getImageFrameStyle, resolveAvatarUrl } from '../../data/portfolio';
   import { formatDisplayDate } from '../../lib/date-range';
   import { formatReadingTimeLabel, resolveTopicMeta } from '../../lib/blog-hybrid';
   import { renderMarkdown } from '../../lib/markdown';
@@ -246,11 +251,18 @@ const jsonLd = [
     const dateEl = document.getElementById('post-date');
     const readEl = document.getElementById('post-read');
     const authorEl = document.getElementById('post-author');
+    const coverWrap = document.getElementById('post-cover-wrap');
     const proseEl = document.getElementById('post-prose');
     const arriveAvatar = document.querySelector<HTMLElement>('.arrive-avatar');
 
     if (titleEl) titleEl.textContent = override.title;
     if (descEl) descEl.textContent = override.description;
+    if (coverWrap) {
+      const liveCover = safeMediaSrc(override.coverImage);
+      coverWrap.innerHTML = liveCover
+        ? `<div class="post-cover-frame"><img src="${esc(liveCover)}" alt="${esc(override.title)}" style="${esc(getImageFrameStyle(override.coverFrame, 'cover'))}" /></div>`
+        : '';
+    }
     if (codeEl) codeEl.textContent = override.containerCode || generateIsoContainerCode('TQBU', override.slug);
     if (topicEl) {
       topicEl.innerHTML = `<span style="width: 12px; height: 12px; background: ${topic.color}; display: inline-block;"></span>${esc(topic.label)}`;

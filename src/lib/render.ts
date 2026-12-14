@@ -7,6 +7,7 @@ import {
   CONTAINER_PALETTE,
   generateIsoContainerCode,
   getAvatarImageStyle,
+  getImageFrameStyle,
   getProjectStatusMeta,
   resolveAvatarUrl,
   type BlogPostItem,
@@ -15,6 +16,7 @@ import {
   type EducationItem,
   type ExperienceItem,
   type Identity,
+  type ImageFrame,
   type PortfolioData,
   type Project,
   type Skill,
@@ -30,6 +32,29 @@ export function getHeroProjects(projects: Project[]): Project[] {
   return projects.slice(0, 3);
 }
 
+function renderSocialIconSvg(platform: string): string {
+  const key = String(platform || '').toLowerCase();
+  if (key === 'github') {
+    return '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/></svg>';
+  }
+  if (key === 'linkedin') {
+    return '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg>';
+  }
+  if (key === 'youtube') {
+    return '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23.5 6.19a3.02 3.02 0 0 0-2.12-2.14C19.52 3.55 12 3.55 12 3.55s-7.52 0-9.38.5A3.02 3.02 0 0 0 .5 6.19C0 8.07 0 12 0 12s0 3.93.5 5.81a3.02 3.02 0 0 0 2.12 2.14c1.86.5 9.38.5 9.38.5s7.52 0 9.38-.5a3.02 3.02 0 0 0 2.12-2.14C24 15.93 24 12 24 12s0-3.93-.5-5.81zM9.55 15.57V8.43L15.82 12l-6.27 3.57z"/></svg>';
+  }
+  if (key === 'email') {
+    return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>';
+  }
+  return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>';
+}
+
+function renderSocialHoverAnchor(href: string, label: string, platform: string, external = true): string {
+  const slug = String(platform || 'website').toLowerCase().replace(/[^a-z0-9-]/g, '');
+  const attrs = external ? ' target="_blank" rel="noopener noreferrer"' : '';
+  return `<a href="${esc(href)}" class="social-hover-link is-${esc(slug)}"${attrs}><span class="social-hover-ico" aria-hidden="true">${renderSocialIconSvg(slug)}</span><span class="social-hover-lbl">${esc(label)}</span></a>`;
+}
+
 export function renderHeroSocials(identity: Identity): string {
   const socials = resolveIdentitySocials(identity);
   const items: string[] = [];
@@ -37,13 +62,11 @@ export function renderHeroSocials(identity: Identity): string {
   for (const s of socials) {
     const href = safeHref(s.url);
     if (!href) continue;
-    items.push(
-      `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(s.label)}</a>`,
-    );
+    items.push(renderSocialHoverAnchor(href, s.label, s.platform, true));
   }
   const email = String(identity.email || '').trim();
   if (email) {
-    items.push(`<a href="${esc(safeHref(`mailto:${email}`))}">${esc(email)}</a>`);
+    items.push(renderSocialHoverAnchor(safeHref(`mailto:${email}`), email, 'email', false));
   }
   return items.join('\n');
 }
@@ -125,7 +148,7 @@ export function renderConveyorBelt(skills: Skill[]): string {
 export function renderCrewAvatar(data: PortfolioData): string {
   const url = resolveAvatarUrl(data);
   if (url) {
-    return `<img src="${esc(url)}" alt="${esc(data.identity.name)} portrait" class="id-avatar-img" style="${esc(getAvatarImageStyle(data.identity))}" width="320" height="400" loading="eager" />`;
+    return `<div class="id-avatar-frame"><img src="${esc(url)}" alt="${esc(data.identity.name)} portrait" class="id-avatar-img" style="${esc(getAvatarImageStyle(data.identity))}" width="320" height="400" loading="eager" /></div>`;
   }
   const initials = String(data.identity.name || 'TQ')
     .trim()
@@ -146,7 +169,7 @@ export function renderCrewSeal(identity: Identity): string {
       <circle cx="70" cy="70" r="66" fill="#A6402B"></circle>
       <circle cx="70" cy="70" r="60" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-dasharray="3 4"></circle>
       <text fill="#FFFFFF" font-family="Archivo, sans-serif" font-size="11.8" font-weight="700" letter-spacing="1.8"><textPath href="#sealPath">${esc(ringText)}</textPath></text>
-      <text x="70" y="81" text-anchor="middle" fill="#FFFFFF" font-family="Big Shoulders Stencil, Impact, sans-serif" font-size="30" font-weight="800">${esc(centerNum)}</text>
+      <text x="70" y="80" text-anchor="middle" fill="#FFFFFF" font-family="Archivo, system-ui, sans-serif" font-size="28" font-weight="800">${esc(centerNum)}</text>
     </svg>
   `;
 }
@@ -312,9 +335,10 @@ export function renderExperienceCards(experience: ExperienceItem[]): string {
       const title = j.company ? `${j.role}, ${j.company}` : j.role;
       const bulletsHtml = (j.bullets || []).map((b) => `<li>${esc(b)}</li>`).join('');
       const logoSrc = safeMediaSrc(j.companyLogo);
+      const logoStyle = getImageFrameStyle(j.companyLogoFrame, 'contain');
       const initials = companyInitials(j.company, j.role);
       const logoHtml = logoSrc
-        ? `<img src="${esc(logoSrc)}" alt="${esc(j.company || j.role)} logo" class="jobcard-logo" loading="lazy" />`
+        ? `<span class="logo-frame jobcard-logo"><img src="${esc(logoSrc)}" alt="${esc(j.company || j.role)} logo" style="${esc(logoStyle)}" loading="lazy" /></span>`
         : `<span class="jobcard-logo-fallback stencil" aria-hidden="true">${esc(initials)}</span>`;
       const metaWhen = [j.period || (isPlanned ? 'Upcoming' : ''), j.location].filter(Boolean).join(' · ');
       const tagsHtml = (j.tags || []).slice(0, 4).map((t) => `<span class="jobcard-tag">${esc(t)}</span>`).join('');
@@ -349,20 +373,24 @@ export function renderExperienceCards(experience: ExperienceItem[]): string {
 
 type ModalLinkItem = { kind: 'github' | 'website' | 'video'; label: string; url: string };
 
-function renderModalGalleryHtml(validMedia: Array<{ src: string; caption: string }>): string {
+type ModalSlideInput = { src: string; caption: string; frame?: ImageFrame };
+
+function renderModalGalleryHtml(validMedia: ModalSlideInput[]): string {
   const heroImg = validMedia[0];
+  const heroStyle = getImageFrameStyle(heroImg.frame, 'cover');
   const countBadge =
     validMedia.length > 1
       ? `<span class="mgal-counter" id="modal-slide-counter">1 / ${validMedia.length}</span>`
       : '';
   const thumbs = validMedia
-    .map(
-      (m, idx) => `
-        <button type="button" class="mgal-thumb ${idx === 0 ? 'on' : ''}" data-modal-thumb="${esc(m.src)}" data-modal-alt="${esc(m.caption)}" data-modal-index="${idx}" aria-label="View image ${idx + 1}">
-          <img src="${esc(m.src)}" alt="${esc(m.caption)}" loading="lazy" />
+    .map((m, idx) => {
+      const mStyle = getImageFrameStyle(m.frame, 'cover');
+      return `
+        <button type="button" class="mgal-thumb ${idx === 0 ? 'on' : ''}" data-modal-thumb="${esc(m.src)}" data-modal-alt="${esc(m.caption)}" data-modal-style="${esc(mStyle)}" data-modal-index="${idx}" aria-label="View image ${idx + 1}">
+          <img src="${esc(m.src)}" alt="${esc(m.caption)}" style="${esc(mStyle)}" loading="lazy" />
         </button>
-      `,
-    )
+      `;
+    })
     .join('');
   const strip =
     validMedia.length > 1
@@ -380,7 +408,7 @@ function renderModalGalleryHtml(validMedia: Array<{ src: string; caption: string
     <div class="mgallery">
       <div class="mgal-stage">
         <button type="button" class="mgal-hero-btn" data-modal-zoom aria-label="Zoom image">
-          <img id="modal-hero-img" src="${esc(heroImg.src)}" alt="${esc(heroImg.caption)}" />
+          <img id="modal-hero-img" src="${esc(heroImg.src)}" alt="${esc(heroImg.caption)}" style="${esc(heroStyle)}" />
           <span class="mgal-zoom-hint">Zoom ⤢</span>
         </button>
         ${countBadge}
@@ -431,40 +459,24 @@ export function renderExperienceModalContent(exp: ExperienceItem, portNumber: nu
 
   const portLabel = `PORT ${String(Math.max(1, portNumber)).padStart(2, '0')} · ${theme.badge}`;
   const logoSrc = safeMediaSrc(exp.companyLogo);
+  const logoStyle = getImageFrameStyle(exp.companyLogoFrame, 'contain');
   const initials = companyInitials(exp.company, exp.role);
 
   const headLogoHtml = logoSrc
-    ? `<img src="${esc(logoSrc)}" alt="${esc(exp.company || exp.role)} logo" class="mhead-logo" />`
+    ? `<span class="logo-frame mhead-logo"><img src="${esc(logoSrc)}" alt="${esc(exp.company || exp.role)} logo" style="${esc(logoStyle)}" /></span>`
     : `<span class="mhead-logo mhead-logo-fallback stencil" aria-hidden="true">${esc(initials)}</span>`;
 
-  const validMedia = (exp.media || [])
-    .map((m) => ({ src: safeMediaSrc(m.src), caption: m.caption || exp.company || exp.role }))
+  const validMedia: ModalSlideInput[] = (exp.media || [])
+    .map((m) => ({
+      src: safeMediaSrc(m.src),
+      caption: m.caption || exp.company || exp.role,
+      frame:
+        m.posX != null || m.posY != null || m.zoom != null
+          ? { x: m.posX ?? 50, y: m.posY ?? 50, zoom: m.zoom ?? 1 }
+          : undefined,
+    }))
     .filter((m) => Boolean(m.src))
     .slice(0, 4);
-
-  let visualHtml = '';
-  if (validMedia.length > 0) {
-    visualHtml = renderModalGalleryHtml(validMedia);
-  } else {
-    const placardLogo = logoSrc
-      ? `<img src="${esc(logoSrc)}" alt="${esc(exp.company || exp.role)} logo" class="exp-placard-logo" />`
-      : `<span class="exp-placard-emblem stencil" aria-hidden="true">${esc(initials)}</span>`;
-    visualHtml = `
-      <div class="exp-modal-placard" style="--c: ${theme.bg}; --ink: ${theme.ink}">
-        <div class="exp-placard-top">
-          <span class="code">${esc(portLabel)}</span>
-          ${exp.location ? `<span class="exp-placard-loc">${esc(exp.location)}</span>` : ''}
-        </div>
-        <div class="exp-placard-center">
-          ${placardLogo}
-          <div class="exp-placard-titles">
-            <span class="stencil exp-placard-company">${esc(exp.company || exp.role)}</span>
-            <span class="exp-placard-role">${esc(exp.role)} · ${esc(exp.period || 'Present')}</span>
-          </div>
-        </div>
-      </div>
-    `;
-  }
 
   const metaRows: Array<{ k: string; v: string }> = [
     { k: 'Company / Harbor', v: exp.company || '—' },
@@ -495,10 +507,17 @@ export function renderExperienceModalContent(exp: ExperienceItem, portNumber: nu
     ? renderCompactLinksBlock([{ kind: 'website', label: 'Company website', url: companyUrl }])
     : '';
 
+  const statusBadgeHtml = `
+    <span class="minfo-status" style="color: ${theme.statusColor}">
+      <span class="minfo-status-sq" style="background: ${theme.statusColor}"></span>
+      ${esc(theme.badge)}
+    </span>
+  `;
+
   const aboutHtml = exp.companyAbout
     ? `
-      <div>
-        <p class="minfo-label">About ${esc(exp.company || 'the role')}</p>
+      <div class="exp-about-callout">
+        <p class="minfo-label" style="margin-bottom: 6px">About ${esc(exp.company || 'the role')}</p>
         <p class="minfo-desc">${esc(exp.companyAbout)}</p>
       </div>
     `
@@ -508,9 +527,14 @@ export function renderExperienceModalContent(exp: ExperienceItem, portNumber: nu
     ? `
       <div>
         <p class="minfo-label">Responsibilities &amp; highlights</p>
-        <ul class="minfo-list">
-          ${exp.bullets.map((b) => `<li>${esc(b)}</li>`).join('')}
-        </ul>
+        <ol class="exp-bullet-list">
+          ${exp.bullets
+            .map(
+              (b, idx) =>
+                `<li class="exp-bullet-row"><span class="exp-bullet-num" aria-hidden="true">${String(idx + 1).padStart(2, '0')}</span><span>${esc(b)}</span></li>`,
+            )
+            .join('')}
+        </ol>
       </div>
     `
     : '';
@@ -526,6 +550,36 @@ export function renderExperienceModalContent(exp: ExperienceItem, portNumber: nu
     `
     : '';
 
+  const bodyGridHtml =
+    validMedia.length > 0
+      ? `
+      <div class="exp-modal-split">
+        <div class="exp-dossier-side">
+          ${renderModalGalleryHtml(validMedia)}
+        </div>
+        <div class="exp-dossier-main">
+          ${statusBadgeHtml}
+          ${aboutHtml}
+          ${bulletsHtml}
+          ${tagsHtml}
+          ${linksHtml}
+        </div>
+      </div>
+    `
+      : `
+      <div class="exp-dossier-grid">
+        <div class="exp-dossier-main">
+          ${aboutHtml}
+          ${bulletsHtml}
+        </div>
+        <div class="exp-dossier-side">
+          ${statusBadgeHtml}
+          ${tagsHtml}
+          ${linksHtml}
+        </div>
+      </div>
+    `;
+
   return `
     <div class="mdoor ml" style="background-color: ${theme.bg}; border-color: ${theme.dark}"></div>
     <div class="mdoor mr" style="background-color: ${theme.bg}; border-color: ${theme.dark}"></div>
@@ -540,21 +594,9 @@ export function renderExperienceModalContent(exp: ExperienceItem, portNumber: nu
       </div>
       <button type="button" id="modal-close-btn" class="mclose" style="color: ${theme.ink}; border-color: ${theme.ink}" aria-label="Close experience details">Close</button>
     </div>
-    <div class="mbody">
-      <div class="mleft">
-        ${visualHtml}
-        ${metaGridHtml}
-      </div>
-      <div class="minfo">
-        <span class="minfo-status" style="color: ${theme.statusColor}">
-          <span class="minfo-status-sq" style="background: ${theme.statusColor}"></span>
-          ${esc(theme.badge)}
-        </span>
-        ${aboutHtml}
-        ${bulletsHtml}
-        ${tagsHtml}
-        ${linksHtml}
-      </div>
+    <div class="exp-modal-body">
+      ${metaGridHtml}
+      ${bodyGridHtml}
     </div>
   `;
 }
@@ -572,7 +614,9 @@ export function renderProjectCards(projects: Project[]): string {
       const { tone } = getProjectStatusMeta(p.status);
       const tagsHtml = (p.tags || []).map((t) => `<span class="proj-tag">${esc(t)}</span>`).join('');
       const iconSrc = safeMediaSrc(p.icon);
+      const iconStyle = getImageFrameStyle(p.iconFrame, 'contain');
       const thumbSrc = safeMediaSrc(p.thumbnail);
+      const thumbStyle = getImageFrameStyle(p.thumbnailFrame, 'cover');
 
       return `
         <article id="p-${esc(p.id)}" class="proj load" style="transition-delay: ${delay}; --c: ${pal.bg}; --ink: ${pal.ink}">
@@ -587,7 +631,7 @@ export function renderProjectCards(projects: Project[]): string {
                 </span>
               </div>
               <div class="proj-title-row">
-                ${iconSrc ? `<img src="${esc(iconSrc)}" alt="${esc(p.title)} icon" class="proj-icon" loading="lazy" />` : ''}
+                ${iconSrc ? `<span class="logo-frame proj-icon"><img src="${esc(iconSrc)}" alt="${esc(p.title)} icon" style="${esc(iconStyle)}" loading="lazy" /></span>` : ''}
                 <h3 class="pname stencil">${esc(p.title)}</h3>
               </div>
               <p class="proj-desc">${esc(p.shortDesc || p.description)}</p>
@@ -595,7 +639,7 @@ export function renderProjectCards(projects: Project[]): string {
             <div class="proj-side">
               ${
                 thumbSrc
-                  ? `<button type="button" class="proj-thumb-btn" data-open-project="${esc(p.id)}" aria-label="View ${esc(p.title)} details"><img src="${esc(thumbSrc)}" alt="${esc(p.title)} thumbnail" loading="lazy" /></button>`
+                  ? `<button type="button" class="proj-thumb-btn" data-open-project="${esc(p.id)}" aria-label="View ${esc(p.title)} details"><img src="${esc(thumbSrc)}" alt="${esc(p.title)} thumbnail" style="${esc(thumbStyle)}" loading="lazy" /></button>`
                   : ''
               }
               <div class="proj-tag-list">${tagsHtml}</div>
@@ -615,18 +659,26 @@ export function renderProjectModalContent(p: Project): string {
   const code = p.containerCode || generateIsoContainerCode('TQDU', p.id);
   const { color: statusColor } = getProjectStatusMeta(p.status);
   const iconSrc = safeMediaSrc(p.icon);
+  const iconStyle = getImageFrameStyle(p.iconFrame, 'contain');
   const thumbSrc = safeMediaSrc(p.thumbnail);
 
-  const validMedia = (p.media || [])
-    .map((m) => ({ src: safeMediaSrc(m.src), caption: m.caption || p.title }))
+  const validMedia: ModalSlideInput[] = (p.media || [])
+    .map((m) => ({
+      src: safeMediaSrc(m.src),
+      caption: m.caption || p.title,
+      frame:
+        m.posX != null || m.posY != null || m.zoom != null
+          ? { x: m.posX ?? 50, y: m.posY ?? 50, zoom: m.zoom ?? 1 }
+          : undefined,
+    }))
     .filter((m) => Boolean(m.src))
     .slice(0, 4);
 
-  const gallerySources =
+  const gallerySources: ModalSlideInput[] =
     validMedia.length > 0
       ? validMedia
       : thumbSrc
-        ? [{ src: thumbSrc, caption: p.title }]
+        ? [{ src: thumbSrc, caption: p.title, frame: p.thumbnailFrame }]
         : [];
 
   const videoInfo = safeVideoEmbed(p.videoUrl);
@@ -692,7 +744,7 @@ export function renderProjectModalContent(p: Project): string {
     <div class="mdoor mr" style="background-color: ${pal.bg}; border-color: ${pal.dark}"></div>
     <div class="mhead" style="background-color: ${pal.bg}; color: ${pal.ink}; border-color: ${pal.dark}">
       <div class="mhead-brand">
-        ${iconSrc ? `<img src="${esc(iconSrc)}" alt="${esc(p.title)} icon" class="mhead-logo" />` : ''}
+        ${iconSrc ? `<span class="logo-frame mhead-logo"><img src="${esc(iconSrc)}" alt="${esc(p.title)} icon" style="${esc(iconStyle)}" /></span>` : ''}
         <div class="mhead-title-wrap">
           <span class="mhead-code">${esc(code)}</span>
           <h2 id="modal-project-title" class="stencil mhead-title">${esc(p.title)}</h2>
@@ -754,11 +806,45 @@ export function renderCertificationPlate(certs: Certification[]): string {
   `;
 }
 
+function dedupeDegreeTitle(degree: string, description?: string): string {
+  const deg = String(degree || '').trim();
+  const desc = String(description || '').trim();
+  if (!deg || !desc) return deg;
+  const lowDeg = deg.toLowerCase();
+  const lowDesc = desc.toLowerCase();
+  const idx = lowDeg.indexOf(lowDesc);
+  if (idx !== -1) {
+    const clean = deg
+      .slice(0, idx)
+      .replace(/[\s·\-–|,:]+$/, '')
+      .trim();
+    if (clean) return clean;
+  }
+  const majorIdx = lowDeg.indexOf('· major:');
+  if (majorIdx !== -1 && (lowDesc.includes('major:') || lowDesc.includes('grade:'))) {
+    const clean = deg.slice(0, majorIdx).trim();
+    if (clean) return clean;
+  }
+  return deg;
+}
+
+function inferDiplomaKind(degree: string): string {
+  const s = String(degree || '').toLowerCase();
+  if (/master|m\.sc|mba|phd|doctor|thạc sĩ|tiến sĩ/.test(s)) return 'Postgraduate Diploma';
+  if (/bachelor|b\.sc|b\.eng|b\.a|cử nhân|kỹ sư/.test(s)) return "Bachelor's Diploma";
+  return 'Academic Diploma';
+}
+
 export function renderEducationTags(education: EducationItem[]): string {
   const items = education.length > 0 ? education : [];
   if (items.length === 0) {
     return '';
   }
+  const mortarSvg =
+    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c0 2 2.7 3 6 3s6-1 6-3v-5"/></svg>';
+  const diplomaSealSvg =
+    '<svg class="edu-seal-badge" width="38" height="44" viewBox="0 0 38 44" aria-hidden="true"><path d="M12 27L8 42l6-4 5 4V27" fill="#A6402B" stroke="#1B232B" stroke-width="1.5" stroke-linejoin="round"/><path d="M26 27l4 15-6-4-5 4V27" fill="#A6402B" stroke="#1B232B" stroke-width="1.5" stroke-linejoin="round"/><circle cx="19" cy="16" r="13" fill="#E8B10A" stroke="#1B232B" stroke-width="1.8"/><circle cx="19" cy="16" r="9.5" fill="none" stroke="#1B232B" stroke-width="1.2" stroke-dasharray="2.5 2"/><path d="M15 16.5l2.8 2.8 5.4-6" fill="none" stroke="#1B232B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
   return items
     .map((ed) => {
       const startFmt = formatMonthDisplay(ed.startDate) || ed.startYear || '';
@@ -768,30 +854,40 @@ export function renderEducationTags(education: EducationItem[]): string {
       const fromText = startFmt ? `From ${startFmt}` : ed.period || '';
       const toText = endFmt ? `To ${endFmt}` : startFmt ? 'Present' : '';
       const logoSrc = safeMediaSrc(ed.logo);
+      const logoStyle = getImageFrameStyle(ed.logoFrame, 'contain');
       const emblem = companyInitials(ed.school, ed.degree);
+      const cleanDegree = dedupeDegreeTitle(ed.degree, ed.description);
+      const diplomaKind = inferDiplomaKind(ed.degree);
 
       return `
         <article class="edu-card">
-          <div class="edu-card-head">
-            <span class="edu-card-tag">Education</span>
-            ${badgePeriod ? `<span class="edu-card-period tabular">${esc(badgePeriod)}</span>` : ''}
-          </div>
-          <div class="edu-card-body">
+          <div class="edu-diploma-frame">
+            <span class="edu-diploma-corner tl" aria-hidden="true"></span>
+            <span class="edu-diploma-corner tr" aria-hidden="true"></span>
+            <span class="edu-diploma-corner bl" aria-hidden="true"></span>
+            <span class="edu-diploma-corner br" aria-hidden="true"></span>
+            <div class="edu-diploma-head">
+              <span class="edu-diploma-kind">${mortarSvg}${esc(diplomaKind)}</span>
+              ${badgePeriod ? `<span class="edu-diploma-period tabular">${esc(badgePeriod)}</span>` : ''}
+            </div>
             <div class="edu-top">
               ${
                 logoSrc
-                  ? `<img src="${esc(logoSrc)}" alt="${esc(ed.school)} logo" class="edu-logo" loading="lazy" />`
+                  ? `<span class="logo-frame edu-logo-box"><img src="${esc(logoSrc)}" alt="${esc(ed.school)} logo" style="${esc(logoStyle)}" loading="lazy" /></span>`
                   : `<span class="edu-logo-fallback stencil" aria-hidden="true">${esc(emblem)}</span>`
               }
               <div class="edu-head-text">
                 <h3 class="edu-school">${esc(ed.school)}</h3>
-                <p class="edu-degree">${esc(ed.degree)}</p>
+                <p class="edu-degree">${esc(cleanDegree)}</p>
               </div>
             </div>
             ${ed.description ? `<p class="edu-desc">${esc(ed.description)}</p>` : ''}
-            <div class="edu-dates tabular">
-              <span>${esc(fromText)}</span>
-              ${toText ? `<span>${esc(toText)}</span>` : ''}
+            <div class="edu-diploma-foot">
+              <div class="edu-dates tabular">
+                <span>${esc(fromText)}</span>
+                ${toText ? `<span>${esc(toText)}</span>` : ''}
+              </div>
+              ${diplomaSealSvg}
             </div>
           </div>
         </article>
@@ -832,12 +928,12 @@ export function renderContactDl(identity: Identity): string {
     if (!href) continue;
     const display = href.replace(/^https?:\/\//i, '').replace(/\/$/, '');
     rows.push(
-      `<dt>${esc(s.label)}</dt><dd><a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(display)}</a></dd>`,
+      `<dt>${esc(s.label)}</dt><dd>${renderSocialHoverAnchor(href, display, s.platform, true)}</dd>`,
     );
   }
   const email = String(identity.email || '').trim();
   if (email) {
-    rows.push(`<dt>Email</dt><dd><a href="${esc(safeHref(`mailto:${email}`))}">${esc(email)}</a></dd>`);
+    rows.push(`<dt>Email</dt><dd>${renderSocialHoverAnchor(safeHref(`mailto:${email}`), email, 'email', false)}</dd>`);
   }
   return rows.join('');
 }
