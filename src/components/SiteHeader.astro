@@ -17,6 +17,7 @@ const isBlog = currentPath.startsWith('/blog');
 const isHome = currentPath === '/';
 ---
 
+<div class="yard-header-bar">
 <header class={`yard-header ${compactTopOffset ? 'post-header-offset' : ''}`}>
   <a href="/" class="yard-brand stencil" id="hdr-brand-link">
     <BrandMark size={30} variant="favicon" class="yard-brand-mark" />
@@ -34,9 +35,21 @@ const isHome = currentPath === '/';
     </a>
   </nav>
 </header>
+</div>
 
 <script>
   import { getSession, isOwnerSession } from '../lib/supabase';
+
+  const bar = document.querySelector<HTMLElement>('.yard-header-bar');
+  if (bar) {
+    let previousY = Math.max(0, window.scrollY);
+    window.addEventListener('scroll', () => {
+      const y = Math.max(0, window.scrollY);
+      if (y > bar.offsetHeight && Math.abs(y - previousY) < 6) return;
+      bar.classList.toggle('is-tucked', y > bar.offsetHeight && y > previousY);
+      previousY = y;
+    }, { passive: true });
+  }
 
   getSession()
     .then((session) => {

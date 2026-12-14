@@ -146,6 +146,18 @@ select:focus-visible {
 /* ==========================================================================
    HEADER & NAVIGATION
    ========================================================================== */
+.yard-header-bar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: var(--yard-bg);
+}
+.yard-header-bar.is-tucked:not(:has(:focus-visible)) {
+  transform: translateY(-100%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .yard-header-bar { transition: transform 180ms ease-out; }
+}
 .yard-header {
   max-width: 1200px;
   width: 100%;
@@ -1122,8 +1134,8 @@ select:focus-visible {
   pointer-events: none;
   inset: var(--waterline) 0 0;
   background:
-    radial-gradient(ellipse at 50% 100%, #b9d9dd 69%, transparent 72%) 0 0 / 48px 7px repeat-x,
-    linear-gradient(#b9d9dd, transparent) 0 7px / 100% calc(100% - 7px) no-repeat;
+    radial-gradient(ellipse at 50% 100%, #73adb5 69%, transparent 72%) 0 0 / 48px 7px repeat-x,
+    linear-gradient(#73adb5, transparent) 0 7px / 100% calc(100% - 7px) no-repeat;
   animation: voyage-swell 7s linear infinite;
 }
 @keyframes voyage-swell {
@@ -6817,4 +6829,81 @@ table.tb {
   font-size: 14.5px;
   line-height: 1.55;
   color: #3E4951;
+}
+
+/* The distant quay sits behind the interactive cargo. */
+.harbor-horizon {
+  position: absolute;
+  inset: auto 0 0;
+  height: clamp(48px, 8vw, 100px);
+  pointer-events: none;
+  color: #b8c8cd;
+  opacity: .65;
+  border-bottom: 5px solid currentColor;
+}
+.harbor-horizon::before {
+  content: "";
+  position: absolute;
+  inset: 40% 0 0;
+  background: currentColor;
+  clip-path: polygon(0 42%, 5% 42%, 5% 30%, 9% 10%, 13% 30%, 13% 52%, 19% 52%, 19% 76%, 29% 76%, 29% 100%, 72% 100%, 72% 62%, 78% 62%, 78% 38%, 82% 38%, 82% 61%, 88% 61%, 88% 25%, 94% 25%, 94% 48%, 100% 48%, 100% 100%, 0 100%);
+}
+.harbor-horizon i {
+  position: absolute;
+  bottom: 0;
+  left: 9%;
+  height: 100%;
+  aspect-ratio: 1.6;
+  background: currentColor;
+  clip-path: polygon(0 13%, 36% 13%, 48% 0, 52% 0, 68% 13%, 100% 13%, 100% 18%, 54% 18%, 60% 100%, 55% 100%, 50% 30%, 44% 100%, 39% 100%, 46% 18%, 0 18%);
+}
+.harbor-horizon i + i { left: auto; right: 6%; height: 78%; }
+.voyage-port.sailed .bollard {
+  background: #e8b10a;
+  box-shadow: 0 0 0 4px rgb(201 151 0 / 24%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .js .voyage::before { opacity: 0; transition: opacity .55s ease; }
+  .js .voyage.in::before { opacity: 1; }
+  .js :is(#projects, #latest-posts, #contact) h2.wipe {
+    clip-path: none;
+    opacity: 0;
+    translate: 0 8px;
+    transition: opacity .2s, translate .2s;
+  }
+  .js :is(#projects, #latest-posts, #contact) h2.in { opacity: 1; translate: none; }
+  .js #blueprints h2::after {
+    content: "";
+    display: block;
+    height: 2px;
+    background: #24527a;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform .45s ease;
+  }
+  .js #blueprints h2.in::after { transform: scaleX(1); }
+}
+
+.voyage.returning .ship-bob,
+.voyage.returning .hull .name { scale: -1 1; }
+.back-to-top {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 2px solid #1b232b;
+  border-radius: 5px;
+  background: #f1bf38;
+  color: #1b232b;
+  text-decoration: none;
+  font: bold 24px/1 system-ui;
+  box-shadow: 2px 2px #1b232b;
+}
+.back-to-top[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
 }

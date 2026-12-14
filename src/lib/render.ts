@@ -1079,13 +1079,12 @@ export function renderCaseStudyCards(studies: CaseStudy[]): string {
   return studies
     .map((s, idx) => {
       const pal = CONTAINER_PALETTE[s.color] || CONTAINER_PALETTE.navy;
-      const delay = (idx * 0.1).toFixed(2) + 's';
       const tagsHtml = (s.tags || [])
         .slice(0, 4)
         .map((t) => `<span class="bp-tag">${esc(t)}</span>`)
         .join('');
       return `
-        <article class="rise bp-card bp-card-clickable" data-open-blueprint="${esc(s.id)}" style="transition-delay: ${delay}">
+        <article class="bp-card bp-card-clickable" data-open-blueprint="${esc(s.id)}">
           <div class="bp-card-bar" style="background-color: ${pal.bg}; color: ${pal.ink}">
             <span class="mono">${esc(s.code || `BP-${String(idx + 1).padStart(2, '0')}`)}</span>
             <span>${esc(s.domain)}</span>

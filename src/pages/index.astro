@@ -68,7 +68,7 @@ const jsonLd = [
   canonicalPath="/"
   jsonLd={jsonLd}
 >
-  <div class="page3" id="page-root">
+  <div class="page3" id="page-root" tabindex="-1">
     <div class="progress" aria-hidden="true"></div>
 
     <SiteHeader currentPath="/" brandName="Thanh Quân" />
@@ -76,6 +76,7 @@ const jsonLd = [
     <main id="main-content">
       <!-- HERO + CRANE CONTAINER STACK -->
       <section class="hero-sec" id="hero-crane">
+        <div class="harbor-horizon" aria-hidden="true"><i></i><i></i></div>
         <div class="rail" aria-hidden="true"></div>
         <div class="trolley" aria-hidden="true">
           <span class="rope"></span>
@@ -273,6 +274,7 @@ const jsonLd = [
       </section>
     </main>
 
+    <a class="back-to-top" href="#page-root" aria-label="Back to top" title="Back to top" hidden>↑</a>
     <SiteFooter variant="home" identity={identity} />
 
     <!-- PROJECT & EXPERIENCE DETAIL MODAL -->
@@ -354,7 +356,7 @@ const jsonLd = [
   let lastFocus: HTMLElement | null = null;
   let io: IntersectionObserver | null = null;
 
-  const REVEAL_SELECTOR = '.wipe:not(.in), .load:not(.in), .stamp:not(.in), .rise:not(.in), .mrow:not(.in)';
+  const REVEAL_SELECTOR = '.voyage:not(.in), .wipe:not(.in), .load:not(.in), .stamp:not(.in), .rise:not(.in), .mrow:not(.in)';
 
   function revealVisibleElements() {
     if (!root) return;
@@ -392,9 +394,12 @@ const jsonLd = [
     targets.forEach((el) => io!.observe(el));
   }
 
+  const backToTop = root?.querySelector<HTMLElement>('.back-to-top');
+  let previousVoyageProgress = 0;
   function updateScrollProgress() {
     if (!root) return;
     const sy = window.scrollY || document.documentElement.scrollTop || 0;
+    if (backToTop) backToTop.hidden = sy < window.innerHeight * 0.8;
     const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
     root.style.setProperty('--sp', String(Math.min(1, sy / max)));
 
@@ -407,7 +412,17 @@ const jsonLd = [
         0,
         Math.min(1, (window.innerHeight * 0.75 - r.top) / Math.max(200, sr.bottom - r.top - window.innerHeight * 0.25)),
       );
-      root.style.setProperty('--tp', String(tp));
+      const progress = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : tp;
+      if (progress !== previousVoyageProgress) {
+        tl.classList.toggle('returning', progress < previousVoyageProgress);
+        previousVoyageProgress = progress;
+      }
+      root.style.setProperty('--tp', String(progress));
+      const ports = Array.from(tl.querySelectorAll('.voyage-port'));
+      const current = ports.findIndex((port) => port.classList.contains('is-present'));
+      ports.forEach((port, index) => {
+        port.classList.toggle('sailed', index <= progress * current);
+      });
     }
   }
 
