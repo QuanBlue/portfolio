@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   esc,
   hasGifMagicBytes,
+  hasPdfMagicBytes,
   safeHref,
   safeJsonLd,
   safeMediaSrc,
   safeVideoEmbed,
   validateImageFile,
+  validatePdfFile,
   validateUploadExt,
   validateUploadFolder,
 } from '../src/lib/sanitize';
@@ -49,6 +51,7 @@ describe('security sanitization helpers', () => {
     const yt = safeVideoEmbed('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
     expect(yt?.kind).toBe('iframe');
     expect(yt?.embedUrl).toBe('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0');
+    expect(yt?.videoId).toBe('dQw4w9WgXcQ');
 
     const bad = safeVideoEmbed('javascript:alert(1)');
     expect(bad).toBeNull();
@@ -75,5 +78,11 @@ describe('security sanitization helpers', () => {
 
     expect(hasGifMagicBytes(new Uint8Array([0x47, 0x49, 0x46, 0x38, 0x39, 0x61]))).toBe(true);
     expect(hasGifMagicBytes(new Uint8Array([0x3c, 0x73, 0x76, 0x67, 0x3e, 0x00]))).toBe(false);
+
+    expect(hasPdfMagicBytes(new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d]))).toBe(true);
+    expect(hasPdfMagicBytes(new Uint8Array([0x3c, 0x68, 0x74, 0x6d, 0x6c]))).toBe(false);
+    expect(() => validatePdfFile({ type: 'application/pdf', name: 'cv.pdf', size: 2048 })).not.toThrow();
+    expect(() => validatePdfFile({ type: 'text/html', name: 'bad.html', size: 128 })).toThrow();
+    expect(() => validatePdfFile({ type: 'application/pdf', name: 'huge.pdf', size: 6 * 1024 * 1024 })).toThrow();
   });
 });

@@ -277,20 +277,26 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
     resolveAvatarUrl,
     resolveCargoSkillColors,
     type BlogPostItem,
+    type CaseStudy,
     type Certification,
     type ContainerColor,
     type EducationItem,
     type ExperienceItem,
+    type HighlightKind,
     type ImageFrame,
+    type InfraGroup,
+    type OpenSourceHighlight,
     type PortfolioData,
     type PortStatus,
     type Project,
     type ProjectStatus,
+    type ShowcaseItem,
+    type ShowcaseKind,
   } from '../data/portfolio';
   import { formatDisplayDate, formatMonthRangePeriod, inferMonthRange, parseMonthToken } from '../lib/date-range';
   import { formatReadingTimeLabel, mergeHybridBlogPosts, resolveTopicMeta } from '../lib/blog-hybrid';
   import { renderMarkdown } from '../lib/markdown';
-  import { esc, safeHref, safeMediaSrc } from '../lib/sanitize';
+  import { esc, hasPdfMagicBytes, safeHref, safeMediaSrc, validatePdfFile } from '../lib/sanitize';
   import { parseSocialUrl, resolveIdentitySocials } from '../lib/socials';
   import {
     fileToBlob,
@@ -313,18 +319,21 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
     signInWithGitHub,
     signInWithGoogle,
     signOut,
+    uploadDocument,
     uploadImage,
     verifyTotpCode,
   } from '../lib/supabase';
 
-  type SectionId = 'overview' | 'profile' | 'exp' | 'edu' | 'projects' | 'blog' | 'editor';
+  type SectionId = 'overview' | 'profile' | 'exp' | 'blueprints' | 'edu' | 'projects' | 'deck' | 'blog' | 'editor';
 
   const NAV_ITEMS: { id: Exclude<SectionId, 'editor'>; label: string; color: string; title: string }[] = [
     { id: 'overview', label: 'Overview', color: '#C9D1D6', title: 'Overview' },
     { id: 'profile', label: 'Profile & Stack', color: '#24527A', title: 'Profile & Stack' },
     { id: 'exp', label: 'Experience', color: '#C99700', title: 'Experience' },
-    { id: 'edu', label: 'Education & Certs', color: '#2F6B5E', title: 'Education & Certifications' },
+    { id: 'blueprints', label: 'Blueprints', color: '#1E6091', title: 'Architecture Blueprints' },
+    { id: 'edu', label: 'Education & Certs', color: '#2F6B5E', title: 'Education, Certs & Honors' },
     { id: 'projects', label: 'Projects', color: '#A6402B', title: 'Projects' },
+    { id: 'deck', label: 'Broadcast & Uses', color: '#4F6D3A', title: 'Broadcast Deck & /uses Stack' },
     { id: 'blog', label: 'Blog', color: '#6E4B7E', title: 'Articles' },
   ];
 
@@ -333,8 +342,12 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
   let stateData: PortfolioData = structuredClone(defaultPortfolioData);
   let activeSection: SectionId = 'overview';
   let activeExpIndex = 0;
+  let activeBlueprintIndex = 0;
   let activeProjectIndex = 0;
+  let activeShowcaseIndex = 0;
+  let activeInfraGroupIndex = 0;
   let editingCertIndex: number | null = null;
+  let editingHighlightIndex: number | null = null;
   let blogFilter: 'all' | 'pub' | 'draft' = 'all';
   let editingPostSlug: string | null = null;
   let editorMode: 'split' | 'write' | 'preview' = 'split';
@@ -878,8 +891,10 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
     if (activeSection === 'overview') renderOverview();
     else if (activeSection === 'profile') renderProfile();
     else if (activeSection === 'exp') renderExperience();
+    else if (activeSection === 'blueprints') renderBlueprints();
     else if (activeSection === 'edu') renderEducationAndCerts();
     else if (activeSection === 'projects') renderProjects();
+    else if (activeSection === 'deck') renderBroadcastAndUses();
     else if (activeSection === 'blog') renderBlogList();
     else if (activeSection === 'editor') renderBlogEditor();
   }
@@ -1003,6 +1018,10 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
               parsed.projects ||
               parsed.education ||
               parsed.certifications ||
+              parsed.caseStudies ||
+              parsed.showcases ||
+              parsed.portInfra ||
+              parsed.highlights ||
               parsed.blog),
         );
         if (!hasKnownSection) {
@@ -1839,6 +1858,36 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
             <div class="field"><label for="l-em">Email address</label><input id="l-em" class="inp" type="email" value="${esc(id.email || '')}" /></div>
           </div>
         </div>
+
+        <div class="card">
+          <div class="ch">
+            <div>
+              <h3>Crew Manifest (Resume / CV PDF)</h3>
+              <span style="font-size: 13px; color: #56626B">Optional CV button shown in Hero &amp; Contact when configured</span>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap">
+              ${safeHref(id.resumeUrl) ? `<a class="adm-btn adm-btn-line" href="${esc(safeHref(id.resumeUrl))}" target="_blank" rel="noopener noreferrer" style="min-height: 36px; padding: 0 12px">Open PDF ↗</a>` : ''}
+              ${id.resumeUrl ? `<button type="button" id="btn-clear-resume" class="adm-btn adm-btn-danger" style="min-height: 36px; padding: 0 12px">Clear</button>` : ''}
+            </div>
+          </div>
+          <div class="cb" style="display: flex; flex-direction: column; gap: 14px">
+            <div class="grid2">
+              <div class="field">
+                <label for="f-resume-url">Resume PDF URL</label>
+                <input id="f-resume-url" class="inp" value="${esc(id.resumeUrl || '')}" placeholder="https://.../resume.pdf or /resume.pdf" />
+              </div>
+              <div class="field">
+                <label for="f-resume-label">Button label</label>
+                <input id="f-resume-label" class="inp" value="${esc(id.resumeLabel || 'Resume PDF')}" placeholder="Resume PDF" />
+              </div>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+              <input id="input-resume-pdf" type="file" accept="application/pdf,.pdf" hidden />
+              <button type="button" id="btn-upload-resume" class="adm-btn adm-btn-ink" style="min-height: 38px">Upload CV PDF (max 5 MB)</button>
+              <span style="font-size: 13px; color: #56626B">Validates <code>%PDF-</code> signature and uploads to Supabase Storage <code>documents/</code>.</span>
+            </div>
+          </div>
+        </div>
       </div>
     `;
 
@@ -1861,7 +1910,48 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
     bindInput('f-hero', (v) => (stateData.identity.heroTagline = v));
     bindInput('f-bio', (v) => (stateData.identity.bio = v));
     bindInput('f-contact-intro', (v) => (stateData.identity.contactIntro = v));
+    bindInput('f-resume-url', (v) => (stateData.identity.resumeUrl = v.trim() || undefined));
+    bindInput('f-resume-label', (v) => (stateData.identity.resumeLabel = v.trim() || undefined));
     bindInput('l-em', (v) => (stateData.identity.email = v));
+
+    document.getElementById('btn-clear-resume')?.addEventListener('click', () => {
+      stateData.identity.resumeUrl = undefined;
+      stateData.identity.resumeUpdatedAt = undefined;
+      markDirty(true);
+      renderProfile();
+    });
+
+    document.getElementById('btn-upload-resume')?.addEventListener('click', () => {
+      document.getElementById('input-resume-pdf')?.click();
+    });
+
+    (document.getElementById('input-resume-pdf') as HTMLInputElement | null)?.addEventListener('change', async (e) => {
+      const inp = e.target as HTMLInputElement;
+      const file = inp.files?.[0];
+      if (!file) return;
+      try {
+        validatePdfFile(file);
+        const head = new Uint8Array(await file.slice(0, 5).arrayBuffer());
+        if (!hasPdfMagicBytes(head)) {
+          throw new Error('Invalid PDF signature (expected %PDF- header).');
+        }
+        if (isSupabaseConfigured) {
+          showToast('Uploading CV PDF...');
+          const publicUrl = await uploadDocument(file, 'documents');
+          stateData.identity.resumeUrl = publicUrl;
+          stateData.identity.resumeUpdatedAt = String(Date.now());
+          markDirty(true);
+          renderProfile();
+          showToast('CV PDF uploaded — click Save changes to publish');
+        } else {
+          showToast('PDF verified locally — enter a hosted/static URL above or configure Supabase Storage.');
+        }
+      } catch (err: any) {
+        showToast(`PDF error: ${err?.message || 'Upload rejected'}`);
+      } finally {
+        inp.value = '';
+      }
+    });
 
     const updateLegacySocial = (key: 'github' | 'linkedin' | 'youtube', rawUrl: string) => {
       const clean = rawUrl.trim();
@@ -2400,12 +2490,152 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
   }
 
   // =========================================================================
+  // ARCHITECTURE & PRODUCTION BLUEPRINTS
+  // =========================================================================
+  function renderBlueprints() {
+    const studies = stateData.caseStudies;
+    if (activeBlueprintIndex >= studies.length) activeBlueprintIndex = Math.max(0, studies.length - 1);
+    const bp = studies[activeBlueprintIndex];
+
+    panelEl.innerHTML = `
+      <div class="sec" style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+        <div class="card" style="flex: 1 1 300px; max-width: 380px; min-width: 0">
+          <div class="ch">
+            <div>
+              <h3>Shipping Blueprints</h3>
+              <span style="font-size: 12.5px; color: #56626B">Shown in the Home blueprints section</span>
+            </div>
+            <button type="button" id="btn-add-bp" class="adm-btn adm-btn-ink" style="min-height: 36px">Add</button>
+          </div>
+          <div>
+            ${studies
+              .map((s, i) => {
+                const pal = CONTAINER_PALETTE[s.color] || CONTAINER_PALETTE.navy;
+                const on = i === activeBlueprintIndex;
+                return `
+                  <div class="proj-order-row ${on ? 'is-active' : ''}">
+                    <button type="button" class="jobhead proj-order-pick" data-pick-bp="${i}" aria-pressed="${on ? 'true' : 'false'}">
+                      <span style="width: 10px; height: 28px; border-radius: 2px; flex: 0 0 auto; background-color: ${pal.bg}"></span>
+                      <span style="flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0">
+                        <span style="font-weight: 700">${esc(s.title)}</span>
+                        <span style="font-size: 12.5px; color: #56626B">${esc(s.code)} · ${esc(s.domain)}</span>
+                      </span>
+                    </button>
+                  </div>
+                `;
+              })
+              .join('') || '<div class="cb" style="color: #56626B; font-size: 14px">No blueprints yet.</div>'}
+          </div>
+        </div>
+
+        ${
+          bp
+            ? `
+          <div class="card" style="flex: 3 1 540px; min-width: 0">
+            <div class="ch">
+              <h3>Edit ${esc(bp.code || bp.title)}</h3>
+              <button type="button" id="btn-del-bp" class="adm-btn adm-btn-danger" style="min-height: 36px">Delete blueprint</button>
+            </div>
+            <div class="cb" style="display: flex; flex-direction: column; gap: 16px">
+              <div class="grid2">
+                <div class="field"><label for="bp-title">Blueprint title</label><input id="bp-title" class="inp" value="${esc(bp.title)}" /></div>
+                <div class="field"><label for="bp-code">Blueprint code</label><input id="bp-code" class="inp mono" value="${esc(bp.code)}" placeholder="BP-01" /></div>
+                <div class="field"><label for="bp-domain">Domain badge</label><input id="bp-domain" class="inp" value="${esc(bp.domain)}" placeholder="Cluster Architecture" /></div>
+                <div class="field"><label for="bp-tags">Stack tags (comma separated)</label><input id="bp-tags" class="inp" value="${esc((bp.tags || []).join(', '))}" /></div>
+              </div>
+              <div class="field">
+                <label>Container paint color</label>
+                <div style="display: flex; flex-wrap: wrap; gap: 8px">
+                  ${CONTAINER_COLORS.map((c) => {
+                    const pal = CONTAINER_PALETTE[c];
+                    const on = bp.color === c;
+                    return `<button type="button" class="swatch ${on ? 'on' : ''}" data-bp-color="${c}" aria-label="${esc(pal.label)}" aria-pressed="${on ? 'true' : 'false'}" style="background-color: ${pal.bg}"></button>`;
+                  }).join('')}
+                </div>
+              </div>
+              <div class="field"><label for="bp-summary">Summary</label><textarea id="bp-summary" class="inp" style="min-height: 76px">${esc(bp.summary)}</textarea></div>
+              <div class="field"><label for="bp-challenge">Operational challenge</label><textarea id="bp-challenge" class="inp" style="min-height: 82px">${esc(bp.challenge)}</textarea></div>
+              <div class="field"><label for="bp-arch">Architecture &amp; solution</label><textarea id="bp-arch" class="inp" style="min-height: 92px">${esc(bp.architecture)}</textarea></div>
+              <div class="field"><label for="bp-diagram">ASCII topology diagram (monospace)</label><textarea id="bp-diagram" class="inp mono" style="min-height: 120px; font-size: 13px">${esc(bp.diagram || '')}</textarea></div>
+              <div class="field"><label for="bp-impact">Engineering outcomes (one per line)</label><textarea id="bp-impact" class="inp" style="min-height: 96px">${esc((bp.impact || []).join('\n'))}</textarea></div>
+            </div>
+          </div>
+        `
+            : ''
+        }
+      </div>
+    `;
+
+    panelEl.querySelectorAll<HTMLButtonElement>('[data-pick-bp]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeBlueprintIndex = Number(btn.dataset.pickBp);
+        renderBlueprints();
+      });
+    });
+
+    document.getElementById('btn-add-bp')?.addEventListener('click', () => {
+      const nextNum = String(stateData.caseStudies.length + 1).padStart(2, '0');
+      stateData.caseStudies.push({
+        id: `bp-${uid()}`,
+        code: `BP-${nextNum}`,
+        title: 'New Infrastructure Blueprint',
+        domain: 'Platform Engineering',
+        color: CONTAINER_COLORS[stateData.caseStudies.length % CONTAINER_COLORS.length],
+        summary: 'Short architecture overview shown on the yard card.',
+        challenge: 'Problem statement and reliability constraints.',
+        architecture: 'Selected architecture components and topology.',
+        diagram: '[Clients] --> [Ingress / LB]\n                |\n                v\n        [Kubernetes Nodes]',
+        impact: ['Documented operational outcome'],
+        tags: ['Kubernetes', 'Ansible'],
+      });
+      activeBlueprintIndex = stateData.caseStudies.length - 1;
+      markDirty(true);
+      renderBlueprints();
+    });
+
+    if (bp) {
+      document.getElementById('btn-del-bp')?.addEventListener('click', () => {
+        stateData.caseStudies.splice(activeBlueprintIndex, 1);
+        activeBlueprintIndex = Math.max(0, activeBlueprintIndex - 1);
+        markDirty(true);
+        renderBlueprints();
+      });
+
+      const bindBp = (elId: string, fn: (val: string) => void) => {
+        document.getElementById(elId)?.addEventListener('input', (e) => {
+          fn((e.target as HTMLInputElement | HTMLTextAreaElement).value);
+          markDirty(true);
+        });
+      };
+      bindBp('bp-title', (v) => (bp.title = v));
+      bindBp('bp-code', (v) => (bp.code = v));
+      bindBp('bp-domain', (v) => (bp.domain = v));
+      bindBp('bp-summary', (v) => (bp.summary = v));
+      bindBp('bp-challenge', (v) => (bp.challenge = v));
+      bindBp('bp-arch', (v) => (bp.architecture = v));
+      bindBp('bp-diagram', (v) => (bp.diagram = v));
+      bindBp('bp-tags', (v) => (bp.tags = v.split(',').map((t) => t.trim()).filter(Boolean)));
+      bindBp('bp-impact', (v) => (bp.impact = v.split('\n').map((l) => l.trim()).filter(Boolean)));
+
+      panelEl.querySelectorAll<HTMLButtonElement>('[data-bp-color]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          bp.color = btn.dataset.bpColor as ContainerColor;
+          markDirty(true);
+          renderBlueprints();
+        });
+      });
+    }
+  }
+
+  // =========================================================================
   // EDUCATION & CERTIFICATIONS
   // =========================================================================
   function renderEducationAndCerts() {
     const certs = stateData.certifications;
     const eds = stateData.education;
+    const hls = stateData.highlights || [];
     const editCert = editingCertIndex !== null ? certs[editingCertIndex] : null;
+    const editHl = editingHighlightIndex !== null ? hls[editingHighlightIndex] : null;
 
     panelEl.innerHTML = `
       <div class="sec" style="display: flex; flex-direction: column; gap: 24px">
@@ -2521,6 +2751,84 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
               })
               .join('')}
           </div>
+        </div>
+
+        <div class="card">
+          <div class="ch">
+            <div>
+              <h3>Open-Source Releases &amp; Honors</h3>
+              <span style="font-size: 12.5px; color: #56626B">Shown below Education cards on Home</span>
+            </div>
+            <button type="button" id="btn-add-hl" class="adm-btn adm-btn-line" style="min-height: 36px; padding: 0 12px">+ Add highlight</button>
+          </div>
+          <div style="overflow-x: auto">
+            <table class="tb">
+              <thead>
+                <tr>
+                  <th>Title</th>
+                  <th>Type</th>
+                  <th>Org · Year</th>
+                  <th>URL</th>
+                  <th style="width: 108px">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${hls
+                  .map(
+                    (h, idx) => `
+                  <tr>
+                    <td style="font-weight: 600">${esc(h.title)}</td>
+                    <td class="mono">${esc(h.badge || h.kind)}</td>
+                    <td class="tabular">${esc(h.org)}${h.year ? ` · ${esc(h.year)}` : ''}</td>
+                    <td style="color: #56626B; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">${esc(h.url || 'None')}</td>
+                    <td style="white-space: nowrap">
+                      <span style="display: inline-flex; gap: 6px">
+                        <button type="button" class="icon-btn" data-edit-hl="${idx}" title="Edit highlight" aria-label="Edit ${esc(h.title)}">${ICON_EDIT}</button>
+                        <button type="button" class="icon-btn danger" data-del-hl="${idx}" title="Delete highlight" aria-label="Delete ${esc(h.title)}">${ICON_TRASH}</button>
+                      </span>
+                    </td>
+                  </tr>
+                `,
+                  )
+                  .join('')}
+              </tbody>
+            </table>
+          </div>
+          ${
+            editHl
+              ? `
+            <div class="cb" style="background: #F3F5F6; border-top: 2px solid #1B232B; display: flex; flex-direction: column; gap: 14px">
+              <div style="display: flex; justify-content: space-between; align-items: center">
+                <strong>Editing: ${esc(editHl.title)}</strong>
+                <button type="button" id="btn-close-hl-edit" class="adm-btn adm-btn-ghost" style="min-height: 34px">Done</button>
+              </div>
+              <div class="grid2">
+                <div class="field"><label for="hl-title">Title</label><input id="hl-title" class="inp" value="${esc(editHl.title)}" /></div>
+                <div class="field">
+                  <label for="hl-kind">Type</label>
+                  ${renderCustomSelect({
+                    id: 'hl-kind',
+                    value: editHl.kind,
+                    ariaLabel: 'Highlight type',
+                    options: [
+                      { value: 'Helm Chart', label: 'Helm Chart', color: '#24527A' },
+                      { value: 'GitHub Org', label: 'GitHub Org', color: '#1B232B' },
+                      { value: 'Open Source', label: 'Open Source', color: '#2F6B5E' },
+                      { value: 'Honor', label: 'Honor', color: '#C99700' },
+                      { value: 'Award', label: 'Award', color: '#A6402B' },
+                    ],
+                  })}
+                </div>
+                <div class="field"><label for="hl-org">Organization / Registry</label><input id="hl-org" class="inp" value="${esc(editHl.org)}" placeholder="Artifact Hub" /></div>
+                <div class="field"><label for="hl-year">Year</label><input id="hl-year" class="inp" value="${esc(editHl.year)}" placeholder="2026" /></div>
+                <div class="field"><label for="hl-badge">Short stamp badge</label><input id="hl-badge" class="inp mono" value="${esc(editHl.badge || '')}" placeholder="HELM" /></div>
+                <div class="field"><label for="hl-url">Resource URL</label><input id="hl-url" class="inp" value="${esc(editHl.url || '')}" placeholder="https://..." /></div>
+                <div class="field" style="grid-column: 1 / -1"><label for="hl-summary">Summary</label><textarea id="hl-summary" class="inp" style="min-height: 72px">${esc(editHl.summary)}</textarea></div>
+              </div>
+            </div>
+          `
+              : ''
+          }
         </div>
       </div>
     `;
@@ -2670,6 +2978,66 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
       });
     });
 
+    document.getElementById('btn-add-hl')?.addEventListener('click', () => {
+      stateData.highlights.push({
+        id: `hl-${uid()}`,
+        title: 'New Open-Source Release',
+        kind: 'Open Source',
+        org: 'GitHub',
+        year: String(new Date().getFullYear()),
+        badge: 'OSS',
+        summary: 'Summary of the open-source chart, project milestone, or academic honor.',
+        url: '',
+      });
+      editingHighlightIndex = stateData.highlights.length - 1;
+      markDirty(true);
+      renderEducationAndCerts();
+    });
+
+    panelEl.querySelectorAll<HTMLButtonElement>('[data-edit-hl]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.editHl);
+        editingHighlightIndex = editingHighlightIndex === idx ? null : idx;
+        renderEducationAndCerts();
+      });
+    });
+
+    panelEl.querySelectorAll<HTMLButtonElement>('[data-del-hl]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.delHl);
+        stateData.highlights.splice(idx, 1);
+        editingHighlightIndex = null;
+        markDirty(true);
+        renderEducationAndCerts();
+      });
+    });
+
+    document.getElementById('btn-close-hl-edit')?.addEventListener('click', () => {
+      editingHighlightIndex = null;
+      renderEducationAndCerts();
+    });
+
+    if (editingHighlightIndex !== null && stateData.highlights[editingHighlightIndex]) {
+      const targetHl = stateData.highlights[editingHighlightIndex];
+      const bindHl = (id: string, fn: (val: string) => void) => {
+        document.getElementById(id)?.addEventListener('input', (e) => {
+          fn((e.target as HTMLInputElement | HTMLTextAreaElement).value);
+          markDirty(true);
+        });
+      };
+      bindHl('hl-title', (v) => (targetHl.title = v));
+      bindHl('hl-org', (v) => (targetHl.org = v));
+      bindHl('hl-year', (v) => (targetHl.year = v));
+      bindHl('hl-badge', (v) => (targetHl.badge = v));
+      bindHl('hl-url', (v) => (targetHl.url = v));
+      bindHl('hl-summary', (v) => (targetHl.summary = v));
+      document.getElementById('hl-kind')?.addEventListener('change', (e) => {
+        targetHl.kind = (e.target as HTMLSelectElement).value as HighlightKind;
+        markDirty(true);
+      });
+    }
+
+    wireCustomSelects(panelEl);
     hydrateDropZoneLoadingStates(panelEl);
   }
 
@@ -3117,6 +3485,309 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
     });
 
     hydrateDropZoneLoadingStates(panelEl);
+  }
+
+  // =========================================================================
+  // BROADCAST DECK & /USES PORT INFRASTRUCTURE
+  // =========================================================================
+  function renderBroadcastAndUses() {
+    const deck = stateData.showcases;
+    if (activeShowcaseIndex >= deck.length) activeShowcaseIndex = Math.max(0, deck.length - 1);
+    const sc = deck[activeShowcaseIndex];
+
+    const groups = stateData.portInfra;
+    if (activeInfraGroupIndex >= groups.length) activeInfraGroupIndex = Math.max(0, groups.length - 1);
+    const grp = groups[activeInfraGroupIndex];
+
+    panelEl.innerHTML = `
+      <div class="sec" style="display: flex; flex-direction: column; gap: 24px">
+        <div class="card">
+          <div class="ch">
+            <div>
+              <h3>Broadcast &amp; Mentoring Deck</h3>
+              <span style="font-size: 12.5px; color: #56626B">Video demos (click-to-play YouTube/Vimeo/Loom) &amp; mentoring cards shown on Home</span>
+            </div>
+            <button type="button" id="btn-add-sc" class="adm-btn adm-btn-ink" style="min-height: 36px">+ Add item</button>
+          </div>
+          <div class="cb" style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+            <div style="flex: 1 1 260px; max-width: 340px; border: 1px solid #C9D0D4; border-radius: 4px; overflow: hidden">
+              ${deck
+                .map((item, i) => {
+                  const pal = CONTAINER_PALETTE[item.color] || CONTAINER_PALETTE.navy;
+                  const on = i === activeShowcaseIndex;
+                  return `
+                    <button type="button" class="jobhead ${on ? 'on' : ''}" data-pick-sc="${i}" style="width: 100%; border-bottom: 1px solid #DCE2E5; ${on ? 'background: #EFF3F6;' : ''}">
+                      <span style="width: 8px; height: 26px; border-radius: 2px; background: ${pal.bg}; flex-shrink: 0"></span>
+                      <span style="flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; text-align: left">
+                        <span style="font-weight: 700; font-size: 14px">${esc(item.title)}</span>
+                        <span style="font-size: 12px; color: #56626B">${esc(item.kind)}${item.date ? ` · ${esc(item.date)}` : ''}</span>
+                      </span>
+                    </button>
+                  `;
+                })
+                .join('') || '<div style="padding: 14px; font-size: 14px; color: #56626B">No showcase items yet.</div>'}
+            </div>
+
+            ${
+              sc
+                ? `
+              <div style="flex: 3 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+                <div style="display: flex; justify-content: space-between; align-items: center">
+                  <strong>Editing: ${esc(sc.title)}</strong>
+                  <button type="button" id="btn-del-sc" class="adm-btn adm-btn-danger" style="min-height: 34px">Delete item</button>
+                </div>
+                <div class="grid2">
+                  <div class="field"><label for="sc-title">Title</label><input id="sc-title" class="inp" value="${esc(sc.title)}" /></div>
+                  <div class="field">
+                    <label for="sc-kind">Kind</label>
+                    ${renderCustomSelect({
+                      id: 'sc-kind',
+                      value: sc.kind,
+                      ariaLabel: 'Showcase kind',
+                      options: [
+                        { value: 'Video Demo', label: 'Video Demo', color: '#A6402B' },
+                        { value: 'Mentoring', label: 'Mentoring', color: '#C99700' },
+                        { value: 'Tech Talk', label: 'Tech Talk', color: '#24527A' },
+                        { value: 'Workshop', label: 'Workshop', color: '#2F6B5E' },
+                      ],
+                    })}
+                  </div>
+                  <div class="field"><label for="sc-date">Date / period</label><input id="sc-date" class="inp" value="${esc(sc.date || '')}" placeholder="2026" /></div>
+                  <div class="field"><label for="sc-tags">Tags (comma separated)</label><input id="sc-tags" class="inp" value="${esc((sc.tags || []).join(', '))}" /></div>
+                  <div class="field"><label for="sc-video">Video URL (optional)</label><input id="sc-video" class="inp" value="${esc(sc.videoUrl || '')}" placeholder="https://www.youtube.com/watch?v=..." /></div>
+                  <div class="field"><label for="sc-link">Action link URL</label><input id="sc-link" class="inp" value="${esc(sc.linkUrl || '')}" placeholder="https://..." /></div>
+                  <div class="field"><label for="sc-link-lbl">Action link label</label><input id="sc-link-lbl" class="inp" value="${esc(sc.linkLabel || '')}" placeholder="Visit resource" /></div>
+                </div>
+                <div class="field">
+                  <label>Container color</label>
+                  <div style="display: flex; flex-wrap: wrap; gap: 8px">
+                    ${CONTAINER_COLORS.map((c) => {
+                      const pal = CONTAINER_PALETTE[c];
+                      const on = sc.color === c;
+                      return `<button type="button" class="swatch ${on ? 'on' : ''}" data-sc-color="${c}" aria-label="${esc(pal.label)}" aria-pressed="${on ? 'true' : 'false'}" style="background-color: ${pal.bg}"></button>`;
+                    }).join('')}
+                  </div>
+                </div>
+                <div class="field"><label for="sc-summary">Summary</label><textarea id="sc-summary" class="inp" style="min-height: 78px">${esc(sc.summary)}</textarea></div>
+              </div>
+            `
+                : ''
+            }
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="ch">
+            <div>
+              <h3>Port Infrastructure Stack (/uses page)</h3>
+              <span style="font-size: 12.5px; color: #56626B">Rendered on the public /uses/ page</span>
+            </div>
+            <button type="button" id="btn-add-infra-group" class="adm-btn adm-btn-line" style="min-height: 36px">+ Add rack group</button>
+          </div>
+          <div class="cb" style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+            <div style="flex: 1 1 260px; max-width: 340px; border: 1px solid #C9D0D4; border-radius: 4px; overflow: hidden">
+              ${groups
+                .map((g, i) => {
+                  const pal = CONTAINER_PALETTE[g.color] || CONTAINER_PALETTE.navy;
+                  const on = i === activeInfraGroupIndex;
+                  return `
+                    <button type="button" class="jobhead ${on ? 'on' : ''}" data-pick-grp="${i}" style="width: 100%; border-bottom: 1px solid #DCE2E5; ${on ? 'background: #EFF3F6;' : ''}">
+                      <span style="width: 8px; height: 26px; border-radius: 2px; background: ${pal.bg}; flex-shrink: 0"></span>
+                      <span style="flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; text-align: left">
+                        <span style="font-weight: 700; font-size: 14px">${esc(g.title)}</span>
+                        <span style="font-size: 12px; color: #56626B">${g.items.length} items</span>
+                      </span>
+                    </button>
+                  `;
+                })
+                .join('') || '<div style="padding: 14px; font-size: 14px; color: #56626B">No rack groups yet.</div>'}
+            </div>
+
+            ${
+              grp
+                ? `
+              <div style="flex: 3 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+                <div style="display: flex; justify-content: space-between; align-items: center">
+                  <strong>Rack: ${esc(grp.title)}</strong>
+                  <button type="button" id="btn-del-grp" class="adm-btn adm-btn-danger" style="min-height: 34px">Delete rack</button>
+                </div>
+                <div class="grid2">
+                  <div class="field"><label for="grp-title">Rack title</label><input id="grp-title" class="inp" value="${esc(grp.title)}" /></div>
+                  <div class="field"><label for="grp-desc">Rack subtitle</label><input id="grp-desc" class="inp" value="${esc(grp.description || '')}" /></div>
+                </div>
+                <div class="field">
+                  <label>Rack color</label>
+                  <div style="display: flex; flex-wrap: wrap; gap: 8px">
+                    ${CONTAINER_COLORS.map((c) => {
+                      const pal = CONTAINER_PALETTE[c];
+                      const on = grp.color === c;
+                      return `<button type="button" class="swatch ${on ? 'on' : ''}" data-grp-color="${c}" aria-label="${esc(pal.label)}" aria-pressed="${on ? 'true' : 'false'}" style="background-color: ${pal.bg}"></button>`;
+                    }).join('')}
+                  </div>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px dashed #B9C2C8; padding-top: 12px">
+                  <span style="font-weight: 700">Tools in rack</span>
+                  <button type="button" id="btn-add-infra-item" class="adm-btn adm-btn-line" style="min-height: 34px; padding: 0 12px">+ Add tool entry</button>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 12px">
+                  ${grp.items
+                    .map(
+                      (it, idx) => `
+                    <div style="padding: 12px; border: 1px solid #C9D0D4; border-radius: 4px; background: #F8FAFB; display: flex; flex-direction: column; gap: 10px">
+                      <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+                        <strong style="font-size: 14px">${esc(it.name)}</strong>
+                        <button type="button" class="icon-btn danger" data-del-infra-item="${idx}" title="Remove entry" aria-label="Remove ${esc(it.name)}">${ICON_TRASH}</button>
+                      </div>
+                      <div class="grid2">
+                        <div class="field"><label>Tool / app name</label><input class="inp" data-infra-field="name" data-infra-idx="${idx}" value="${esc(it.name)}" /></div>
+                        <div class="field"><label>Role label</label><input class="inp" data-infra-field="role" data-infra-idx="${idx}" value="${esc(it.role)}" /></div>
+                        <div class="field" style="grid-column: 1 / -1"><label>Docs / Repo URL (optional)</label><input class="inp" data-infra-field="url" data-infra-idx="${idx}" value="${esc(it.url || '')}" placeholder="https://..." /></div>
+                        <div class="field" style="grid-column: 1 / -1"><label>Details</label><textarea class="inp" style="min-height: 62px" data-infra-detail="${idx}">${esc(it.detail)}</textarea></div>
+                      </div>
+                    </div>
+                  `,
+                    )
+                    .join('')}
+                </div>
+              </div>
+            `
+                : ''
+            }
+          </div>
+        </div>
+      </div>
+    `;
+
+    panelEl.querySelectorAll<HTMLButtonElement>('[data-pick-sc]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeShowcaseIndex = Number(btn.dataset.pickSc);
+        renderBroadcastAndUses();
+      });
+    });
+
+    document.getElementById('btn-add-sc')?.addEventListener('click', () => {
+      stateData.showcases.push({
+        id: `deck-${uid()}`,
+        title: 'New Video Demo or Talk',
+        kind: 'Video Demo',
+        color: CONTAINER_COLORS[stateData.showcases.length % CONTAINER_COLORS.length],
+        date: String(new Date().getFullYear()),
+        summary: 'Concise description of what is demonstrated or taught.',
+        videoUrl: '',
+        linkUrl: '',
+        linkLabel: 'Watch / View ↗',
+        tags: ['DevOps'],
+      });
+      activeShowcaseIndex = stateData.showcases.length - 1;
+      markDirty(true);
+      renderBroadcastAndUses();
+    });
+
+    if (sc) {
+      document.getElementById('btn-del-sc')?.addEventListener('click', () => {
+        stateData.showcases.splice(activeShowcaseIndex, 1);
+        activeShowcaseIndex = Math.max(0, activeShowcaseIndex - 1);
+        markDirty(true);
+        renderBroadcastAndUses();
+      });
+      const bindSc = (elId: string, fn: (v: string) => void) => {
+        document.getElementById(elId)?.addEventListener('input', (e) => {
+          fn((e.target as HTMLInputElement | HTMLTextAreaElement).value);
+          markDirty(true);
+        });
+      };
+      bindSc('sc-title', (v) => (sc.title = v));
+      bindSc('sc-date', (v) => (sc.date = v.trim() || undefined));
+      bindSc('sc-tags', (v) => (sc.tags = v.split(',').map((t) => t.trim()).filter(Boolean)));
+      bindSc('sc-video', (v) => (sc.videoUrl = v.trim() || undefined));
+      bindSc('sc-link', (v) => (sc.linkUrl = v.trim() || undefined));
+      bindSc('sc-link-lbl', (v) => (sc.linkLabel = v.trim() || undefined));
+      bindSc('sc-summary', (v) => (sc.summary = v));
+      document.getElementById('sc-kind')?.addEventListener('change', (e) => {
+        sc.kind = (e.target as HTMLSelectElement).value as ShowcaseKind;
+        markDirty(true);
+      });
+      panelEl.querySelectorAll<HTMLButtonElement>('[data-sc-color]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          sc.color = btn.dataset.scColor as ContainerColor;
+          markDirty(true);
+          renderBroadcastAndUses();
+        });
+      });
+    }
+
+    panelEl.querySelectorAll<HTMLButtonElement>('[data-pick-grp]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeInfraGroupIndex = Number(btn.dataset.pickGrp);
+        renderBroadcastAndUses();
+      });
+    });
+
+    document.getElementById('btn-add-infra-group')?.addEventListener('click', () => {
+      stateData.portInfra.push({
+        id: `infra-${uid()}`,
+        title: 'New Infrastructure Rack',
+        color: CONTAINER_COLORS[stateData.portInfra.length % CONTAINER_COLORS.length],
+        description: 'Tools and workflows in daily operation.',
+        items: [{ name: 'Tool Name', role: 'Category', detail: 'How this tool is used in production or homelab.' }],
+      });
+      activeInfraGroupIndex = stateData.portInfra.length - 1;
+      markDirty(true);
+      renderBroadcastAndUses();
+    });
+
+    if (grp) {
+      document.getElementById('btn-del-grp')?.addEventListener('click', () => {
+        stateData.portInfra.splice(activeInfraGroupIndex, 1);
+        activeInfraGroupIndex = Math.max(0, activeInfraGroupIndex - 1);
+        markDirty(true);
+        renderBroadcastAndUses();
+      });
+      document.getElementById('grp-title')?.addEventListener('input', (e) => {
+        grp.title = (e.target as HTMLInputElement).value;
+        markDirty(true);
+      });
+      document.getElementById('grp-desc')?.addEventListener('input', (e) => {
+        grp.description = (e.target as HTMLInputElement).value;
+        markDirty(true);
+      });
+      panelEl.querySelectorAll<HTMLButtonElement>('[data-grp-color]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          grp.color = btn.dataset.grpColor as ContainerColor;
+          markDirty(true);
+          renderBroadcastAndUses();
+        });
+      });
+      document.getElementById('btn-add-infra-item')?.addEventListener('click', () => {
+        grp.items.push({ name: 'New Tool', role: 'Role', detail: 'Description of how this tool runs.' });
+        markDirty(true);
+        renderBroadcastAndUses();
+      });
+      panelEl.querySelectorAll<HTMLButtonElement>('[data-del-infra-item]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          grp.items.splice(Number(btn.dataset.delInfraItem), 1);
+          markDirty(true);
+          renderBroadcastAndUses();
+        });
+      });
+      panelEl.querySelectorAll<HTMLInputElement>('[data-infra-field]').forEach((inp) => {
+        inp.addEventListener('input', () => {
+          const idx = Number(inp.dataset.infraIdx);
+          const key = inp.dataset.infraField as 'name' | 'role' | 'url';
+          grp.items[idx][key] = inp.value;
+          markDirty(true);
+        });
+      });
+      panelEl.querySelectorAll<HTMLTextAreaElement>('[data-infra-detail]').forEach((ta) => {
+        ta.addEventListener('input', () => {
+          const idx = Number(ta.dataset.infraDetail);
+          grp.items[idx].detail = ta.value;
+          markDirty(true);
+        });
+      });
+    }
+
+    wireCustomSelects(panelEl);
   }
 
   // =========================================================================

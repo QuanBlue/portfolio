@@ -1,0 +1,110 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import { loadBuildPortfolioData } from '../lib/blog-hybrid';
+import { renderUsesGroups } from '../lib/render';
+import { safeHref } from '../lib/sanitize';
+
+const data = await loadBuildPortfolioData();
+const { identity, portInfra } = data;
+const resumeUrl = safeHref(identity.resumeUrl);
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebPage',
+  name: `Uses & Port Infrastructure — ${identity.name}`,
+  url: 'https://thanhquan.dev/uses/',
+  description:
+    'Self-hosted developer tools, Kubernetes cluster infrastructure, observability pipelines, and automation stack used daily by Nguyễn Thanh Quân.',
+  author: {
+    '@type': 'Person',
+    name: identity.name,
+    url: 'https://thanhquan.dev',
+  },
+};
+---
+
+<BaseLayout
+  title={`Uses & Port Infrastructure — ${identity.name}`}
+  description="Self-hosted developer tools, RKE2/k3s Kubernetes stack, Jenkins & Helm delivery pipelines, and observability tools used daily."
+  canonicalPath="/uses/"
+  jsonLd={jsonLd}
+>
+  <div class="page3 uses-page" id="page-root">
+    <div class="progress" aria-hidden="true"></div>
+    <SiteHeader currentPath="/uses/" brandName="Thanh Quân" />
+
+    <main id="main-content" class="uses-main">
+      <div class="yard-sec-wrap">
+        <header class="uses-hero">
+          <div class="uses-hero-bar">
+            <span class="mono">PORT INFRASTRUCTURE · /USES</span>
+            <span class="mono" id="bind-uses-groups-count">{portInfra.length} RACKS</span>
+          </div>
+          <div class="uses-hero-body">
+            <h1 class="stencil uses-h1">Uses &amp; Port Infrastructure</h1>
+            <p class="uses-lead">
+              Every cluster layer, self-hosted tool, observability agent, and security guardrail in daily rotation across production and personal projects.
+            </p>
+            <div class="uses-actions">
+              <a class="btn btn-ink" href="/#blueprints">Inspect blueprints</a>
+              <a class="btn btn-line" href="/#projects">View projects</a>
+              <span id="bind-uses-resume-slot" hidden={!resumeUrl}>
+                {resumeUrl && (
+                  <a class="btn btn-line" href={resumeUrl} target="_blank" rel="noopener noreferrer">
+                    {identity.resumeLabel || 'Resume PDF'} ↗
+                  </a>
+                )}
+              </span>
+            </div>
+          </div>
+        </header>
+
+        <section class="uses-grid" id="bind-uses-grid" aria-label="Infrastructure stacks and tools" set:html={renderUsesGroups(portInfra)}></section>
+      </div>
+    </main>
+
+    <SiteFooter variant="compact" identity={identity} />
+  </div>
+</BaseLayout>
+
+<script>
+  import { loadLiveData } from '../lib/store';
+  import { renderUsesGroups } from '../lib/render';
+  import { esc, safeHref } from '../lib/sanitize';
+
+  function updateUsesScrollProgress() {
+    const root = document.getElementById('page-root');
+    if (!root) return;
+    const sy = window.scrollY || document.documentElement.scrollTop || 0;
+    const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    root.style.setProperty('--sp', String(Math.min(1, sy / max)));
+  }
+
+  window.addEventListener('scroll', updateUsesScrollProgress, { passive: true });
+  updateUsesScrollProgress();
+
+  loadLiveData().then((data) => {
+    const source = (window as any).__PORTFOLIO_SOURCE__;
+    if (source !== 'supabase' && source !== 'local-draft') return;
+
+    const grid = document.getElementById('bind-uses-grid');
+    if (grid) grid.innerHTML = renderUsesGroups(data.portInfra || []);
+
+    const countEl = document.getElementById('bind-uses-groups-count');
+    if (countEl) countEl.textContent = `${(data.portInfra || []).length} RACKS`;
+
+    const resumeSlot = document.getElementById('bind-uses-resume-slot');
+    const url = safeHref(data.identity.resumeUrl);
+    if (resumeSlot) {
+      if (url) {
+        resumeSlot.innerHTML = `<a class="btn btn-line" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(data.identity.resumeLabel || 'Resume PDF')} ↗</a>`;
+        resumeSlot.hidden = false;
+      } else {
+        resumeSlot.innerHTML = '';
+        resumeSlot.hidden = true;
+      }
+    }
+  });
+</script>

@@ -92,6 +92,7 @@ export interface VideoEmbedInfo {
   embedUrl: string;
   rawUrl: string;
   provider: string;
+  videoId?: string;
 }
 
 /**
@@ -116,6 +117,7 @@ export function safeVideoEmbed(rawUrl?: unknown): VideoEmbedInfo | null {
         embedUrl: `https://www.youtube-nocookie.com/embed/${encodeURIComponent(segs[0])}?rel=0`,
         rawUrl: safe,
         provider: 'YouTube',
+        videoId: segs[0],
       };
     }
 
@@ -130,6 +132,7 @@ export function safeVideoEmbed(rawUrl?: unknown): VideoEmbedInfo | null {
           embedUrl: `https://www.youtube-nocookie.com/embed/${encodeURIComponent(ytId)}?rel=0`,
           rawUrl: safe,
           provider: 'YouTube',
+          videoId: ytId,
         };
       }
     }
@@ -210,4 +213,26 @@ export function hasGifMagicBytes(bytes: Uint8Array): boolean {
   if (bytes.length < 6) return false;
   const header = String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5]);
   return header === 'GIF87a' || header === 'GIF89a';
+}
+
+export const MAX_PDF_BYTES = 5 * 1024 * 1024;
+
+/** Checks the %PDF- magic header at byte 0. */
+export function hasPdfMagicBytes(bytes: Uint8Array): boolean {
+  if (bytes.length < 5) return false;
+  const header = String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3], bytes[4]);
+  return header === '%PDF-';
+}
+
+/** Validates PDF resume/document metadata before inspecting bytes and uploading. */
+export function validatePdfFile(file: { type: string; name: string; size: number }): void {
+  const name = String(file.name || '').toLowerCase();
+  const type = String(file.type || '').toLowerCase();
+  const isPdfType = type === 'application/pdf' || (!type && name.endsWith('.pdf'));
+  if (!isPdfType || !name.endsWith('.pdf')) {
+    throw new Error('Only PDF files (.pdf) are supported for Crew Manifest / CV upload.');
+  }
+  if (!file.size || file.size > MAX_PDF_BYTES) {
+    throw new Error('PDF must be smaller than 5 MB.');
+  }
 }

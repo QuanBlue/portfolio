@@ -68,6 +68,9 @@ export interface Identity {
   heroTagline: string;
   bio: string;
   contactIntro: string;
+  resumeUrl?: string;
+  resumeLabel?: string;
+  resumeUpdatedAt?: string;
   avatar?: string;
   avatarUpdatedAt?: string;
   avatarPosX?: number;
@@ -194,6 +197,64 @@ export interface ActivityLogItem {
   color: ContainerColor;
 }
 
+export interface CaseStudy {
+  id: string;
+  code: string;
+  title: string;
+  domain: string;
+  color: ContainerColor;
+  summary: string;
+  challenge: string;
+  architecture: string;
+  diagram?: string;
+  impact: string[];
+  tags: string[];
+}
+
+export type ShowcaseKind = 'Video Demo' | 'Tech Talk' | 'Mentoring' | 'Workshop';
+
+export interface ShowcaseItem {
+  id: string;
+  title: string;
+  kind: ShowcaseKind;
+  color: ContainerColor;
+  date?: string;
+  summary: string;
+  videoUrl?: string;
+  poster?: string;
+  linkUrl?: string;
+  linkLabel?: string;
+  tags: string[];
+}
+
+export interface InfraEntry {
+  name: string;
+  role: string;
+  detail: string;
+  url?: string;
+}
+
+export interface InfraGroup {
+  id: string;
+  title: string;
+  color: ContainerColor;
+  description?: string;
+  items: InfraEntry[];
+}
+
+export type HighlightKind = 'Helm Chart' | 'GitHub Org' | 'Open Source' | 'Honor' | 'Award';
+
+export interface OpenSourceHighlight {
+  id: string;
+  title: string;
+  kind: HighlightKind;
+  org: string;
+  year: string;
+  summary: string;
+  url?: string;
+  badge?: string;
+}
+
 export interface PortfolioData {
   identity: Identity;
   skills: Skill[];
@@ -201,6 +262,10 @@ export interface PortfolioData {
   experience: ExperienceItem[];
   education: EducationItem[];
   projects: Project[];
+  caseStudies: CaseStudy[];
+  showcases: ShowcaseItem[];
+  portInfra: InfraGroup[];
+  highlights: OpenSourceHighlight[];
   blog: BlogPostItem[];
   recentActivity: ActivityLogItem[];
 }
@@ -397,9 +462,11 @@ export const defaultPortfolioData: PortfolioData = {
     shipName: 'MV THANHQUAN',
     heroTagline:
       'DevOps engineer with 3 years of experience operating high-availability Kubernetes clusters, unified Jenkins CI/CD pipelines, and full-stack observability. Anything I have to do by hand a second time, I automate or build a tool for it.',
-    bio: 'DevOps Engineer with a foundation in Linux, networking, and security, currently operating mission-critical Kubernetes platforms (RKE2 & k3s) across multi-zone and DR architectures.\n\nDay to day, I standardize Jenkins & Helm/Kustomize CI/CD pipelines, build full-stack observability (Prometheus, VictoriaMetrics, Grafana, Loki Distributed, Alloy, OpenTelemetry, Jaeger/Tempo), enforce DevSecOps baselines (Ansible OS hardening, Kubescape runtime auditing, SonarQube, SBOM/license scanning), and support AI/GPU and high-throughput data workloads.\n\nAfter hours, I build self-hosted developer tools and document production lessons on my blog.',
+    bio: 'DevOps Engineer at Viettel Solutions Corporation with a solid foundation in Linux, networking, and security — passionate about building, managing, and protecting resilient infrastructure and multi-zone Kubernetes platforms (RKE2 & k3s) across DC/DR architectures.\n\nDay to day, I standardize Jenkins & Helm/Kustomize CI/CD pipelines, build full-stack observability (Prometheus, VictoriaMetrics, Grafana, Loki Distributed, Alloy, OpenTelemetry, Jaeger/Tempo), enforce DevSecOps baselines (Ansible OS hardening, Kubescape runtime auditing, SonarQube, SBOM/license scanning), and explore modern data-platform and AI/GPU workloads.\n\nAfter hours, I build self-hosted developer tools and document production lessons on my blog.',
     contactIntro:
       'Want to discuss an article, ask about a tool, or talk shop about Kubernetes? Reach out through any of these channels.',
+    resumeUrl: '',
+    resumeLabel: 'Resume PDF',
     avatar: '',
     github: {
       handle: '@QuanBlue',
@@ -421,6 +488,8 @@ export const defaultPortfolioData: PortfolioData = {
     { id: 'docker', name: 'Docker', category: 'Orchestration & Infra', color: 'rust', status: 'ACTIVE' },
     { id: 'haproxy-keepalived', name: 'HAProxy / Keepalived', category: 'Orchestration & Infra', color: 'gold', status: 'ACTIVE' },
     { id: 'longhorn', name: 'Longhorn', category: 'Orchestration & Infra', color: 'olive', status: 'ACTIVE' },
+    { id: 'microservices', name: 'Microservices', category: 'Orchestration & Infra', color: 'purple', status: 'ACTIVE' },
+    { id: 'linux-networking', name: 'Linux & Networking', category: 'Orchestration & Infra', color: 'crimson', status: 'ACTIVE' },
     { id: 'jenkins', name: 'Jenkins', category: 'CI/CD & Automation', color: 'rust', status: 'ACTIVE' },
     { id: 'ansible', name: 'Ansible', category: 'CI/CD & Automation', color: 'gold', status: 'ACTIVE' },
     { id: 'helm', name: 'Helm', category: 'CI/CD & Automation', color: 'teal', status: 'ACTIVE' },
@@ -449,8 +518,8 @@ export const defaultPortfolioData: PortfolioData = {
     {
       id: 'viettel-devops',
       role: 'DevOps Engineer',
-      company: 'Viettel Solutions',
-      location: 'Ho Chi Minh City, Vietnam',
+      company: 'Viettel Solutions Corporation',
+      location: 'District 10, Ho Chi Minh City, Vietnam',
       companyLogo: '',
       companyAbout:
         'Operating and hardening enterprise SaaS, retail/POS, data analytics, and AI inference infrastructure across hybrid cloud, on-premise DC/DR, and multi-region Kubernetes environments.',
@@ -486,6 +555,17 @@ export const defaultPortfolioData: PortfolioData = {
   ],
   education: [
     {
+      id: 'hcmus-ms-cs',
+      school: 'VNUHCM - University of Science',
+      degree: 'Master of Science - MS, Computer Science',
+      startYear: '2023',
+      endYear: '',
+      startDate: '2023-12',
+      endDate: '',
+      period: 'Dec 2023 – Present',
+      badge: 'M.Sc.',
+    },
+    {
       id: 'hcmus-it',
       school: 'VNUHCM - University of Science',
       degree: "Bachelor's degree, Information Technology",
@@ -493,33 +573,12 @@ export const defaultPortfolioData: PortfolioData = {
       endYear: '2023',
       startDate: '2019-09',
       endDate: '2023-11',
-      period: '2019 — 2023',
+      period: 'Sep 2019 – Nov 2023',
       description: 'Major: Computer Networking and Information Security\nGrade: 3.64/4.0',
       badge: 'B.Sc.',
     },
   ],
-  certifications: [
-    {
-      id: 'cka',
-      name: 'CKA: Certified Kubernetes Administrator',
-      issuer: 'Cloud Native Computing Foundation',
-      issueDate: '2024-06-15',
-      year: '2024',
-      credentialId: 'LF-cka-2024-9182',
-      credentialUrl: 'https://www.cncf.io/certification/cka/',
-      badge: 'CKA',
-    },
-    {
-      id: 'aws-saa',
-      name: 'AWS Certified Solutions Architect – Associate',
-      issuer: 'Amazon Web Services',
-      issueDate: '2023-11-20',
-      year: '2023',
-      credentialId: 'AWS-SAA-839120',
-      credentialUrl: 'https://aws.amazon.com/certification/certified-solutions-architect-associate/',
-      badge: 'AWS-SAA',
-    },
-  ],
+  certifications: [],
   projects: [
     {
       id: 'k9w',
@@ -611,6 +670,217 @@ export const defaultPortfolioData: PortfolioData = {
       videoUrl: '',
     },
   ],
+  caseStudies: [
+    {
+      id: 'bp-ha-rke2-dr',
+      code: 'BP-01',
+      title: 'Multi-Zone HA Kubernetes (RKE2) & DC/DR Platform',
+      domain: 'Cluster Architecture',
+      color: 'navy',
+      summary:
+        'Resilient RKE2 & k3s platform spanning primary DC and DR zones with VIP failover, Longhorn replication, and Velero snapshot recovery.',
+      challenge:
+        'Enterprise SaaS, retail/POS, and AI inference workloads needed predictable failover across on-premise data centers without external managed cloud control planes.',
+      architecture:
+        'Built redundant load-balancing edges with HAProxy + Keepalived and Kube-vip VIPs fronting multi-master RKE2 clusters, paired with replicated Longhorn volumes, S3-backed Velero backups, and isolated NVIDIA Triton GPU node pools.',
+      diagram:
+        '[Clients] --> [HAProxy + Keepalived VIP]\n                   |\n        +----------+----------+\n        v                     v\n [RKE2 Primary DC]      [RKE2 DR Zone]\n  |- Control Plane x3    |- Warm Standby Nodes\n  |- App & Data Workers  |- Velero Restore Target\n  |- NVIDIA Triton GPU   +- MinIO / S3 Snapshots',
+      impact: [
+        'Repeatable cluster provisioning & node expansion powered by idempotent Ansible playbooks',
+        'Tested Velero + MinIO S3 backup/restore workflows for etcd and persistent volumes',
+        'Dedicated GPU inference scheduling isolated from transactional MariaDB, Redis, and Kafka tiers',
+      ],
+      tags: ['RKE2', 'k3s', 'HAProxy', 'Keepalived', 'Longhorn', 'Velero', 'NVIDIA Triton'],
+    },
+    {
+      id: 'bp-observability-pipeline',
+      code: 'BP-02',
+      title: 'Unified Full-Stack Observability & Alerting Stack',
+      domain: 'Observability · SRE',
+      color: 'purple',
+      summary:
+        'Consolidated cluster metrics, distributed logs, and OpenTelemetry traces into Grafana dashboards with actionable Telegram & runbook alerts.',
+      challenge:
+        'Diagnostics across microservices, MariaDB/MaxScale, Kafka, and Apache Doris previously required jumping across isolated node logs and per-service scripts.',
+      architecture:
+        'Deployed VictoriaMetrics and Prometheus scrapers alongside S3-backed Loki Distributed fed by Grafana Alloy/Promtail agents, plus OpenTelemetry collectors forwarding traces to Jaeger/Tempo with Alertmanager Telegram routing.',
+      diagram:
+        '[Workloads & Nodes] ---> [Grafana Alloy / OTel Collector]\n                             |            |            |\n                             v            v            v\n                     [VictoriaMetrics]  [Loki]    [Jaeger / Tempo]\n                             \\            |            /\n                              +-----> [Grafana] <-----+\n                                          |\n                              [Alertmanager -> Telegram]',
+      impact: [
+        'Correlated metrics, container logs, and distributed traces across dev, UAT, and production',
+        'Automated Telegram incident alerts linked directly to remediation runbooks',
+        'Long-term S3 log retention decoupled from stateful compute nodes via Loki Distributed',
+      ],
+      tags: ['VictoriaMetrics', 'Prometheus', 'Loki Distributed', 'Grafana Alloy', 'OpenTelemetry', 'Jaeger'],
+    },
+    {
+      id: 'bp-devsecops-cicd',
+      code: 'BP-03',
+      title: 'Standardized Jenkins, Helm & DevSecOps Delivery Pipeline',
+      domain: 'CI/CD & Security',
+      color: 'rust',
+      summary:
+        'Unified multi-environment delivery pipeline with SonarQube quality gates, Harbor registry, SBOM checks, and Kubescape runtime auditing.',
+      challenge:
+        'Java backend services, Flutter mobile apps, web frontends, and data/report services needed consistent build governance and security checks before hitting production.',
+      architecture:
+        'Designed parameterized Jenkins shared pipelines building Git-hash tagged artifacts into Harbor, gated by SonarQube quality & coverage checks and SBOM/license scans, then deployed through shared Helm charts and Kustomize overlays on hardened Ansible hosts.',
+      diagram:
+        '[Git Commit] -> [Jenkins Pipeline] -> [SonarQube + SBOM Scan]\n                                                |\n                                                v\n[Hardened RKE2 Host] <- [Helm / Kustomize] <- [Harbor Registry]\n         |\n         +--> [Kubescape Exec Audit + Teleport Bastion + TLS 1.2+]',
+      impact: [
+        'Consistent release promotion flow across dev, staging, UAT, and production environments',
+        'Automated Ubuntu baseline hardening and persistent network configs via Ansible',
+        'Runtime container exec auditing (Kubescape), Teleport bastion access, and TLS cert lifecycle checks',
+      ],
+      tags: ['Jenkins', 'Helm', 'Kustomize', 'Harbor', 'SonarQube', 'Kubescape', 'Ansible'],
+    },
+  ],
+  showcases: [
+    {
+      id: 'demo-k9w-browser',
+      title: 'k9w — Keyboard-First Kubernetes Workflow in the Browser',
+      kind: 'Video Demo',
+      color: 'rust',
+      date: '2026',
+      summary:
+        'Walkthrough of navigating pods, deployments, logs, Helm revisions, XRay views, and read-only RBAC controls inside a single static Go + SolidJS binary.',
+      videoUrl: 'https://www.youtube.com/watch?v=oOZ9MWAU1zQ',
+      linkUrl: 'https://k9w.dev',
+      linkLabel: 'Visit k9w.dev',
+      tags: ['k9w', 'Kubernetes', 'Go', 'SolidJS'],
+    },
+    {
+      id: 'demo-jurassic-adventure',
+      title: 'Jurassic Adventure — 2D Unity & C# Gameplay Showcase',
+      kind: 'Video Demo',
+      color: 'teal',
+      date: '2023',
+      summary:
+        'Recorded gameplay walkthrough of the multi-stage 2D action platformer built at VNUHCM-US with custom ShaderLab effects, enemy AI, and boss fights.',
+      videoUrl: 'https://youtu.be/HihHOLtROmY',
+      linkUrl: 'https://github.com/HCMUS-Project-Org/Jurassic-Adventure-game',
+      linkLabel: 'View on GitHub',
+      tags: ['Unity', 'C#', 'ShaderLab', 'HCMUS-Project-Org'],
+    },
+    {
+      id: 'talk-devops-mentoring',
+      title: 'DevOps Onboarding, CI/CD & Kubernetes Curriculum',
+      kind: 'Mentoring',
+      color: 'gold',
+      date: '2024 — Present',
+      summary:
+        'Authored structured onboarding labs and operational runbooks (LLD, MOP cutover checklists, Helm/Jenkins workflows, and observability triage) for DevOps interns and junior engineers.',
+      linkUrl: 'https://www.youtube.com/@quanblueee',
+      linkLabel: 'YouTube @quanblueee',
+      tags: ['Mentoring', 'Kubernetes', 'Observability', 'CI/CD'],
+    },
+  ],
+  portInfra: [
+    {
+      id: 'infra-selfhosted',
+      title: 'Self-Hosted & Open-Source Apps',
+      color: 'teal',
+      description: 'Tools I build, maintain, and operate across personal and team environments.',
+      items: [
+        {
+          name: 'k9w',
+          role: 'Cluster Web UI',
+          detail: 'Single static Go + SolidJS binary (~16 MB distroless image) delivering k9s shortcuts safely in the browser with TOTP/Passkeys and Kubernetes RBAC.',
+          url: 'https://k9w.dev',
+        },
+        {
+          name: 'WikiHub',
+          role: 'Knowledge Platform',
+          detail: 'FastAPI + Next.js + PostgreSQL + MinIO self-hosted Confluence & Notion alternative deployable via Docker Compose or Helm.',
+          url: 'https://github.com/QuanBlue/wiki-hub',
+        },
+        {
+          name: 'thanhquan.dev',
+          role: 'Portfolio & Blog',
+          detail: 'Static Astro site + Container Yard UI backed by Supabase Auth (GitHub SSO + TOTP MFA) & PostgreSQL CMS.',
+          url: 'https://thanhquan.dev',
+        },
+      ],
+    },
+    {
+      id: 'infra-clusters',
+      title: 'Cluster, Packaging & Automation Core',
+      color: 'navy',
+      description: 'Core platform components used to provision, load-balance, and ship workloads.',
+      items: [
+        {
+          name: 'RKE2 & k3s',
+          role: 'Orchestration',
+          detail: 'Multi-zone HA control planes, edge clusters, Kube-vip / HAProxy + Keepalived VIP failover, and Longhorn distributed block storage.',
+        },
+        {
+          name: 'Jenkins, Helm & Kustomize',
+          role: 'Delivery',
+          detail: 'Unified multi-environment pipelines with Harbor container registry, SonarQube quality gates, and SBOM/license scanning.',
+        },
+        {
+          name: 'Ansible & Ubuntu LTS',
+          role: 'Host Baseline',
+          detail: 'Idempotent OS security hardening, persistent Netplan/interface templates, and automated certificate lifecycle renewals.',
+        },
+      ],
+    },
+    {
+      id: 'infra-observability',
+      title: 'Observability, Data & Runtime Security',
+      color: 'purple',
+      description: 'Daily telemetry, stateful services, and defense-in-depth operational guardrails.',
+      items: [
+        {
+          name: 'VictoriaMetrics & Prometheus',
+          role: 'Metrics & Alerts',
+          detail: 'High-retention time-series scraping paired with Alertmanager rules and automated Telegram incident dispatches.',
+        },
+        {
+          name: 'Loki Distributed, Alloy & OTel',
+          role: 'Logs & Tracing',
+          detail: 'S3-backed centralized log pipelines via Grafana Alloy and distributed tracing into Jaeger / Tempo.',
+        },
+        {
+          name: 'Kubescape, Velero & Teleport',
+          role: 'Security & DR',
+          detail: 'Runtime container exec auditing, clustered backup/restore drills, and audited bastion access alongside MariaDB/MaxScale, Redis, Kafka, Apache Doris, and NVIDIA Triton.',
+        },
+      ],
+    },
+  ],
+  highlights: [
+    {
+      id: 'hl-k9w-helm',
+      title: 'k9w Official Helm Chart',
+      kind: 'Helm Chart',
+      org: 'Artifact Hub',
+      year: '2026',
+      badge: 'HELM',
+      summary: 'Published Kubernetes Helm chart for deploying the single-binary k9w cluster workspace with read-only RBAC defaults.',
+      url: 'https://artifacthub.io/packages/helm/k9w/k9w',
+    },
+    {
+      id: 'hl-wikihub-helm',
+      title: 'WikiHub Official Helm Chart',
+      kind: 'Helm Chart',
+      org: 'Artifact Hub',
+      year: '2026',
+      badge: 'HELM',
+      summary: 'Production Kubernetes deployment chart bundling WikiHub backend, frontend, PostgreSQL, and MinIO S3 storage.',
+      url: 'https://artifacthub.io/packages/helm/wiki-hub/wiki-hub',
+    },
+    {
+      id: 'hl-hcmus-org',
+      title: 'HCMUS-Project-Org (19 Public Repositories)',
+      kind: 'GitHub Org',
+      org: 'GitHub',
+      year: '2023',
+      badge: 'OSS',
+      summary: 'Founded & maintained open-source VNUHCM-US organization covering OpenFlow SDN, gRPC services, cryptography, and Unity games.',
+      url: 'https://github.com/HCMUS-Project-Org',
+    },
+  ],
   blog: DEFAULT_BLOG_POSTS,
   recentActivity: [
     { id: 'act-1', text: 'Published "Why I Built k9w: Keyboard-First Kubernetes in the Browser"', when: '09/12/2026', color: 'navy' },
@@ -656,6 +926,9 @@ function normalizeIdentity(base: Identity, incoming?: Partial<Identity>): Identi
     heroTagline: String(raw.heroTagline || base.heroTagline),
     bio: String(raw.bio || base.bio),
     contactIntro: String(raw.contactIntro || base.contactIntro),
+    resumeUrl: String(raw.resumeUrl ?? base.resumeUrl ?? '').trim() || undefined,
+    resumeLabel: String(raw.resumeLabel ?? base.resumeLabel ?? '').trim() || undefined,
+    resumeUpdatedAt: raw.resumeUpdatedAt ? String(raw.resumeUpdatedAt) : undefined,
     avatar: String(raw.avatar || ''),
     avatarUpdatedAt: raw.avatarUpdatedAt ? String(raw.avatarUpdatedAt) : undefined,
     avatarPosX: clampFiniteNumber(raw.avatarPosX, 0, 100, 50),
@@ -864,6 +1137,109 @@ function normalizeBlogList(list: unknown[], fallback: BlogPostItem[]): BlogPostI
   });
 }
 
+function normalizeCaseStudyList(list: unknown[], fallback: CaseStudy[]): CaseStudy[] {
+  if (!Array.isArray(list)) return fallback;
+  return list.map((raw, i) => {
+    const item = (raw ?? {}) as Partial<CaseStudy>;
+    return {
+      id: String(item.id || `bp-${i + 1}`),
+      code: String(item.code || `BP-${String(i + 1).padStart(2, '0')}`),
+      title: String(item.title || 'Architecture Blueprint'),
+      domain: String(item.domain || 'Infrastructure'),
+      color: normalizeContainerColor(item.color, CONTAINER_COLORS[i % CONTAINER_COLORS.length]),
+      summary: String(item.summary || ''),
+      challenge: String(item.challenge || ''),
+      architecture: String(item.architecture || ''),
+      diagram: item.diagram ? String(item.diagram) : undefined,
+      impact: Array.isArray(item.impact) ? item.impact.map((x) => String(x)).filter(Boolean) : [],
+      tags: Array.isArray(item.tags) ? item.tags.map((t) => String(t)).filter(Boolean) : [],
+    };
+  });
+}
+
+function normalizeShowcaseKind(raw: unknown): ShowcaseKind {
+  const s = String(raw ?? '').trim().toLowerCase();
+  if (s === 'tech talk' || s === 'talk') return 'Tech Talk';
+  if (s === 'mentoring' || s === 'training') return 'Mentoring';
+  if (s === 'workshop') return 'Workshop';
+  return 'Video Demo';
+}
+
+function normalizeShowcaseList(list: unknown[], fallback: ShowcaseItem[]): ShowcaseItem[] {
+  if (!Array.isArray(list)) return fallback;
+  return list.map((raw, i) => {
+    const item = (raw ?? {}) as Partial<ShowcaseItem>;
+    return {
+      id: String(item.id || `deck-${i + 1}`),
+      title: String(item.title || 'Showcase Item'),
+      kind: normalizeShowcaseKind(item.kind),
+      color: normalizeContainerColor(item.color, CONTAINER_COLORS[i % CONTAINER_COLORS.length]),
+      date: item.date ? String(item.date) : undefined,
+      summary: String(item.summary || ''),
+      videoUrl: item.videoUrl ? String(item.videoUrl).trim() : undefined,
+      poster: item.poster ? String(item.poster).trim() : undefined,
+      linkUrl: item.linkUrl ? String(item.linkUrl).trim() : undefined,
+      linkLabel: item.linkLabel ? String(item.linkLabel).trim() : undefined,
+      tags: Array.isArray(item.tags) ? item.tags.map((t) => String(t)).filter(Boolean) : [],
+    };
+  });
+}
+
+function normalizePortInfraList(list: unknown[], fallback: InfraGroup[]): InfraGroup[] {
+  if (!Array.isArray(list)) return fallback;
+  return list.map((raw, i) => {
+    const item = (raw ?? {}) as Partial<InfraGroup>;
+    const items: InfraEntry[] = Array.isArray(item.items)
+      ? item.items
+          .map((e): InfraEntry | null => {
+            const entry = (e ?? {}) as Partial<InfraEntry>;
+            const name = String(entry.name || '').trim();
+            if (!name) return null;
+            return {
+              name,
+              role: String(entry.role || 'Tool'),
+              detail: String(entry.detail || ''),
+              url: entry.url ? String(entry.url).trim() : undefined,
+            };
+          })
+          .filter((x): x is InfraEntry => Boolean(x))
+      : [];
+    return {
+      id: String(item.id || `infra-${i + 1}`),
+      title: String(item.title || 'Infrastructure Group'),
+      color: normalizeContainerColor(item.color, CONTAINER_COLORS[i % CONTAINER_COLORS.length]),
+      description: item.description ? String(item.description) : undefined,
+      items,
+    };
+  });
+}
+
+function normalizeHighlightKind(raw: unknown): HighlightKind {
+  const s = String(raw ?? '').trim().toLowerCase();
+  if (s === 'helm chart' || s === 'helm') return 'Helm Chart';
+  if (s === 'github org' || s === 'org') return 'GitHub Org';
+  if (s === 'honor') return 'Honor';
+  if (s === 'award') return 'Award';
+  return 'Open Source';
+}
+
+function normalizeHighlightList(list: unknown[], fallback: OpenSourceHighlight[]): OpenSourceHighlight[] {
+  if (!Array.isArray(list)) return fallback;
+  return list.map((raw, i) => {
+    const item = (raw ?? {}) as Partial<OpenSourceHighlight>;
+    return {
+      id: String(item.id || `hl-${i + 1}`),
+      title: String(item.title || 'Open-Source Highlight'),
+      kind: normalizeHighlightKind(item.kind),
+      org: String(item.org || ''),
+      year: String(item.year || ''),
+      summary: String(item.summary || ''),
+      url: item.url ? String(item.url).trim() : undefined,
+      badge: item.badge ? String(item.badge).trim() : undefined,
+    };
+  });
+}
+
 export function normalizePortfolioData(raw?: Partial<PortfolioData> | null): PortfolioData {
   const src = raw ?? {};
   return {
@@ -873,6 +1249,10 @@ export function normalizePortfolioData(raw?: Partial<PortfolioData> | null): Por
     education: normalizeEducationList(src.education as unknown[], defaultPortfolioData.education),
     certifications: normalizeCertList(src.certifications as unknown[], defaultPortfolioData.certifications),
     projects: normalizeProjectList(src.projects as unknown[], defaultPortfolioData.projects),
+    caseStudies: normalizeCaseStudyList(src.caseStudies as unknown[], defaultPortfolioData.caseStudies),
+    showcases: normalizeShowcaseList(src.showcases as unknown[], defaultPortfolioData.showcases),
+    portInfra: normalizePortInfraList(src.portInfra as unknown[], defaultPortfolioData.portInfra),
+    highlights: normalizeHighlightList(src.highlights as unknown[], defaultPortfolioData.highlights),
     blog: normalizeBlogList(src.blog as unknown[], defaultPortfolioData.blog),
     recentActivity: Array.isArray(src.recentActivity)
       ? src.recentActivity.slice(0, 12).map((a, idx) => ({
@@ -903,6 +1283,10 @@ export function mergePortfolioData(
     education: pickList(override.education, base.education),
     certifications: pickList(override.certifications, base.certifications),
     projects: pickList(override.projects, base.projects),
+    caseStudies: pickList(override.caseStudies, base.caseStudies),
+    showcases: pickList(override.showcases, base.showcases),
+    portInfra: pickList(override.portInfra, base.portInfra),
+    highlights: pickList(override.highlights, base.highlights),
     blog: pickList(override.blog, base.blog),
     recentActivity: pickList(override.recentActivity, base.recentActivity),
   });

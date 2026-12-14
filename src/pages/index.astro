@@ -7,6 +7,7 @@ import { loadBuildPortfolioData, mergeHybridBlogPosts } from '../lib/blog-hybrid
 import { safeHref, safeJsonLd } from '../lib/sanitize';
 import {
   renderCargoManifest,
+  renderCaseStudyCards,
   renderCertificationPlate,
   renderConveyorBelt,
   renderCrewAvatar,
@@ -14,9 +15,12 @@ import {
   renderEducationTags,
   renderExperienceCards,
   renderHeroContainerStack,
+  renderHeroResumeCta,
   renderHeroSocials,
+  renderHighlightsShelf,
   renderHomeLatestPosts,
   renderProjectCards,
+  renderShowcaseCards,
   renderVoyageMap,
 } from '../lib/render';
 
@@ -25,7 +29,8 @@ const repoPosts = await getStaticRepoBlogPosts(false);
 const staticSlugs = repoPosts.map((p) => p.slug);
 const mergedPosts = mergeHybridBlogPosts(repoPosts, data.blog, { includeDrafts: false });
 
-const { identity, skills, experience, projects, certifications, education } = data;
+const { identity, skills, experience, projects, certifications, education, caseStudies, showcases, highlights } = data;
+const heroResumeHtml = renderHeroResumeCta(identity);
 const nameParts = identity.name.trim().split(/\s+/);
 const heroLine1 = nameParts.length > 2 ? nameParts[0] : '';
 const heroLine2 = nameParts.length > 2 ? nameParts.slice(1).join(' ') : identity.name;
@@ -93,6 +98,7 @@ const jsonLd = [
             <div class="hero-ctas">
               <a class="btn btn-ink" href="/blog/">Read blog</a>
               <a class="btn btn-line" href="#projects">View projects</a>
+              <span id="bind-hero-resume-slot" class="hero-resume-slot" hidden={!heroResumeHtml} set:html={heroResumeHtml} />
             </div>
             <p class="hero-socials" id="bind-hero-socials" set:html={renderHeroSocials(identity)}></p>
           </div>
@@ -138,7 +144,10 @@ const jsonLd = [
             <h2 class="stencil wipe yard-h2">About</h2>
             <p class="about-bio" id="bind-bio">{identity.bio}</p>
             <div class="manifest-stack">
-              <p class="manifest-heading">Cargo loaded aboard every day</p>
+              <div class="manifest-head-row">
+                <p class="manifest-heading">Cargo loaded aboard every day</p>
+                <a class="manifest-uses-link" href="/uses/">Full /uses stack →</a>
+              </div>
               <div id="bind-manifest" set:html={renderCargoManifest(skills)}></div>
             </div>
           </div>
@@ -154,6 +163,17 @@ const jsonLd = [
           </div>
           <div class="voyage-scroll" id="bind-voyage" set:html={renderVoyageMap(experience, identity.shipName)}></div>
           <div class="jobcards-grid" id="bind-experience" set:html={renderExperienceCards(experience)}></div>
+        </div>
+      </section>
+
+      <!-- ARCHITECTURE & PRODUCTION BLUEPRINTS -->
+      <section id="blueprints" class="yard-sec-surface" hidden={caseStudies.length === 0}>
+        <div class="yard-sec-wrap">
+          <div class="exp-head">
+            <h2 class="stencil wipe yard-h2">Shipping Blueprints</h2>
+            <p class="exp-sub">Production Kubernetes, observability, and DevSecOps architectures shipped in enterprise operations.</p>
+          </div>
+          <div class="bp-grid" id="bind-blueprints" set:html={renderCaseStudyCards(caseStudies)}></div>
         </div>
       </section>
 
@@ -175,11 +195,32 @@ const jsonLd = [
         </div>
       </section>
 
-      <!-- CERTIFICATIONS PLATE & EDUCATION -->
+      <!-- BROADCAST & MENTORING DECK -->
+      <section id="broadcast" hidden={showcases.length === 0}>
+        <div class="yard-sec-wrap">
+          <div class="projects-head">
+            <div>
+              <h2 class="stencil wipe yard-h2">Demos &amp; Mentoring</h2>
+              <p class="exp-sub">Recorded tool walkthroughs and engineering onboarding work.</p>
+            </div>
+            <a
+              id="bind-broadcast-yt"
+              href={safeHref(identity.youtube?.url, 'https://www.youtube.com/@quanblueee')}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              YouTube channel
+            </a>
+          </div>
+          <div class="deck-grid" id="bind-broadcast" set:html={renderShowcaseCards(showcases)}></div>
+        </div>
+      </section>
+
+      <!-- CERTIFICATIONS PLATE, EDUCATION & OPEN-SOURCE HIGHLIGHTS -->
       <section
         class="yard-sec-surface"
         id="credentials"
-        hidden={certifications.length === 0 && education.length === 0}
+        hidden={certifications.length === 0 && education.length === 0 && highlights.length === 0}
       >
         <div class="yard-sec-wrap">
           <h2 class="stencil wipe yard-h2" id="bind-credentials-title">
@@ -202,6 +243,13 @@ const jsonLd = [
               hidden={education.length === 0}
               set:html={renderEducationTags(education)}
             ></div>
+          </div>
+          <div class="hl-wrap rise" id="bind-highlights-wrap" hidden={highlights.length === 0}>
+            <div class="hl-head">
+              <h3 class="hl-subhead">Open-Source Releases &amp; Honors</h3>
+              <span class="hl-count mono" id="bind-highlights-count">{highlights.length} verified</span>
+            </div>
+            <div class="hl-grid" id="bind-highlights" set:html={renderHighlightsShelf(highlights)}></div>
           </div>
         </div>
       </section>
@@ -258,11 +306,13 @@ const jsonLd = [
 <script type="application/json" id="home-blog-bootstrap" set:html={safeJsonLd({ repoPosts, staticSlugs })} />
 
 <script>
-  import { portfolioData, type BlogPostItem, type ExperienceItem, type PortfolioData, type Project } from '../data/portfolio';
+  import { portfolioData, type BlogPostItem, type CaseStudy, type ExperienceItem, type PortfolioData, type Project } from '../data/portfolio';
   import { loadLiveData } from '../lib/store';
   import { mergeHybridBlogPosts } from '../lib/blog-hybrid';
   import {
     renderCargoManifest,
+    renderCaseStudyCards,
+    renderCaseStudyModalContent,
     renderCertificationPlate,
     renderContactDl,
     renderConveyorBelt,
@@ -272,10 +322,13 @@ const jsonLd = [
     renderExperienceCards,
     renderExperienceModalContent,
     renderHeroContainerStack,
+    renderHeroResumeCta,
     renderHeroSocials,
+    renderHighlightsShelf,
     renderHomeLatestPosts,
     renderProjectCards,
     renderProjectModalContent,
+    renderShowcaseCards,
     renderVoyageMap,
     sortExperienceForVoyage,
     type ModalRevealFx,
@@ -900,6 +953,13 @@ const jsonLd = [
     presentModal(renderExperienceModalContent(exp, idx + 1), exp.company || exp.role, 'container-doors');
   }
 
+  function openBlueprintModal(bpId: string, originRect?: DOMRect | null) {
+    if (!currentData) return;
+    const study = (currentData.caseStudies || []).find((c: CaseStudy) => c.id === bpId);
+    if (!study) return;
+    presentModal(renderCaseStudyModalContent(study), study.title, 'project-hatch', originRect);
+  }
+
   function closeProjectModal() {
     stopSlideAutoPlay();
     closeLightbox();
@@ -957,6 +1017,46 @@ const jsonLd = [
       return;
     }
 
+    const bpTrigger = target.closest<HTMLElement>('[data-open-blueprint]');
+    if (bpTrigger) {
+      e.preventDefault();
+      const id = bpTrigger.getAttribute('data-open-blueprint');
+      const originRect = (bpTrigger.closest<HTMLElement>('.bp-card') || bpTrigger).getBoundingClientRect();
+      if (id) openBlueprintModal(id, originRect);
+      return;
+    }
+
+    const playBtn = target.closest<HTMLButtonElement>('.deck-poster[data-play-video]');
+    if (playBtn) {
+      e.preventDefault();
+      const rawUrl = safeHref(playBtn.dataset.playVideo);
+      if (!rawUrl || !rawUrl.startsWith('https://')) return;
+      const slot = playBtn.closest('.deck-media-slot');
+      if (!slot) return;
+      const kind = playBtn.dataset.videoKind || 'iframe';
+      const title = playBtn.dataset.videoTitle || 'Video demo';
+      const frameWrap = document.createElement('div');
+      frameWrap.className = 'deck-embed-frame';
+      if (kind === 'video') {
+        const videoEl = document.createElement('video');
+        videoEl.src = rawUrl;
+        videoEl.controls = true;
+        videoEl.autoplay = true;
+        videoEl.playsInline = true;
+        frameWrap.appendChild(videoEl);
+      } else {
+        const sep = rawUrl.includes('?') ? '&' : '?';
+        const iframeEl = document.createElement('iframe');
+        iframeEl.src = `${rawUrl}${sep}autoplay=1`;
+        iframeEl.title = title;
+        iframeEl.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+        iframeEl.allowFullscreen = true;
+        frameWrap.appendChild(iframeEl);
+      }
+      slot.replaceChildren(frameWrap);
+      return;
+    }
+
     if (target.closest('a')) return;
 
     const expTrigger = target.closest<HTMLElement>('[data-open-experience]');
@@ -969,7 +1069,17 @@ const jsonLd = [
 
   function hydrateHome(data: PortfolioData) {
     currentData = data;
-    const { identity, skills, experience, projects, certifications, education } = data;
+    const {
+      identity,
+      skills,
+      experience,
+      projects,
+      certifications,
+      education,
+      caseStudies,
+      showcases,
+      highlights,
+    } = data;
     const setText = (id: string, val: string) => {
       const el = document.getElementById(id);
       if (el) el.textContent = val;
@@ -989,6 +1099,12 @@ const jsonLd = [
     }
 
     setText('bind-hero-tagline', identity.heroTagline);
+    const heroResumeHtml = renderHeroResumeCta(identity);
+    const resumeSlot = document.getElementById('bind-hero-resume-slot');
+    if (resumeSlot) {
+      resumeSlot.innerHTML = heroResumeHtml;
+      resumeSlot.hidden = !heroResumeHtml;
+    }
     setHtml('bind-hero-socials', renderHeroSocials(identity));
     setHtml('bind-hero-stack', renderHeroContainerStack(projects));
     if (hoistedHero && !hoistedHero.boxEl.isConnected) {
@@ -1007,7 +1123,18 @@ const jsonLd = [
     setHtml('bind-manifest', renderCargoManifest(skills));
     setHtml('bind-voyage', renderVoyageMap(experience, identity.shipName));
     setHtml('bind-experience', renderExperienceCards(experience));
+
+    const bpSec = document.getElementById('blueprints');
+    if (bpSec) bpSec.hidden = caseStudies.length === 0;
+    setHtml('bind-blueprints', renderCaseStudyCards(caseStudies));
+
     setHtml('bind-projects', renderProjectCards(projects));
+
+    const deckSec = document.getElementById('broadcast');
+    if (deckSec) deckSec.hidden = showcases.length === 0;
+    setHtml('bind-broadcast', renderShowcaseCards(showcases));
+    const ytDeckLink = document.getElementById('bind-broadcast-yt') as HTMLAnchorElement | null;
+    if (ytDeckLink) ytDeckLink.href = safeHref(identity.youtube?.url, 'https://www.youtube.com/@quanblueee');
 
     const ghLink = document.getElementById('bind-projects-gh') as HTMLAnchorElement | null;
     if (ghLink) ghLink.href = safeHref(identity.github?.url, 'https://github.com/QuanBlue');
@@ -1017,10 +1144,13 @@ const jsonLd = [
     const credsGrid = document.getElementById('bind-creds-grid');
     const certEl = document.getElementById('bind-cert-plate');
     const eduEl = document.getElementById('bind-edu-tags');
+    const hlWrap = document.getElementById('bind-highlights-wrap');
+    const hlCount = document.getElementById('bind-highlights-count');
     const hasCerts = certifications.length > 0;
     const hasEdu = education.length > 0;
+    const hasHighlights = highlights.length > 0;
 
-    if (credsSec) credsSec.hidden = !hasCerts && !hasEdu;
+    if (credsSec) credsSec.hidden = !hasCerts && !hasEdu && !hasHighlights;
     if (credsTitle) {
       credsTitle.textContent =
         hasCerts && hasEdu ? 'Certifications & Education' : hasCerts ? 'Certifications' : 'Education';
@@ -1028,9 +1158,12 @@ const jsonLd = [
     if (credsGrid) credsGrid.classList.toggle('edu-solo', !hasCerts);
     if (certEl) certEl.hidden = !hasCerts;
     if (eduEl) eduEl.hidden = !hasEdu;
+    if (hlWrap) hlWrap.hidden = !hasHighlights;
+    if (hlCount) hlCount.textContent = `${highlights.length} verified`;
 
     setHtml('bind-cert-plate', renderCertificationPlate(certifications));
     setHtml('bind-edu-tags', renderEducationTags(education));
+    setHtml('bind-highlights', renderHighlightsShelf(highlights));
 
     const repoPosts = ((window as any).__REPO_BLOG_POSTS__ || []) as BlogPostItem[];
     const staticSet = new Set<string>((window as any).__STATIC_BLOG_SLUGS__ || []);

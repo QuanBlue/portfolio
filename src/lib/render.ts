@@ -12,14 +12,18 @@ import {
   resolveAvatarUrl,
   resolveCargoSkillColors,
   type BlogPostItem,
+  type CaseStudy,
   type Certification,
   type ContainerColor,
   type EducationItem,
   type ExperienceItem,
   type Identity,
   type ImageFrame,
+  type InfraGroup,
+  type OpenSourceHighlight,
   type PortfolioData,
   type Project,
+  type ShowcaseItem,
   type Skill,
 } from '../data/portfolio';
 import {
@@ -616,9 +620,14 @@ export function renderExperienceModalContent(exp: ExperienceItem, portNumber: nu
 
   const aboutHtml = exp.companyAbout
     ? `
-      <div class="exp-modal-about" style="--exp-accent: ${theme.bg}">
-        <p class="exp-sec-kicker">Overview</p>
-        <p class="exp-modal-about-text">${esc(exp.companyAbout)}</p>
+      <div class="exp-modal-about">
+        <div class="exp-about-bar" style="background-color: ${theme.bg}; color: ${theme.ink}">
+          <span class="exp-about-label">Overview</span>
+          <span class="exp-about-code mono">${esc(portNum)} · BRIEF</span>
+        </div>
+        <div class="exp-about-body">
+          <p class="exp-modal-about-text">${esc(exp.companyAbout)}</p>
+        </div>
       </div>
     `
     : '';
@@ -1056,6 +1065,269 @@ export function renderHomeLatestPosts(posts: BlogPostItem[], staticSlugs?: Set<s
     .join('');
 }
 
+export function renderHeroResumeCta(identity: Identity): string {
+  const url = safeHref(identity.resumeUrl);
+  if (!url) return '';
+  const label = identity.resumeLabel?.trim() || 'Resume PDF';
+  const docSvg =
+    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg>';
+  return `<a class="btn btn-line btn-resume" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${docSvg}<span>${esc(label)}</span></a>`;
+}
+
+export function renderCaseStudyCards(studies: CaseStudy[]): string {
+  if (!studies.length) return '';
+  return studies
+    .map((s, idx) => {
+      const pal = CONTAINER_PALETTE[s.color] || CONTAINER_PALETTE.navy;
+      const delay = (idx * 0.1).toFixed(2) + 's';
+      const tagsHtml = (s.tags || [])
+        .slice(0, 4)
+        .map((t) => `<span class="bp-tag">${esc(t)}</span>`)
+        .join('');
+      return `
+        <article class="rise bp-card bp-card-clickable" data-open-blueprint="${esc(s.id)}" style="transition-delay: ${delay}">
+          <div class="bp-card-bar" style="background-color: ${pal.bg}; color: ${pal.ink}">
+            <span class="mono">${esc(s.code || `BP-${String(idx + 1).padStart(2, '0')}`)}</span>
+            <span>${esc(s.domain)}</span>
+          </div>
+          <div class="bp-card-body">
+            <h3 class="bp-title">${esc(s.title)}</h3>
+            <p class="bp-summary">${esc(s.summary)}</p>
+            ${tagsHtml ? `<div class="bp-tags">${tagsHtml}</div>` : ''}
+            <div class="bp-foot">
+              <button type="button" class="bp-open-btn" data-open-blueprint="${esc(s.id)}">Inspect blueprint →</button>
+              <span class="bp-impact-count mono">${(s.impact || []).length} outcomes</span>
+            </div>
+          </div>
+        </article>
+      `;
+    })
+    .join('');
+}
+
+export function renderCaseStudyModalContent(study: CaseStudy): string {
+  const pal = CONTAINER_PALETTE[study.color] || CONTAINER_PALETTE.navy;
+  const code = study.code || 'BP-01';
+
+  const challengeHtml = study.challenge
+    ? `
+      <div class="exp-modal-about">
+        <div class="exp-about-bar" style="background-color: ${pal.bg}; color: ${pal.ink}">
+          <span class="exp-about-label">Operational Challenge</span>
+          <span class="exp-about-code mono">${esc(code)} · CONTEXT</span>
+        </div>
+        <div class="exp-about-body">
+          <p class="exp-modal-about-text">${esc(study.challenge)}</p>
+        </div>
+      </div>
+    `
+    : '';
+
+  const archHtml = study.architecture
+    ? `
+      <section class="exp-modal-section">
+        <div class="exp-sec-head">
+          <h3 class="exp-sec-kicker">Architecture &amp; Design</h3>
+        </div>
+        <p class="bp-modal-arch-text">${esc(study.architecture)}</p>
+        ${study.diagram ? `<pre class="bp-diagram" aria-label="Architecture topology diagram">${esc(study.diagram)}</pre>` : ''}
+      </section>
+    `
+    : '';
+
+  const impactHtml = (study.impact || []).length
+    ? `
+      <section class="exp-modal-section">
+        <div class="exp-sec-head">
+          <h3 class="exp-sec-kicker">Engineering Outcomes</h3>
+          <span class="exp-sec-count tabular">${study.impact.length}</span>
+        </div>
+        <ol class="exp-bullet-list">
+          ${study.impact
+            .map(
+              (item, idx) =>
+                `<li class="exp-bullet-row"><span class="exp-bullet-num" aria-hidden="true">${String(idx + 1).padStart(2, '0')}</span><span class="exp-bullet-text">${esc(item)}</span></li>`,
+            )
+            .join('')}
+        </ol>
+      </section>
+    `
+    : '';
+
+  const tagsHtml = (study.tags || []).length
+    ? `
+      <section class="exp-modal-section">
+        <div class="exp-sec-head">
+          <h3 class="exp-sec-kicker">Stack &amp; Components</h3>
+          <span class="exp-sec-count tabular">${study.tags.length}</span>
+        </div>
+        <div class="exp-tech-list">
+          ${study.tags.map((t) => `<span class="exp-tech-pill">${esc(t)}</span>`).join('')}
+        </div>
+      </section>
+    `
+    : '';
+
+  return `
+    <div class="mpanel-inner exp-modal-shell">
+      ${renderProjectHatchHtml(pal.bg, pal.dark, pal.ink, code)}
+      <div class="exp-modal-accent" style="background-color: ${pal.bg}; border-color: ${pal.dark}" aria-hidden="true"></div>
+      <header class="exp-modal-hero">
+        <div class="exp-modal-identity">
+          <div class="exp-modal-head-copy">
+            <div class="exp-modal-eyebrow-row">
+              <span class="exp-port-chip mono">${esc(code)}</span>
+              <span class="jobcard-status-pill is-present">${esc(study.domain)}</span>
+            </div>
+            <h2 id="modal-project-title" class="exp-modal-role">${esc(study.title)}</h2>
+            ${study.summary ? `<p class="bp-modal-lead">${esc(study.summary)}</p>` : ''}
+          </div>
+        </div>
+        <button type="button" id="modal-close-btn" class="exp-modal-close" aria-label="Close architecture blueprint">Close</button>
+      </header>
+      <div class="exp-modal-body">
+        <div class="exp-modal-single">
+          ${challengeHtml}
+          ${archHtml}
+          ${impactHtml}
+          ${tagsHtml}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+export function renderShowcaseCards(items: ShowcaseItem[]): string {
+  if (!items.length) return '';
+  const playSvg =
+    '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
+
+  return items
+    .map((item, idx) => {
+      const pal = CONTAINER_PALETTE[item.color] || CONTAINER_PALETTE.navy;
+      const delay = (idx * 0.1).toFixed(2) + 's';
+      const embed = safeVideoEmbed(item.videoUrl);
+      const posterSrc = safeMediaSrc(item.poster);
+      const actionUrl = safeHref(item.linkUrl);
+      const actionLabel = item.linkLabel?.trim() || 'View resource';
+      const tagsHtml = (item.tags || [])
+        .slice(0, 4)
+        .map((t) => `<span class="bp-tag">${esc(t)}</span>`)
+        .join('');
+
+      const mediaHtml = embed
+        ? `
+          <div class="deck-media-slot">
+            <button
+              type="button"
+              class="deck-poster"
+              style="background-color: ${pal.bg}; color: ${pal.ink}"
+              data-play-video="${esc(embed.embedUrl)}"
+              data-video-kind="${esc(embed.kind)}"
+              data-video-title="${esc(item.title)}"
+              aria-label="Play ${esc(item.title)}"
+            >
+              ${posterSrc ? `<img class="deck-poster-img" src="${esc(posterSrc)}" alt="${esc(item.title)} poster" loading="lazy" />` : ''}
+              <span class="deck-poster-badge mono">${esc(item.kind.toUpperCase())} · ${esc(embed.provider.toUpperCase())}</span>
+              <span class="deck-play-btn">${playSvg}<span>Play demo</span></span>
+              ${item.date ? `<span class="deck-poster-date mono">${esc(item.date)}</span>` : ''}
+            </button>
+          </div>
+        `
+        : `
+          <div class="deck-head-band" style="background-color: ${pal.bg}; color: ${pal.ink}">
+            <span class="mono">${esc(item.kind.toUpperCase())}</span>
+            ${item.date ? `<span class="mono">${esc(item.date)}</span>` : ''}
+          </div>
+        `;
+
+      return `
+        <article class="rise deck-card" style="transition-delay: ${delay}">
+          ${mediaHtml}
+          <div class="deck-body">
+            <div class="deck-meta-row">
+              <span class="deck-kind-pill">${esc(item.kind)}</span>
+              ${item.date ? `<span class="deck-date mono">${esc(item.date)}</span>` : ''}
+            </div>
+            <h3 class="deck-title">${esc(item.title)}</h3>
+            <p class="deck-summary">${esc(item.summary)}</p>
+            ${tagsHtml ? `<div class="bp-tags">${tagsHtml}</div>` : ''}
+            ${
+              actionUrl
+                ? `<div class="deck-foot"><a class="deck-link" href="${esc(actionUrl)}" target="_blank" rel="noopener noreferrer">${esc(actionLabel)} ↗</a></div>`
+                : ''
+            }
+          </div>
+        </article>
+      `;
+    })
+    .join('');
+}
+
+export function renderHighlightsShelf(highlights: OpenSourceHighlight[]): string {
+  if (!highlights.length) return '';
+  return highlights
+    .map((h) => {
+      const url = safeHref(h.url);
+      const badgeText = h.badge?.trim() || h.kind.toUpperCase();
+      return `
+        <article class="hl-card">
+          <div class="hl-top">
+            <span class="hl-badge mono">${esc(badgeText)}</span>
+            <span class="hl-meta mono">${esc(h.org)}${h.year ? ` · ${esc(h.year)}` : ''}</span>
+          </div>
+          <h4 class="hl-title">${esc(h.title)}</h4>
+          <p class="hl-summary">${esc(h.summary)}</p>
+          ${url ? `<a class="hl-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open resource ↗</a>` : ''}
+        </article>
+      `;
+    })
+    .join('');
+}
+
+export function renderUsesGroups(groups: InfraGroup[]): string {
+  if (!groups.length) return '<p class="text-muted">No infrastructure stack entries configured yet.</p>';
+  return groups
+    .map((g, idx) => {
+      const pal = CONTAINER_PALETTE[g.color] || CONTAINER_PALETTE.navy;
+      const itemsHtml = (g.items || [])
+        .map((item) => {
+          const url = safeHref(item.url);
+          return `
+            <li class="uses-item">
+              <div class="uses-item-head">
+                <div class="uses-item-title-wrap">
+                  <strong class="uses-item-name">${esc(item.name)}</strong>
+                  <span class="uses-item-role mono">${esc(item.role)}</span>
+                </div>
+                ${
+                  url
+                    ? `<a class="uses-item-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Docs / Repo ↗</a>`
+                    : ''
+                }
+              </div>
+              <p class="uses-item-detail">${esc(item.detail)}</p>
+            </li>
+          `;
+        })
+        .join('');
+
+      return `
+        <article class="uses-group">
+          <div class="uses-group-bar" style="background-color: ${pal.bg}; color: ${pal.ink}">
+            <span class="uses-group-title">${esc(g.title)}</span>
+            <span class="mono uses-group-count">RACK ${String(idx + 1).padStart(2, '0')} · ${g.items.length} ITEMS</span>
+          </div>
+          ${g.description ? `<p class="uses-group-desc">${esc(g.description)}</p>` : ''}
+          <ul class="uses-item-list">
+            ${itemsHtml}
+          </ul>
+        </article>
+      `;
+    })
+    .join('');
+}
+
 export function renderContactDl(identity: Identity): string {
   const rows: string[] = [];
   const socials = resolveIdentitySocials(identity);
@@ -1070,6 +1342,13 @@ export function renderContactDl(identity: Identity): string {
   const email = String(identity.email || '').trim();
   if (email) {
     rows.push(`<dt>Email</dt><dd>${renderSocialHoverAnchor(safeHref(`mailto:${email}`), email, 'email', false)}</dd>`);
+  }
+  const resumeHref = safeHref(identity.resumeUrl);
+  if (resumeHref) {
+    const resumeText = identity.resumeLabel?.trim() || 'Download CV PDF';
+    rows.push(
+      `<dt>Resume</dt><dd><a class="social-hover-link is-resume" href="${esc(resumeHref)}" target="_blank" rel="noopener noreferrer">${esc(resumeText)} ↗</a></dd>`,
+    );
   }
   return rows.join('');
 }

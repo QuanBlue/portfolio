@@ -364,4 +364,23 @@ describe('portfolio data normalization & backward compatibility', () => {
       ),
     ).toBe('Jan 2024 – Jun 2025 · 1 yr 6 mos');
   });
+
+  it('syncs verified LinkedIn defaults and falls back cleanly on legacy payloads missing expansion arrays', () => {
+    expect(defaultPortfolioData.certifications).toEqual([]);
+    expect(defaultPortfolioData.experience[0].company).toBe('Viettel Solutions Corporation');
+    expect(defaultPortfolioData.experience[0].location).toBe('District 10, Ho Chi Minh City, Vietnam');
+    expect(defaultPortfolioData.education).toHaveLength(2);
+    expect(defaultPortfolioData.education[0].badge).toBe('M.Sc.');
+    expect(defaultPortfolioData.education[1].badge).toBe('B.Sc.');
+
+    const legacyWithoutNewFields = {
+      identity: { ...defaultPortfolioData.identity, resumeUrl: 'https://cdn.example.com/cv.pdf' },
+    };
+    const merged = mergePortfolioData(defaultPortfolioData, legacyWithoutNewFields);
+    expect(merged.identity.resumeUrl).toBe('https://cdn.example.com/cv.pdf');
+    expect(merged.caseStudies.length).toBe(3);
+    expect(merged.showcases.length).toBe(3);
+    expect(merged.portInfra.length).toBe(3);
+    expect(merged.highlights.length).toBe(3);
+  });
 });

@@ -12,6 +12,8 @@ import {
 } from '../data/portfolio';
 import {
   MAX_IMAGE_BYTES,
+  MAX_PDF_BYTES,
+  hasPdfMagicBytes,
   validateUploadExt,
   validateUploadFolder,
 } from './sanitize';
@@ -182,6 +184,31 @@ export async function uploadImage(
   const path = `${safeFolder}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.${safeExt}`;
   const { error } = await getClient().storage.from(BUCKET).upload(path, blob, {
     contentType,
+    cacheControl: '31536000',
+  });
+  if (error) throw new Error(error.message);
+  return getClient().storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+}
+
+/** Uploads a validated PDF document (e.g. Resume/CV) to Supabase Storage and returns its public URL. */
+export async function uploadDocument(blob: Blob, folder = 'documents'): Promise<string> {
+  const session = await getSession();
+  assertAuthorizedAdminSession(session);
+  await assertAuthorizedAdminAal2();
+
+  const safeFolder = validateUploadFolder(folder);
+  if (!blob || blob.size === 0 || blob.size > MAX_PDF_BYTES) {
+    throw new Error('PDF upload rejected: size must be between 1 byte and 5 MB.');
+  }
+
+  const head = new Uint8Array(await blob.slice(0, 5).arrayBuffer());
+  if (!hasPdfMagicBytes(head)) {
+    throw new Error('Invalid PDF file: missing %PDF- header signature.');
+  }
+
+  const path = `${safeFolder}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.pdf`;
+  const { error } = await getClient().storage.from(BUCKET).upload(path, blob, {
+    contentType: 'application/pdf',
     cacheControl: '31536000',
   });
   if (error) throw new Error(error.message);

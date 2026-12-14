@@ -1,16 +1,31 @@
 import { describe, expect, it } from 'vitest';
-import { defaultPortfolioData, type EducationItem, type ExperienceItem, type Project } from '../src/data/portfolio';
+import {
+  defaultPortfolioData,
+  type CaseStudy,
+  type EducationItem,
+  type ExperienceItem,
+  type InfraGroup,
+  type OpenSourceHighlight,
+  type Project,
+  type ShowcaseItem,
+} from '../src/data/portfolio';
 import {
   renderCargoManifest,
+  renderCaseStudyCards,
+  renderCaseStudyModalContent,
   renderCertificationPlate,
   renderConveyorBelt,
   renderCrewAvatar,
   renderEducationTags,
   renderExperienceCards,
   renderExperienceModalContent,
+  renderHeroResumeCta,
   renderHeroSocials,
+  renderHighlightsShelf,
   renderProjectCards,
   renderProjectModalContent,
+  renderShowcaseCards,
+  renderUsesGroups,
   renderVoyageMap,
 } from '../src/lib/render';
 
@@ -90,6 +105,7 @@ describe('Container Yard HTML renderers', () => {
     expect(modalHtml).toContain('exp-modal-hero');
     expect(modalHtml).toContain('exp-modal-facts');
     expect(modalHtml).toContain('exp-modal-body');
+    expect(modalHtml).toContain('exp-about-bar');
     expect(modalHtml).toContain('exp-bullet-row');
     expect(modalHtml).toContain('exp-tech-pill');
     expect(modalHtml).toContain('Jan 2024 – Present');
@@ -288,5 +304,79 @@ describe('Container Yard HTML renderers', () => {
     expect(socialsHtml).toContain('social-hover-link is-linkedin');
     expect(socialsHtml).toContain('social-hover-link is-youtube');
     expect(socialsHtml).toContain('social-hover-ico');
+  });
+
+  it('renders Resume CTA only when safe, escapes Blueprints/Deck/Highlights//uses safely, and avoids eager iframes', () => {
+    expect(renderHeroResumeCta({ ...defaultPortfolioData.identity, resumeUrl: '' })).toBe('');
+    expect(renderHeroResumeCta({ ...defaultPortfolioData.identity, resumeUrl: 'javascript:alert(1)' })).toBe('');
+    const okResume = renderHeroResumeCta({
+      ...defaultPortfolioData.identity,
+      resumeUrl: 'https://cdn.example.com/Quan_CV.pdf',
+      resumeLabel: 'Download CV',
+    });
+    expect(okResume).toContain('https://cdn.example.com/Quan_CV.pdf');
+    expect(okResume).toContain('Download CV');
+
+    const study: CaseStudy = {
+      id: 'bp-x',
+      code: 'BP-99',
+      title: 'Zero-Downtime <script>alert(1)</script> Upgrade',
+      domain: 'Kubernetes',
+      color: 'teal',
+      summary: 'Rollout plan',
+      challenge: 'Avoid outage',
+      architecture: 'Blue/green RKE2 nodes',
+      diagram: '[LB] -> [NodePool A]',
+      impact: ['Zero dropped requests'],
+      tags: ['RKE2'],
+    };
+    const bpCards = renderCaseStudyCards([study]);
+    expect(bpCards).toContain('data-open-blueprint="bp-x"');
+    expect(bpCards).not.toContain('<script>');
+    const bpModal = renderCaseStudyModalContent(study);
+    expect(bpModal).toContain('bp-diagram');
+    expect(bpModal).toContain('[LB] -&gt; [NodePool A]');
+    expect(bpModal).toContain('Zero dropped requests');
+
+    const sc: ShowcaseItem[] = [
+      {
+        id: 'sc-1',
+        title: 'k9w walkthrough',
+        kind: 'Video Demo',
+        color: 'rust',
+        summary: 'CLI speed in browser',
+        videoUrl: 'https://www.youtube.com/watch?v=oOZ9MWAU1zQ',
+        tags: ['k9w'],
+      },
+    ];
+    const deckHtml = renderShowcaseCards(sc);
+    expect(deckHtml).toContain('data-play-video="https://www.youtube-nocookie.com/embed/oOZ9MWAU1zQ?rel=0"');
+    expect(deckHtml).not.toContain('<iframe');
+
+    const hls: OpenSourceHighlight[] = [
+      {
+        id: 'hl-1',
+        title: 'k9w Helm Chart',
+        kind: 'Helm Chart',
+        org: 'Artifact Hub',
+        year: '2026',
+        summary: 'Published chart',
+        url: 'https://artifacthub.io/packages/helm/k9w/k9w',
+      },
+    ];
+    expect(renderHighlightsShelf(hls)).toContain('https://artifacthub.io/packages/helm/k9w/k9w');
+
+    const groups: InfraGroup[] = [
+      {
+        id: 'g-1',
+        title: 'Cluster Core',
+        color: 'navy',
+        items: [{ name: 'RKE2', role: 'K8s', detail: 'Multi-zone HA', url: 'javascript:alert(1)' }],
+      },
+    ];
+    const usesHtml = renderUsesGroups(groups);
+    expect(usesHtml).toContain('Cluster Core');
+    expect(usesHtml).toContain('RKE2');
+    expect(usesHtml).not.toContain('javascript:alert');
   });
 });

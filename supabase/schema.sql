@@ -1,7 +1,7 @@
 -- Run this in Supabase Dashboard -> SQL Editor.
 -- Allows owner sign-in via verified Email (quannguyenthanh558@gmail.com) or server-verified GitHub (@QuanBlue),
 -- enforces MFA assurance level aal2 whenever verified factors exist, isolates admin drafts from public reads,
--- and enforces image-only MIME types and 5 MB max upload size on the 'portfolio' storage bucket.
+-- and enforces image/PDF MIME types and 5 MB max upload size on the 'portfolio' storage bucket.
 
 -- 0. Owner check helper (server-verified identities & MFA AAL2) -------------
 create or replace function public.is_portfolio_owner()
@@ -96,14 +96,14 @@ create policy "owner can update content"
   using      (id in ('main', 'admin_drafts') and public.is_portfolio_owner())
   with check (id in ('main', 'admin_drafts') and public.is_portfolio_owner());
 
--- 2. Image bucket (public read, owner-only raster upload <= 5 MB) -------------
+-- 2. Media & document bucket (public read, owner-only raster + PDF <= 5 MB) --
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (
   'portfolio',
   'portfolio',
   true,
   5242880,
-  array['image/png', 'image/jpeg', 'image/webp', 'image/gif']
+  array['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'application/pdf']
 )
 on conflict (id) do update set
   public = excluded.public,
@@ -121,8 +121,8 @@ create policy "owner can upload images"
   with check (
     bucket_id = 'portfolio'
     and public.is_portfolio_owner()
-    and lower(storage.extension(name)) in ('png', 'jpg', 'jpeg', 'webp', 'gif')
-    and (storage.foldername(name))[1] in ('avatars', 'projects', 'blog', 'media')
+    and lower(storage.extension(name)) in ('png', 'jpg', 'jpeg', 'webp', 'gif', 'pdf')
+    and (storage.foldername(name))[1] in ('avatars', 'projects', 'blog', 'media', 'documents')
   );
 
 drop policy if exists "owner can update images" on storage.objects;
@@ -135,8 +135,8 @@ create policy "owner can update images"
   with check (
     bucket_id = 'portfolio'
     and public.is_portfolio_owner()
-    and lower(storage.extension(name)) in ('png', 'jpg', 'jpeg', 'webp', 'gif')
-    and (storage.foldername(name))[1] in ('avatars', 'projects', 'blog', 'media')
+    and lower(storage.extension(name)) in ('png', 'jpg', 'jpeg', 'webp', 'gif', 'pdf')
+    and (storage.foldername(name))[1] in ('avatars', 'projects', 'blog', 'media', 'documents')
   );
 
 drop policy if exists "owner can delete images" on storage.objects;
