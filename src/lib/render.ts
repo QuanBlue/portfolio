@@ -10,6 +10,7 @@ import {
   getImageFrameStyle,
   getProjectStatusMeta,
   resolveAvatarUrl,
+  resolveCargoSkillColors,
   type BlogPostItem,
   type Certification,
   type ContainerColor,
@@ -21,7 +22,12 @@ import {
   type Project,
   type Skill,
 } from '../data/portfolio';
-import { formatDisplayDate, formatMonthDisplay, formatShortCodeDate } from './date-range';
+import {
+  formatDisplayDate,
+  formatExperiencePeriodWithDuration,
+  formatMonthDisplay,
+  formatShortCodeDate,
+} from './date-range';
 import { formatReadingTimeLabel, getBlogPostUrl, resolveTopicMeta } from './blog-hybrid';
 import { esc, safeHref, safeMediaSrc, safeVideoEmbed } from './sanitize';
 import { resolveIdentitySocials } from './socials';
@@ -130,16 +136,18 @@ export function renderHeroContainerStack(projects: Project[]): string {
 
 export function renderConveyorBelt(skills: Skill[]): string {
   const list = skills.length > 0 ? skills : [{ id: 'k8s', name: 'Kubernetes', category: 'Orchestration', color: 'navy' as ContainerColor }];
+  const baseColors = resolveCargoSkillColors(list);
   const repeatCount = Math.max(2, Math.ceil(24 / list.length));
-  const items: Skill[] = [];
+  const items: Array<{ skill: Skill; color: ContainerColor }> = [];
   for (let i = 0; i < repeatCount; i++) {
-    items.push(...list);
+    list.forEach((skill, idx) => {
+      items.push({ skill, color: baseColors[idx] || 'navy' });
+    });
   }
   const oneHalfHtml = items
-    .map((s, idx) => {
-      const col = s.color || (['navy', 'rust', 'teal', 'gold', 'purple'] as ContainerColor[])[idx % 5];
-      const pal = CONTAINER_PALETTE[col] || CONTAINER_PALETTE.navy;
-      return `<span class="mini" style="background-color: ${pal.bg}; color: ${pal.ink}">${esc(s.name)}</span>`;
+    .map((entry) => {
+      const pal = CONTAINER_PALETTE[entry.color] || CONTAINER_PALETTE.navy;
+      return `<span class="mini" style="background-color: ${pal.bg}; color: ${pal.ink}">${esc(entry.skill.name)}</span>`;
     })
     .join('');
   return `<div class="belt-group">${oneHalfHtml}</div><div class="belt-group" aria-hidden="true">${oneHalfHtml}</div>`;
@@ -175,16 +183,15 @@ export function renderCrewSeal(identity: Identity): string {
 }
 
 export function renderCargoManifest(skills: Skill[]): string {
-  const groups = new Map<string, { color: ContainerColor; items: Skill[] }>();
-  const paletteOrder: ContainerColor[] = ['navy', 'teal', 'rust', 'purple', 'gold'];
+  const resolvedColors = resolveCargoSkillColors(skills);
+  const groups = new Map<string, Array<{ skill: Skill; color: ContainerColor }>>();
 
-  skills.forEach((s) => {
+  skills.forEach((s, idx) => {
     const cat = String(s.category || 'Infrastructure').trim();
     if (!groups.has(cat)) {
-      const col = s.color || paletteOrder[groups.size % paletteOrder.length];
-      groups.set(cat, { color: col, items: [] });
+      groups.set(cat, []);
     }
-    groups.get(cat)!.items.push(s);
+    groups.get(cat)!.push({ skill: s, color: resolvedColors[idx] || 'navy' });
   });
 
   if (groups.size === 0) {
@@ -192,12 +199,12 @@ export function renderCargoManifest(skills: Skill[]): string {
   }
 
   return [...groups.entries()]
-    .map(([label, group]) => {
-      const pal = CONTAINER_PALETTE[group.color] || CONTAINER_PALETTE.navy;
-      const itemsHtml = group.items
+    .map(([label, items]) => {
+      const itemsHtml = items
         .map((it, idx) => {
+          const pal = CONTAINER_PALETTE[it.color] || CONTAINER_PALETTE.navy;
           const delay = (idx * 0.12 + 0.1).toFixed(2) + 's';
-          return `<span class="cargo" style="background-color: ${pal.bg}; color: ${pal.ink}; transition-delay: ${delay}">${esc(it.name)}</span>`;
+          return `<span class="cargo" style="background-color: ${pal.bg}; color: ${pal.ink}; transition-delay: ${delay}">${esc(it.skill.name)}</span>`;
         })
         .join('');
       return `
@@ -318,6 +325,9 @@ export function renderExperienceCards(experience: ExperienceItem[]): string {
     return '<p class="text-muted">No career ports recorded yet.</p>';
   }
 
+  const diamondSvg =
+    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12l4 6-10 13L2 9Z"/><path d="M11 3 8 9l4 13 4-13-3-6"/><path d="M2 9h20"/></svg>';
+
   return ordered
     .map((j, idx) => {
       const delay = (idx * 0.12).toFixed(2) + 's';
@@ -332,17 +342,33 @@ export function renderExperienceCards(experience: ExperienceItem[]): string {
           ? '2px dashed #9AA5AD'
           : '2px solid #B9C2C8';
 
-      const title = j.company ? `${j.role}, ${j.company}` : j.role;
-      const bulletsHtml = (j.bullets || []).map((b) => `<li>${esc(b)}</li>`).join('');
       const logoSrc = safeMediaSrc(j.companyLogo);
       const logoStyle = getImageFrameStyle(j.companyLogoFrame, 'contain');
       const initials = companyInitials(j.company, j.role);
       const logoHtml = logoSrc
         ? `<span class="logo-frame jobcard-logo"><img src="${esc(logoSrc)}" alt="${esc(j.company || j.role)} logo" style="${esc(logoStyle)}" loading="lazy" /></span>`
         : `<span class="jobcard-logo-fallback stencil" aria-hidden="true">${esc(initials)}</span>`;
-      const metaWhen = [j.period || (isPlanned ? 'Upcoming' : ''), j.location].filter(Boolean).join(' · ');
-      const tagsHtml = (j.tags || []).slice(0, 4).map((t) => `<span class="jobcard-tag">${esc(t)}</span>`).join('');
+
+      const statusPillHtml = isCurrent
+        ? '<span class="jobcard-status-pill is-present">Present</span>'
+        : isPlanned
+          ? '<span class="jobcard-status-pill is-planned">Upcoming</span>'
+          : '';
+
+      const periodLine = formatExperiencePeriodWithDuration(j);
+      const tags = (j.tags || []).filter(Boolean);
+      const skillsSummary =
+        tags.length === 0
+          ? ''
+          : tags.length <= 3
+            ? tags.join(', ')
+            : `${tags.slice(0, 2).join(', ')} and +${tags.length - 2} skills`;
+
+      const bulletCount = (j.bullets || []).filter(Boolean).length;
       const photoCount = (j.media || []).filter((m) => Boolean(safeMediaSrc(m?.src))).length;
+      const metaParts: string[] = [];
+      if (bulletCount > 0) metaParts.push(`${bulletCount} ${bulletCount === 1 ? 'highlight' : 'highlights'}`);
+      if (photoCount > 0) metaParts.push(`${photoCount} ${photoCount === 1 ? 'photo' : 'photos'}`);
 
       return `
         <article class="rise jobcard jobcard-clickable" data-open-experience="${esc(j.id)}" style="transition-delay: ${delay}; border: ${border}">
@@ -351,18 +377,22 @@ export function renderExperienceCards(experience: ExperienceItem[]): string {
             <span class="jobcard-badge">${badge}</span>
           </div>
           <div class="jobcard-body">
-            <div class="jobcard-top">
+            <div class="jobcard-entry">
               ${logoHtml}
-              <div class="jobcard-meta-head">
-                ${metaWhen ? `<span class="jobcard-when">${esc(metaWhen)}</span>` : ''}
-                <h3 class="jobcard-title">${esc(title)}</h3>
+              <div class="jobcard-info">
+                <div class="jobcard-title-row">
+                  <h3 class="jobcard-title">${esc(j.role)}</h3>
+                  ${statusPillHtml}
+                </div>
+                ${j.company ? `<p class="jobcard-company">${esc(j.company)}</p>` : ''}
+                ${periodLine ? `<p class="jobcard-meta-line tabular">${esc(periodLine)}</p>` : ''}
+                ${j.location ? `<p class="jobcard-meta-line">${esc(j.location)}</p>` : ''}
+                ${skillsSummary ? `<p class="jobcard-skills-summary">${diamondSvg}<span>${esc(skillsSummary)}</span></p>` : ''}
               </div>
             </div>
-            ${bulletsHtml ? `<ul class="jobcard-points">${bulletsHtml}</ul>` : ''}
-            ${tagsHtml ? `<div class="jobcard-tags">${tagsHtml}</div>` : ''}
             <div class="jobcard-foot">
               <button type="button" class="jobcard-more" data-open-experience="${esc(j.id)}">View details →</button>
-              ${photoCount > 0 ? `<span class="jobcard-photos-badge">${photoCount} ${photoCount === 1 ? 'photo' : 'photos'}</span>` : ''}
+              ${metaParts.length > 0 ? `<span class="jobcard-photos-badge">${esc(metaParts.join(' · '))}</span>` : ''}
             </div>
           </div>
         </article>

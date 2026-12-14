@@ -499,6 +499,7 @@ select:focus-visible {
   font-size: 21px;
   line-height: 1.5;
   max-width: 30em;
+  white-space: pre-line;
 }
 .hero-ctas {
   display: flex;
@@ -513,6 +514,7 @@ select:focus-visible {
   font-size: 16px;
 }
 .social-hover-link {
+  position: relative;
   display: inline-flex;
   align-items: center;
   text-decoration: none;
@@ -521,37 +523,40 @@ select:focus-visible {
   transition: color 0.18s ease, border-color 0.18s ease;
 }
 .social-hover-ico {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 4px);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 0;
-  height: 17px;
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  background: #FFFFFF;
+  border: 1.5px solid currentColor;
+  box-shadow: 0 4px 10px rgba(27, 35, 43, 0.14);
   opacity: 0;
-  margin-right: 0;
-  overflow: hidden;
-  flex-shrink: 0;
-  transform: translateX(-6px) scale(0.75);
+  pointer-events: none;
+  z-index: 10;
+  transform: translate(-50%, 5px) scale(0.78);
   transition:
-    width 0.22s cubic-bezier(0.2, 0.8, 0.2, 1),
-    opacity 0.2s ease,
-    margin-right 0.22s cubic-bezier(0.2, 0.8, 0.2, 1),
-    transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+    opacity 0.18s ease,
+    transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .social-hover-ico svg {
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   flex-shrink: 0;
-}
-.social-hover-link:hover .social-hover-ico,
-.social-hover-link:focus-visible .social-hover-ico {
-  width: 17px;
-  opacity: 1;
-  margin-right: 6px;
-  transform: translateX(0) scale(1);
 }
 .social-hover-link:hover,
 .social-hover-link:focus-visible {
+  z-index: 4;
   border-bottom-color: currentColor;
+}
+.social-hover-link:hover .social-hover-ico,
+.social-hover-link:focus-visible .social-hover-ico {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
 }
 .social-hover-link.is-github:hover,
 .social-hover-link.is-github:focus-visible {
@@ -568,6 +573,35 @@ select:focus-visible {
 .social-hover-link.is-email:hover,
 .social-hover-link.is-email:focus-visible {
   color: #24527A;
+}
+.yard-footer .social-hover-ico,
+.footer-compact .social-hover-ico {
+  background: #232C34;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.36);
+}
+.yard-footer .social-hover-link.is-github:hover,
+.yard-footer .social-hover-link.is-github:focus-visible,
+.footer-compact .social-hover-link.is-github:hover,
+.footer-compact .social-hover-link.is-github:focus-visible {
+  color: #FFFFFF;
+}
+.yard-footer .social-hover-link.is-linkedin:hover,
+.yard-footer .social-hover-link.is-linkedin:focus-visible,
+.footer-compact .social-hover-link.is-linkedin:hover,
+.footer-compact .social-hover-link.is-linkedin:focus-visible {
+  color: #70B5F9;
+}
+.yard-footer .social-hover-link.is-youtube:hover,
+.yard-footer .social-hover-link.is-youtube:focus-visible,
+.footer-compact .social-hover-link.is-youtube:hover,
+.footer-compact .social-hover-link.is-youtube:focus-visible {
+  color: #FF6B6B;
+}
+.yard-footer .social-hover-link.is-email:hover,
+.yard-footer .social-hover-link.is-email:focus-visible,
+.footer-compact .social-hover-link.is-email:hover,
+.footer-compact .social-hover-link.is-email:focus-visible {
+  color: #F2C230;
 }
 
 .hero-yard {
@@ -988,6 +1022,7 @@ select:focus-visible {
   margin: 0;
   max-width: 34em;
   font-size: 20px;
+  white-space: pre-line;
 }
 .manifest-stack {
   display: flex;
@@ -1378,16 +1413,16 @@ select:focus-visible {
   font-weight: 600;
 }
 .jobcard-body {
-  padding: 22px 22px 20px;
+  padding: 24px 24px 20px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 18px;
   flex-grow: 1;
 }
-.jobcard-top {
+.jobcard-entry {
   display: flex;
-  align-items: center;
-  gap: 14px;
+  align-items: flex-start;
+  gap: 22px;
   min-width: 0;
 }
 .logo-frame {
@@ -1406,15 +1441,15 @@ select:focus-visible {
 }
 .jobcard-logo,
 .jobcard-logo-fallback {
-  width: 48px;
-  height: 48px;
+  width: 84px;
+  height: 84px;
   flex-shrink: 0;
-  border-radius: 4px;
-  border: 2px solid #1B232B;
+  border-radius: 10px;
+  border: 2px solid #D6DCE0;
   box-sizing: border-box;
 }
 .jobcard-logo {
-  padding: 4px;
+  padding: 8px;
   background: #FFFFFF;
 }
 .jobcard-logo-fallback {
@@ -1423,53 +1458,77 @@ select:focus-visible {
   justify-content: center;
   background: #1B232B;
   color: #E8B10A;
-  font-size: 20px;
+  font-size: 28px;
   font-weight: 800;
   letter-spacing: 0.04em;
 }
-.jobcard-meta-head {
+.jobcard-info {
+  flex: 1 1 auto;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  min-width: 0;
+  gap: 4px;
 }
-.jobcard-when {
-  font-size: 14px;
-  color: #56626B;
-  font-variant-numeric: tabular-nums;
+.jobcard-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
 }
 .jobcard-title {
   margin: 0;
   font-size: 21px;
   line-height: 1.25;
-  font-weight: 700;
+  font-weight: 800;
   font-variation-settings: 'wdth' 90;
+  color: #1B232B;
 }
-.jobcard-points {
-  margin: 0;
-  padding-left: 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 16px;
-  color: #3E4951;
-}
-.jobcard-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.jobcard-tag {
+.jobcard-status-pill {
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
-  height: 26px;
-  padding: 0 9px;
-  border-radius: 3px;
-  background: #F3F5F6;
+  padding: 3px 10px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.jobcard-status-pill.is-present {
+  background: #E3F3F8;
+  color: #1B5E7A;
+  border: 1px solid #C2E1EE;
+}
+.jobcard-status-pill.is-planned {
+  background: #E8ECEE;
+  color: #3E4951;
   border: 1px solid #C9D0D4;
-  font-size: 13px;
+}
+.jobcard-company {
+  margin: 0;
+  font-size: 16.5px;
   font-weight: 600;
+  line-height: 1.4;
   color: #1B232B;
+}
+.jobcard-meta-line {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: #56626B;
+}
+.jobcard-skills-summary {
+  margin: 8px 0 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #1B232B;
+  line-height: 1.4;
+}
+.jobcard-skills-summary svg {
+  flex-shrink: 0;
+  color: #3E4951;
 }
 .jobcard-foot {
   margin-top: auto;
@@ -1778,16 +1837,16 @@ select:focus-visible {
   font-size: 15px;
   line-height: 1.58;
   color: #3E4951;
+  white-space: pre-line;
 }
 .proj-footer-bar {
   margin-top: auto;
   padding-top: 14px;
   border-top: 1px dashed #D6DCE0;
   display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 12px;
-  flex-wrap: wrap;
 }
 .proj-tag-list {
   display: flex;
@@ -2812,6 +2871,7 @@ select:focus-visible {
   margin: 0;
   font-size: 19px;
   line-height: 1.6;
+  white-space: pre-line;
 }
 .minfo-label {
   margin: 0 0 8px;
@@ -3104,6 +3164,7 @@ a.certrow:hover .engrave {
   font-size: 14.5px;
   line-height: 1.55;
   color: #3E4951;
+  white-space: pre-line;
 }
 .edu-diploma-foot {
   margin-top: auto;
@@ -3277,6 +3338,7 @@ a.certrow:hover .engrave {
   font-size: 20px;
   max-width: 26em;
   color: #C9D1D6;
+  white-space: pre-line;
 }
 .footer-dl {
   flex: 0 1 440px;
@@ -3504,6 +3566,7 @@ a.certrow:hover .engrave {
 .lotex {
   font-size: 16px;
   color: #56626B;
+  white-space: pre-line;
 }
 .lotdate {
   display: flex;
@@ -4834,16 +4897,32 @@ textarea.inp {
 .tag-chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 2px;
   height: 32px;
-  padding: 0 4px 0 12px;
+  padding: 0 4px 0 0;
   border-radius: 2px;
   color: #FFFFFF;
   font-size: 14px;
   font-weight: 600;
   background-image: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.18) 0 3px, transparent 3px 9px);
 }
-.tag-chip button {
+.tag-chip-label {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  padding: 0 6px 0 11px;
+  border: 0;
+  border-radius: 2px 0 0 2px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.tag-chip-label:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+.tag-chip-del {
   cursor: pointer;
   width: 24px;
   height: 24px;
@@ -4854,8 +4933,50 @@ textarea.inp {
   font-size: 14px;
   line-height: 1;
 }
-.tag-chip button:hover {
+.tag-chip-del:hover {
   background: rgba(0, 0, 0, 0.45);
+}
+.proj-order-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px 6px 6px;
+  border-bottom: 1px solid #DCE2E5;
+  background: transparent;
+  transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+}
+.proj-order-row.is-active {
+  background: #F3F5F6;
+}
+.proj-order-row.is-dragging {
+  opacity: 0.45;
+}
+.proj-order-row.is-drag-over {
+  background: #E8F0F6;
+  box-shadow: inset 0 2px 0 #24527A;
+}
+.proj-order-pick {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+  padding: 8px 8px;
+  gap: 10px;
+}
+.proj-order-pick:hover {
+  background: transparent;
+}
+.proj-order-idx {
+  font-size: 12px;
+  font-weight: 700;
+  color: #56626B;
+  min-width: 22px;
+  font-variant-numeric: tabular-nums;
+}
+.proj-order-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
 }
 .pill {
   display: inline-flex;
@@ -5612,6 +5733,17 @@ table.tb {
   .proj-body {
     padding: 0 18px 18px;
   }
+  .jobcard-entry {
+    gap: 14px;
+  }
+  .jobcard-logo,
+  .jobcard-logo-fallback {
+    width: 64px;
+    height: 64px;
+    padding: 6px;
+    border-radius: 8px;
+    font-size: 22px;
+  }
   .proj-avatar {
     width: 78px;
     height: 78px;
@@ -5620,10 +5752,6 @@ table.tb {
   }
   .proj-avatar.is-fallback {
     font-size: 28px;
-  }
-  .proj-footer-bar {
-    flex-direction: column;
-    align-items: flex-start;
   }
   .plate-head,
   .plate-body {

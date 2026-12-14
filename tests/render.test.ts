@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultPortfolioData, type EducationItem, type ExperienceItem, type Project } from '../src/data/portfolio';
 import {
+  renderCargoManifest,
   renderCertificationPlate,
   renderConveyorBelt,
   renderCrewAvatar,
@@ -57,13 +58,15 @@ describe('Container Yard HTML renderers', () => {
       role: 'DevOps Engineer',
       company: 'Viettel Solutions',
       location: 'Ho Chi Minh City',
+      startDate: '2024-01',
+      endDate: '',
       period: '01/2024 ─ Present',
       portStatus: 'current',
       companyLogo: 'https://cdn.example.com/logo.png',
       companyUrl: 'javascript:alert(1)',
       companyAbout: 'Telecom <script>alert(1)</script> infrastructure',
       bullets: ['Automated RKE2 upgrades'],
-      tags: ['Kubernetes', 'Jenkins'],
+      tags: ['Kubernetes', 'Jenkins', 'Ansible', 'Helm', 'VictoriaMetrics'],
       media: [
         { src: 'https://cdn.example.com/team.webp', caption: 'Cluster Ops' },
         { src: 'data:image/svg+xml,<svg onload=alert(1)>', caption: 'Bad' },
@@ -73,6 +76,12 @@ describe('Container Yard HTML renderers', () => {
     const cardsHtml = renderExperienceCards([exp]);
     expect(cardsHtml).toContain('data-open-experience="exp-viettel"');
     expect(cardsHtml).toContain('https://cdn.example.com/logo.png');
+    expect(cardsHtml).toContain('jobcard-title">DevOps Engineer');
+    expect(cardsHtml).toContain('jobcard-company">Viettel Solutions');
+    expect(cardsHtml).toContain('jobcard-status-pill is-present');
+    expect(cardsHtml).toContain('Jan 2024 – Present');
+    expect(cardsHtml).toContain('jobcard-skills-summary');
+    expect(cardsHtml).toContain('Kubernetes, Jenkins and +3 skills');
     expect(cardsHtml).toContain('View details');
     expect(cardsHtml).toContain('1 photo');
 
@@ -193,6 +202,23 @@ describe('Container Yard HTML renderers', () => {
     const secondHalfCount = (groups[2].match(/class="mini"/g) || []).length;
     expect(firstHalfCount).toBeGreaterThanOrEqual(24);
     expect(secondHalfCount).toBe(firstHalfCount);
+  });
+
+  it('renders diverse Cargo Loaded Aboard and conveyor colors even for uniform navy legacy category', () => {
+    const legacySkills = [
+      { id: 'k8s', name: 'Kubernetes', category: 'Infrastructure', color: 'navy' as const },
+      { id: 'dkr', name: 'Docker', category: 'Infrastructure', color: 'navy' as const },
+      { id: 'ans', name: 'Ansible', category: 'Infrastructure', color: 'navy' as const },
+      { id: 'prom', name: 'Prometheus', category: 'Infrastructure', color: 'navy' as const },
+      { id: 'lin', name: 'Linux/Ubuntu', category: 'Infrastructure', color: 'navy' as const },
+    ];
+    const manifestHtml = renderCargoManifest(legacySkills);
+    const bgMatches = [...manifestHtml.matchAll(/background-color:\s*(#[0-9A-F]{6})/gi)].map((m) => m[1]);
+    expect(new Set(bgMatches).size).toBe(5);
+
+    const beltHtml = renderConveyorBelt(legacySkills);
+    const beltBgs = [...beltHtml.matchAll(/background-color:\s*(#[0-9A-F]{6})/gi)].map((m) => m[1]);
+    expect(new Set(beltBgs).size).toBe(5);
   });
 
   it('hides certification plate when empty and renders readable education cards with logo and description', () => {

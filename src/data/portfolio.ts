@@ -4,7 +4,7 @@ import { DEFAULT_BLOG_POSTS } from './blog-seed';
 
 export type { SocialLink };
 
-export type ContainerColor = 'navy' | 'rust' | 'teal' | 'gold' | 'purple';
+export type ContainerColor = 'navy' | 'rust' | 'teal' | 'gold' | 'purple' | 'cobalt' | 'olive' | 'crimson';
 export type ProjectStatus = 'In Development' | 'Running' | 'Maintaining' | 'Done' | 'Paused' | 'Archived';
 export type PortStatus = 'past' | 'current' | 'planned';
 
@@ -48,9 +48,12 @@ export const CONTAINER_PALETTE: Record<ContainerColor, ContainerPalette> = {
   teal: { id: 'teal', label: 'Yard Teal', bg: '#2F6B5E', dark: '#1C443B', ink: '#FFFFFF' },
   gold: { id: 'gold', label: 'Crane Gold', bg: '#C99700', dark: '#8C6A00', ink: '#1B232B' },
   purple: { id: 'purple', label: 'Telemetry Plum', bg: '#6E4B7E', dark: '#45304F', ink: '#FFFFFF' },
+  cobalt: { id: 'cobalt', label: 'Ocean Cobalt', bg: '#1E6091', dark: '#123C5C', ink: '#FFFFFF' },
+  olive: { id: 'olive', label: 'Cargo Olive', bg: '#4F6D3A', dark: '#324624', ink: '#FFFFFF' },
+  crimson: { id: 'crimson', label: 'Signal Crimson', bg: '#8F2D46', dark: '#5C1B2C', ink: '#FFFFFF' },
 };
 
-export const CONTAINER_COLORS: ContainerColor[] = ['navy', 'rust', 'teal', 'gold', 'purple'];
+export const CONTAINER_COLORS: ContainerColor[] = ['navy', 'rust', 'teal', 'gold', 'purple', 'cobalt', 'olive', 'crimson'];
 
 export interface Identity {
   name: string;
@@ -204,12 +207,86 @@ export interface PortfolioData {
 
 export function normalizeContainerColor(raw: unknown, fallback: ContainerColor = 'navy'): ContainerColor {
   const s = String(raw ?? '').trim().toLowerCase();
-  if (s === 'navy' || s === 'rust' || s === 'teal' || s === 'gold' || s === 'purple') return s;
+  if (
+    s === 'navy' ||
+    s === 'rust' ||
+    s === 'teal' ||
+    s === 'gold' ||
+    s === 'purple' ||
+    s === 'cobalt' ||
+    s === 'olive' ||
+    s === 'crimson'
+  ) {
+    return s;
+  }
   if (s === 'blue') return 'navy';
   if (s === 'emerald' || s === 'green') return 'teal';
   if (s === 'orange' || s === 'red') return 'rust';
   if (s === 'yellow' || s === 'amber') return 'gold';
   return fallback;
+}
+
+const CARGO_SPREAD_ORDER: ContainerColor[] = ['navy', 'teal', 'rust', 'gold', 'purple', 'cobalt', 'olive', 'crimson'];
+
+/**
+ * Resolves display colors for each Cargo skill item.
+ * Honors explicit per-tool color variety, while automatically spreading contrasting
+ * container paint colors when a category (or the entire manifest) uses a single uniform color.
+ */
+export function resolveCargoSkillColors(skills: Skill[]): ContainerColor[] {
+  const resolved = new Array<ContainerColor>(skills.length);
+  const groups = new Map<string, number[]>();
+
+  skills.forEach((s, idx) => {
+    const cat = String(s.category || 'Infrastructure').trim();
+    if (!groups.has(cat)) groups.set(cat, []);
+    groups.get(cat)!.push(idx);
+  });
+
+  const explicitColors = skills.map((s) => (s.color ? normalizeContainerColor(s.color) : null));
+  const nonNullExplicit = explicitColors.filter((c): c is ContainerColor => Boolean(c));
+  const globalAllUniform = nonNullExplicit.length > 0 && new Set(nonNullExplicit).size === 1;
+
+  let groupIdx = 0;
+  for (const [, indices] of groups.entries()) {
+    const groupColors = indices.map((i) => explicitColors[i]);
+    const definedGroupColors = groupColors.filter((c): c is ContainerColor => Boolean(c));
+    const categoryUniform =
+      indices.length >= 2 &&
+      (definedGroupColors.length === 0 || new Set(definedGroupColors).size === 1) &&
+      definedGroupColors.length <= indices.length;
+
+    if (categoryUniform) {
+      const firstColor = definedGroupColors[0] ?? null;
+      const anchorIdx = firstColor
+        ? Math.max(0, CARGO_SPREAD_ORDER.indexOf(firstColor))
+        : (groupIdx * 2) % CARGO_SPREAD_ORDER.length;
+      const groupShift = groupIdx > 0 && (!firstColor || globalAllUniform) ? groupIdx * 2 : 0;
+
+      indices.forEach((skillIdx, localIdx) => {
+        resolved[skillIdx] =
+          CARGO_SPREAD_ORDER[(anchorIdx + localIdx + groupShift) % CARGO_SPREAD_ORDER.length];
+      });
+    } else if (indices.length === 1) {
+      const skillIdx = indices[0];
+      const explicit = explicitColors[skillIdx];
+      if (globalAllUniform && groups.size >= 2) {
+        const anchorIdx = explicit ? Math.max(0, CARGO_SPREAD_ORDER.indexOf(explicit)) : 0;
+        resolved[skillIdx] = CARGO_SPREAD_ORDER[(anchorIdx + groupIdx) % CARGO_SPREAD_ORDER.length];
+      } else {
+        resolved[skillIdx] = explicit ?? CARGO_SPREAD_ORDER[groupIdx % CARGO_SPREAD_ORDER.length];
+      }
+    } else {
+      indices.forEach((skillIdx, localIdx) => {
+        const explicit = explicitColors[skillIdx];
+        resolved[skillIdx] =
+          explicit ?? CARGO_SPREAD_ORDER[(groupIdx * 2 + localIdx) % CARGO_SPREAD_ORDER.length];
+      });
+    }
+    groupIdx++;
+  }
+
+  return resolved;
 }
 
 export function normalizeProjectStatus(raw: unknown): ProjectStatus {
@@ -316,11 +393,11 @@ export const defaultPortfolioData: PortfolioData = {
     yearsExperience: '3 years',
     homePort: 'thanhquan.dev',
     sealNumber: '3+',
-    sealText: 'KUBERNETES · JENKINS · AUTOMATION',
+    sealText: 'KUBERNETES · DEVSECOPS · OBSERVABILITY',
     shipName: 'MV THANHQUAN',
     heroTagline:
-      'DevOps engineer. Three years building Kubernetes clusters and Jenkins pipelines. Anything I have to do by hand a second time, I write a tool for it.',
-    bio: 'I build and operate Kubernetes clusters, write Jenkins pipelines so code ships from commit to production without manual clicks, and keep systems observable. After hours, I build small tools to cut out repetitive work and document how they run on my blog.',
+      'DevOps engineer with 3 years of experience operating high-availability Kubernetes clusters, unified Jenkins CI/CD pipelines, and full-stack observability. Anything I have to do by hand a second time, I automate or build a tool for it.',
+    bio: 'DevOps Engineer with a foundation in Linux, networking, and security, currently operating mission-critical Kubernetes platforms (RKE2 & k3s) across multi-zone and DR architectures.\n\nDay to day, I standardize Jenkins & Helm/Kustomize CI/CD pipelines, build full-stack observability (Prometheus, VictoriaMetrics, Grafana, Loki Distributed, Alloy, OpenTelemetry, Jaeger/Tempo), enforce DevSecOps baselines (Ansible OS hardening, Kubescape runtime auditing, SonarQube, SBOM/license scanning), and support AI/GPU and high-throughput data workloads.\n\nAfter hours, I build self-hosted developer tools and document production lessons on my blog.',
     contactIntro:
       'Want to discuss an article, ask about a tool, or talk shop about Kubernetes? Reach out through any of these channels.',
     avatar: '',
@@ -338,91 +415,86 @@ export const defaultPortfolioData: PortfolioData = {
     },
   },
   skills: [
-    { id: 'k8s', name: 'Kubernetes', category: 'Orchestration', color: 'navy', status: 'ACTIVE' },
-    { id: 'rke2', name: 'RKE2', category: 'Orchestration', color: 'navy', status: 'ACTIVE' },
-    { id: 'k3s', name: 'k3s', category: 'Orchestration', color: 'navy', status: 'ACTIVE' },
-    { id: 'helm', name: 'Helm', category: 'Packaging', color: 'teal', status: 'ACTIVE' },
-    { id: 'kustomize', name: 'Kustomize', category: 'Packaging', color: 'teal', status: 'ACTIVE' },
-    { id: 'jenkins', name: 'Jenkins', category: 'CI/CD', color: 'rust', status: 'ACTIVE' },
-    { id: 'ansible', name: 'Ansible', category: 'CI/CD', color: 'rust', status: 'ACTIVE' },
-    { id: 'grafana', name: 'Grafana', category: 'Observability', color: 'purple', status: 'ACTIVE' },
+    { id: 'k8s', name: 'Kubernetes', category: 'Orchestration & Infra', color: 'navy', status: 'ACTIVE' },
+    { id: 'rke2', name: 'RKE2', category: 'Orchestration & Infra', color: 'cobalt', status: 'ACTIVE' },
+    { id: 'k3s', name: 'k3s', category: 'Orchestration & Infra', color: 'teal', status: 'ACTIVE' },
+    { id: 'docker', name: 'Docker', category: 'Orchestration & Infra', color: 'rust', status: 'ACTIVE' },
+    { id: 'haproxy-keepalived', name: 'HAProxy / Keepalived', category: 'Orchestration & Infra', color: 'gold', status: 'ACTIVE' },
+    { id: 'longhorn', name: 'Longhorn', category: 'Orchestration & Infra', color: 'olive', status: 'ACTIVE' },
+    { id: 'jenkins', name: 'Jenkins', category: 'CI/CD & Automation', color: 'rust', status: 'ACTIVE' },
+    { id: 'ansible', name: 'Ansible', category: 'CI/CD & Automation', color: 'gold', status: 'ACTIVE' },
+    { id: 'helm', name: 'Helm', category: 'CI/CD & Automation', color: 'teal', status: 'ACTIVE' },
+    { id: 'kustomize', name: 'Kustomize', category: 'CI/CD & Automation', color: 'cobalt', status: 'ACTIVE' },
+    { id: 'harbor', name: 'Harbor', category: 'CI/CD & Automation', color: 'navy', status: 'ACTIVE' },
+    { id: 'sonarqube', name: 'SonarQube', category: 'CI/CD & Automation', color: 'purple', status: 'ACTIVE' },
+    { id: 'prometheus', name: 'Prometheus', category: 'Observability', color: 'rust', status: 'ACTIVE' },
     { id: 'victoriametrics', name: 'VictoriaMetrics', category: 'Observability', color: 'purple', status: 'ACTIVE' },
-    { id: 'kafka-connect', name: 'Kafka Connect', category: 'Data', color: 'gold', status: 'ACTIVE' },
-    { id: 'debezium', name: 'Debezium', category: 'Data', color: 'gold', status: 'ACTIVE' },
-    { id: 'doris', name: 'Apache Doris', category: 'Data', color: 'gold', status: 'ACTIVE' },
+    { id: 'grafana', name: 'Grafana', category: 'Observability', color: 'gold', status: 'ACTIVE' },
+    { id: 'loki-distributed', name: 'Loki Distributed', category: 'Observability', color: 'teal', status: 'ACTIVE' },
+    { id: 'grafana-alloy', name: 'Grafana Alloy', category: 'Observability', color: 'cobalt', status: 'ACTIVE' },
+    { id: 'otel-jaeger', name: 'OpenTelemetry / Jaeger', category: 'Observability', color: 'crimson', status: 'ACTIVE' },
+    { id: 'kubescape', name: 'Kubescape', category: 'Security & SRE', color: 'crimson', status: 'ACTIVE' },
+    { id: 'velero', name: 'Velero', category: 'Security & SRE', color: 'teal', status: 'ACTIVE' },
+    { id: 'teleport', name: 'Teleport', category: 'Security & SRE', color: 'navy', status: 'ACTIVE' },
+    { id: 'linux-hardening', name: 'Linux Hardening', category: 'Security & SRE', color: 'olive', status: 'ACTIVE' },
+    { id: 'sbom-scanning', name: 'SBOM Scanning', category: 'Security & SRE', color: 'purple', status: 'ACTIVE' },
+    { id: 'mariadb-maxscale', name: 'MariaDB / MaxScale', category: 'Data & AI Stack', color: 'cobalt', status: 'ACTIVE' },
+    { id: 'redis', name: 'Redis', category: 'Data & AI Stack', color: 'rust', status: 'ACTIVE' },
+    { id: 'kafka-rabbitmq', name: 'Kafka / RabbitMQ', category: 'Data & AI Stack', color: 'gold', status: 'ACTIVE' },
+    { id: 'doris', name: 'Apache Doris', category: 'Data & AI Stack', color: 'purple', status: 'ACTIVE' },
+    { id: 'minio-s3', name: 'MinIO / S3', category: 'Data & AI Stack', color: 'teal', status: 'ACTIVE' },
+    { id: 'nvidia-triton', name: 'NVIDIA GPU / Triton', category: 'Data & AI Stack', color: 'olive', status: 'ACTIVE' },
   ],
   experience: [
     {
       id: 'viettel-devops',
       role: 'DevOps Engineer',
-      company: 'Viettel',
+      company: 'Viettel Solutions',
       location: 'Ho Chi Minh City, Vietnam',
       companyLogo: '',
-      companyAbout: 'Operating mission-critical telecommunications & enterprise SaaS infrastructure with high-availability Kubernetes clusters and automated delivery pipelines.',
-      startDate: '2025-07',
+      companyAbout:
+        'Operating and hardening enterprise SaaS, retail/POS, data analytics, and AI inference infrastructure across hybrid cloud, on-premise DC/DR, and multi-region Kubernetes environments.',
+      startDate: '2024-01',
       endDate: '',
-      period: '07/2025 ─ Present',
+      period: '01/2024 — Present',
       isCurrent: true,
       portStatus: 'current',
       bullets: [
-        'Deploy and operate RKE2 and k3s Kubernetes clusters across multi-zone infrastructure.',
-        'Author Jenkins CI/CD shared libraries to automate build, security checks, and cluster rollouts.',
-        'Build lightweight observability dashboards with Grafana and VictoriaMetrics.',
-        'Operate CDC data pipelines streaming MariaDB changes via Debezium and Kafka Connect into Apache Doris.',
+        'Architected and operated High-Availability Kubernetes clusters (RKE2 & k3s) across multi-zone, international, and DC/DR topologies with HAProxy, Keepalived, Kube-vip, Longhorn storage, and NVIDIA GPU nodes for AI inference workloads (Triton).',
+        'Built and scaled end-to-end observability platforms with Prometheus, VictoriaMetrics, Grafana, Loki Distributed (S3-backed), Grafana Alloy/Promtail, and OpenTelemetry tracing (Jaeger/Tempo), plus automated Telegram alerting and Prometheus runbooks.',
+        'Standardized unified multi-environment Jenkins CI/CD pipelines, Helm charts, and Kustomize overlays across Java, Flutter mobile, web, and data/report stacks with SonarQube quality gates, code coverage, dynamic Git-hash tagging, and SBOM/license compliance scanning.',
+        'Automated Ubuntu OS baseline security hardening and persistent networking with Ansible, deployed Kubescape runtime intrusion/exec auditing, integrated Teleport bastion & SOC telemetry, enforced TLS 1.2+, and automated Kubernetes/domain certificate renewals.',
+        'Led production cutovers, capacity sizing, Velero cluster DR backups, and incident root-cause analysis across high-throughput data services (MariaDB/MaxScale slow-query & connection tuning, MongoDB, PostgreSQL, Redis, Kafka, RabbitMQ, Apache Doris, Airflow/Spark/Ray, MinIO).',
+        'Mentored DevOps interns and junior engineers, delivered CI/CD and infrastructure onboarding curricula, and authored production operational handover documentation (LLD, MOP cutover plans, and incident response playbooks).',
       ],
-      tags: ['Kubernetes', 'RKE2', 'Jenkins', 'VictoriaMetrics'],
-      media: [],
-    },
-    {
-      id: 'sysadmin-previous',
-      role: 'Junior System Administrator',
-      company: 'Enterprise Infrastructure',
-      location: 'Ho Chi Minh City, Vietnam',
-      companyLogo: '',
-      companyAbout: 'Core server operations, bare-metal provisioning, Linux hardening, and internal CI/CD platform support.',
-      startDate: '2024-01',
-      endDate: '2025-06',
-      period: '01/2024 ─ 06/2025',
-      isCurrent: false,
-      portStatus: 'past',
-      bullets: [
-        'Automated bare-metal server provisioning, HAProxy/Keepalived load balancing, and air-gapped Kubernetes clusters with Ansible.',
-        'Maintained Linux hosts, TLS lifecycle, and CI/CD runners for internal engineering teams.',
+      tags: [
+        'Kubernetes',
+        'RKE2 / k3s',
+        'Jenkins',
+        'Ansible',
+        'Helm',
+        'Prometheus',
+        'VictoriaMetrics',
+        'Loki',
+        'OpenTelemetry',
+        'Kubescape',
+        'Velero',
+        'MariaDB / Doris',
       ],
-      tags: ['Linux', 'Ansible', 'HAProxy', 'Docker'],
-      media: [],
-    },
-    {
-      id: 'next-port',
-      role: 'Next Voyage',
-      company: 'Upcoming Milestones',
-      location: 'Open Source & Community',
-      companyLogo: '',
-      companyAbout: 'Continuing open-source Kubernetes tooling and sharing production DevOps lessons through technical writing.',
-      startDate: '',
-      endDate: '',
-      period: 'Upcoming',
-      isCurrent: false,
-      portStatus: 'planned',
-      bullets: [
-        'Open-source k9w v1.0 with multi-cluster Helm rollback & passkey authentication.',
-        'Publish deep-dive engineering field notes consistently on thanhquan.dev/blog.',
-      ],
-      tags: ['Open Source', 'Kubernetes', 'Writing'],
       media: [],
     },
   ],
   education: [
     {
       id: 'hcmus-it',
-      school: 'University of Science — VNUHCM',
-      degree: 'B.Sc., Computer Networks & Information Security · GPA 3.64/4.00',
+      school: 'VNUHCM - University of Science',
+      degree: "Bachelor's degree, Information Technology",
       startYear: '2019',
       endYear: '2023',
       startDate: '2019-09',
       endDate: '2023-11',
-      period: '2019 ─ 2023',
-      description: 'Ho Chi Minh City · Capstone Thesis on High-Availability Bare-Metal Kubernetes Automation',
+      period: '2019 — 2023',
+      description: 'Major: Computer Networking and Information Security\nGrade: 3.64/4.0',
       badge: 'B.Sc.',
     },
   ],

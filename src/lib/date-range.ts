@@ -95,6 +95,60 @@ export function formatMonthRangePeriod(
   return start || end || '';
 }
 
+const SHORT_MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function formatMonthNameYear(ym?: string | null): { label: string; year: number; month: number } | null {
+  const s = String(ym ?? '').trim();
+  const m = s.match(/^(\d{4})-(\d{2})$/);
+  if (!m) return null;
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  if (month < 1 || month > 12) return null;
+  return {
+    label: `${SHORT_MONTH_NAMES[month - 1]} ${year}`,
+    year,
+    month,
+  };
+}
+
+function formatTotalMonthsDuration(totalMonths: number): string {
+  if (!Number.isFinite(totalMonths) || totalMonths < 1) return '';
+  const yrs = Math.floor(totalMonths / 12);
+  const mos = totalMonths % 12;
+  const parts: string[] = [];
+  if (yrs > 0) parts.push(`${yrs} ${yrs === 1 ? 'yr' : 'yrs'}`);
+  if (mos > 0) parts.push(`${mos} ${mos === 1 ? 'mo' : 'mos'}`);
+  return parts.join(' ');
+}
+
+export function formatExperiencePeriodWithDuration(
+  item: {
+    startDate?: string;
+    endDate?: string;
+    isCurrent?: boolean;
+    portStatus?: string;
+    period?: string;
+  },
+  now: Date = new Date(),
+): string {
+  if (item.portStatus === 'planned') return item.period || 'Upcoming';
+  const range = inferMonthRange(item);
+  const start = formatMonthNameYear(range.startDate);
+  if (!start) {
+    return String(item.period || '').trim();
+  }
+  const isCurrent = Boolean(range.isCurrent) || item.portStatus === 'current';
+  const end = isCurrent ? null : formatMonthNameYear(range.endDate);
+  const endLabel = isCurrent ? 'Present' : end?.label || '';
+  if (!endLabel) return start.label;
+
+  const endYear = isCurrent ? now.getFullYear() : end!.year;
+  const endMonth = isCurrent ? now.getMonth() + 1 : end!.month;
+  const totalMonths = (endYear - start.year) * 12 + (endMonth - start.month) + 1;
+  const duration = formatTotalMonthsDuration(totalMonths);
+  return `${start.label} – ${endLabel}${duration ? ` · ${duration}` : ''}`;
+}
+
 export function formatDisplayDate(raw?: string | null): string {
   const s = String(raw ?? '').trim();
   if (!s) return '—';

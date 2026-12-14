@@ -11,7 +11,9 @@ import {
   normalizeImageFrame,
   normalizePortfolioData,
   normalizeProjectStatus,
+  resolveCargoSkillColors,
 } from '../src/data/portfolio';
+import { formatExperiencePeriodWithDuration } from '../src/lib/date-range';
 import { getHeroProjects } from '../src/lib/render';
 import { parseSocialUrl } from '../src/lib/socials';
 
@@ -22,6 +24,9 @@ describe('portfolio data normalization & backward compatibility', () => {
     expect(normalizeContainerColor('orange')).toBe('rust');
     expect(normalizeContainerColor('yellow')).toBe('gold');
     expect(normalizeContainerColor('purple')).toBe('purple');
+    expect(normalizeContainerColor('cobalt')).toBe('cobalt');
+    expect(normalizeContainerColor('olive')).toBe('olive');
+    expect(normalizeContainerColor('crimson')).toBe('crimson');
 
     expect(normalizeProjectStatus('ONLINE')).toBe('Running');
     expect(normalizeProjectStatus('MAINTENANCE')).toBe('Paused');
@@ -324,5 +329,39 @@ describe('portfolio data normalization & backward compatibility', () => {
     expect(norm.blog[0].slug).not.toContain('/');
     expect(norm.blog[0].slug).not.toContain('..');
     expect(() => parseSocialUrl('https://github.com/%E0%A4%A')).not.toThrow();
+  });
+
+  it('auto-diversifies uniform skill categories while preserving explicit per-tool color variety', () => {
+    const uniformColors = resolveCargoSkillColors([
+      { id: '1', name: 'Kubernetes', category: 'Infrastructure', color: 'navy' },
+      { id: '2', name: 'Docker', category: 'Infrastructure', color: 'navy' },
+      { id: '3', name: 'Ansible', category: 'Infrastructure', color: 'navy' },
+      { id: '4', name: 'Prometheus', category: 'Infrastructure', color: 'navy' },
+      { id: '5', name: 'Linux/Ubuntu', category: 'Infrastructure', color: 'navy' },
+    ]);
+    expect(new Set(uniformColors).size).toBe(5);
+    expect(uniformColors[0]).toBe('navy');
+
+    const explicitVariety = resolveCargoSkillColors([
+      { id: 'a', name: 'Go', category: 'Backend', color: 'cobalt' },
+      { id: 'b', name: 'Python', category: 'Backend', color: 'crimson' },
+    ]);
+    expect(explicitVariety).toEqual(['cobalt', 'crimson']);
+  });
+
+  it('formats LinkedIn-style experience period strings with inclusive duration', () => {
+    expect(
+      formatExperiencePeriodWithDuration(
+        { startDate: '2024-01', endDate: '', portStatus: 'current', isCurrent: true, period: '01/2024 — Present' },
+        new Date(2026, 11, 14),
+      ),
+    ).toBe('Jan 2024 – Present · 3 yrs');
+
+    expect(
+      formatExperiencePeriodWithDuration(
+        { startDate: '2024-01', endDate: '2025-06', portStatus: 'past', isCurrent: false, period: '01/2024 — 06/2025' },
+        new Date(2026, 11, 14),
+      ),
+    ).toBe('Jan 2024 – Jun 2025 · 1 yr 6 mos');
   });
 });

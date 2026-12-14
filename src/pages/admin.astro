@@ -275,6 +275,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
     mergePortfolioData,
     normalizePortfolioData,
     resolveAvatarUrl,
+    resolveCargoSkillColors,
     type BlogPostItem,
     type Certification,
     type ContainerColor,
@@ -292,7 +293,6 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
   import { esc, safeHref, safeMediaSrc } from '../lib/sanitize';
   import { parseSocialUrl, resolveIdentitySocials } from '../lib/socials';
   import {
-    clearStored,
     fileToBlob,
     fileToDataUrl,
     fileToRawDataUrl,
@@ -954,7 +954,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
         <div class="card">
           <div class="ch">
             <h3>JSON Backup &amp; Portability</h3>
-            <span style="font-size: 14px; color: #56626B">Export or restore full portfolio snapshot</span>
+            <span style="font-size: 14px; color: #56626B">Export full snapshot or import full/partial JSON update</span>
           </div>
           <div class="cb" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
             <button type="button" id="btn-export-json" class="adm-btn adm-btn-line">Export JSON</button>
@@ -962,7 +962,6 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
               Import JSON
               <input id="input-import-json" type="file" accept="application/json,.json" hidden />
             </label>
-            <button type="button" id="btn-reset-defaults" class="adm-btn adm-btn-danger">Reset to defaults</button>
           </div>
         </div>
       </div>
@@ -995,26 +994,54 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
       try {
         const text = await file.text();
         const parsed = JSON.parse(text);
-        if (!parsed || typeof parsed !== 'object' || !parsed.identity) {
+        const hasKnownSection = Boolean(
+          parsed &&
+            typeof parsed === 'object' &&
+            (parsed.identity ||
+              parsed.skills ||
+              parsed.experience ||
+              parsed.projects ||
+              parsed.education ||
+              parsed.certifications ||
+              parsed.blog),
+        );
+        if (!hasKnownSection) {
           throw new Error('Invalid portfolio JSON file.');
         }
-        stateData = mergePortfolioData(defaultPortfolioData, parsed);
+
+        // When importing a partial or text-only JSON update, preserve existing logos/media on matched experience items
+        const nextOverride = { ...parsed } as Partial<PortfolioData>;
+        if (Array.isArray(parsed.experience)) {
+          nextOverride.experience = parsed.experience.map((incoming: Partial<ExperienceItem>, idx: number) => {
+            const match =
+              stateData.experience.find((cur) => incoming.id && cur.id === incoming.id) ||
+              stateData.experience.find(
+                (cur) =>
+                  incoming.company &&
+                  cur.company.trim().toLowerCase() === String(incoming.company).trim().toLowerCase(),
+              ) ||
+              (parsed.experience.length === 1 && stateData.experience.length === 1 ? stateData.experience[0] : undefined) ||
+              stateData.experience[idx];
+
+            if (!match) return incoming as ExperienceItem;
+            return {
+              ...incoming,
+              companyLogo: incoming.companyLogo || match.companyLogo,
+              companyLogoFrame: incoming.companyLogoFrame ?? match.companyLogoFrame,
+              companyUrl: incoming.companyUrl || match.companyUrl,
+              media: Array.isArray(incoming.media) && incoming.media.length > 0 ? incoming.media : match.media,
+            } as ExperienceItem;
+          });
+        }
+
+        stateData = mergePortfolioData(stateData, nextOverride);
         markDirty(true);
-        logActivity('Imported JSON portfolio snapshot', 'teal');
+        logActivity('Imported JSON portfolio update', 'teal');
         renderStudio();
         showToast('Imported JSON — click Save changes to publish');
       } catch (err: any) {
         showToast(`Import error: ${err?.message || 'Invalid JSON'}`);
       }
-    });
-
-    document.getElementById('btn-reset-defaults')?.addEventListener('click', async () => {
-      if (!window.confirm('Reset portfolio edits back to build-time defaults?')) return;
-      await clearStored();
-      stateData = structuredClone(defaultPortfolioData);
-      markDirty(true);
-      renderStudio();
-      showToast('Reset to defaults (click Save changes to publish)');
     });
   }
 
@@ -1667,12 +1694,14 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
     const avatarUrl = resolveAvatarUrl(stateData);
     const avatarStyle = getAvatarImageStyle(id);
 
-    // Group skills by category
-    const groups = new Map<string, { color: ContainerColor; items: { idx: number; name: string }[] }>();
+    // Group skills by category using resolved per-tool container paint colors
+    const resolvedSkillColors = resolveCargoSkillColors(stateData.skills);
+    const groups = new Map<string, { color: ContainerColor; items: { idx: number; name: string; color: ContainerColor }[] }>();
     stateData.skills.forEach((s, idx) => {
       const cat = s.category || 'Infrastructure';
-      if (!groups.has(cat)) groups.set(cat, { color: s.color || 'navy', items: [] });
-      groups.get(cat)!.items.push({ idx, name: s.name });
+      const itemColor = resolvedSkillColors[idx] || 'navy';
+      if (!groups.has(cat)) groups.set(cat, { color: itemColor, items: [] });
+      groups.get(cat)!.items.push({ idx, name: s.name, color: itemColor });
     });
 
     panelEl.innerHTML = `
@@ -1731,7 +1760,10 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
 
         <div class="card">
           <div class="ch">
-            <h3>Cargo Loaded Aboard (Skills &amp; Stack)</h3>
+            <div>
+              <h3>Cargo Loaded Aboard (Skills &amp; Stack)</h3>
+              <span style="font-size: 13px; color: #56626B">Click any tool chip to cycle its container paint color</span>
+            </div>
             <button type="button" id="btn-add-skill-cat" class="adm-btn adm-btn-line" style="min-height: 36px; padding: 0 12px">${showAddSkillCatForm ? 'Close form' : '+ Add category'}</button>
           </div>
           <div class="cb" style="display: flex; flex-direction: column">
@@ -1739,10 +1771,10 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
               showAddSkillCatForm
                 ? `
               <form id="skill-cat-creator" class="skill-cat-creator">
-                <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap">
                   <strong style="font-size: 15px">New Cargo Category</strong>
-                  <div style="display: flex; align-items: center; gap: 6px">
-                    <span style="font-size: 12.5px; color: #56626B; font-weight: 600">Color:</span>
+                  <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 6px">
+                    <span style="font-size: 12.5px; color: #56626B; font-weight: 600">Start color:</span>
                     ${CONTAINER_COLORS.map((c) => {
                       const pal = CONTAINER_PALETTE[c];
                       const on = newSkillCatColor === c;
@@ -1770,22 +1802,23 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
             }
             ${[...groups.entries()]
               .map(([cat, g]) => {
-                const pal = CONTAINER_PALETTE[g.color] || CONTAINER_PALETTE.navy;
+                const lastColor = g.items[g.items.length - 1]?.color || g.color;
                 return `
                   <div style="display: grid; grid-template-columns: 160px 1fr; gap: 16px; align-items: center; padding: 12px 0; border-bottom: 1px dashed #B9C2C8">
                     <span style="font-weight: 700">${esc(cat)}</span>
                     <span style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center">
                       ${g.items
-                        .map(
-                          (it) => `
+                        .map((it) => {
+                          const pal = CONTAINER_PALETTE[it.color] || CONTAINER_PALETTE.navy;
+                          return `
                         <span class="tag-chip" style="background-color: ${pal.bg}; color: ${pal.ink}">
-                          ${esc(it.name)}
-                          <button type="button" data-del-skill="${it.idx}" aria-label="Remove ${esc(it.name)}">×</button>
+                          <button type="button" class="tag-chip-label" data-cycle-skill-color="${it.idx}" title="Click to change container color (${esc(pal.label)})">${esc(it.name)}</button>
+                          <button type="button" class="tag-chip-del" data-del-skill="${it.idx}" aria-label="Remove ${esc(it.name)}">×</button>
                         </span>
-                      `,
-                        )
+                      `;
+                        })
                         .join('')}
-                      <form class="skill-inline-form" data-skill-form="${esc(cat)}" data-skill-color="${g.color}">
+                      <form class="skill-inline-form" data-skill-form="${esc(cat)}" data-skill-color="${lastColor}">
                         <input type="text" class="skill-inline-inp" placeholder="Add tool..." aria-label="Add tool to ${esc(cat)}" />
                         <button type="submit" class="skill-inline-btn">+ Add</button>
                       </form>
@@ -1913,6 +1946,27 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
       renderStudio();
     });
 
+    panelEl.querySelectorAll<HTMLButtonElement>('[data-cycle-skill-color]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.cycleSkillColor);
+        const target = stateData.skills[idx];
+        if (!target) return;
+        const currentResolved = resolveCargoSkillColors(stateData.skills);
+        const cat = target.category || 'Infrastructure';
+        // Preserve visually distinct colors across siblings in the same category before cycling this tool
+        stateData.skills.forEach((sk, sIdx) => {
+          if ((sk.category || 'Infrastructure') === cat) {
+            sk.color = currentResolved[sIdx] || 'navy';
+          }
+        });
+        const curIdx = Math.max(0, CONTAINER_COLORS.indexOf(currentResolved[idx] || 'navy'));
+        const nextColor = CONTAINER_COLORS[(curIdx + 1) % CONTAINER_COLORS.length];
+        target.color = nextColor;
+        markDirty(true);
+        renderProfile();
+      });
+    });
+
     panelEl.querySelectorAll<HTMLButtonElement>('[data-del-skill]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const idx = Number(btn.dataset.delSkill);
@@ -1929,7 +1983,8 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
         e.preventDefault();
         const inp = form.querySelector<HTMLInputElement>('.skill-inline-inp');
         const cat = form.dataset.skillForm || 'Infrastructure';
-        const color = (form.dataset.skillColor || 'navy') as ContainerColor;
+        const anchorColor = (form.dataset.skillColor || 'navy') as ContainerColor;
+        const anchorIdx = Math.max(0, CONTAINER_COLORS.indexOf(anchorColor));
         const tools = (inp?.value || '')
           .split(',')
           .map((t) => t.trim())
@@ -1938,11 +1993,12 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
           inp?.focus();
           return;
         }
-        for (const name of tools) {
-          stateData.skills.push({ id: uid(), name, category: cat, color, status: 'ACTIVE' });
-        }
+        tools.forEach((name, tIdx) => {
+          const nextCol = CONTAINER_COLORS[(anchorIdx + tIdx + 1) % CONTAINER_COLORS.length];
+          stateData.skills.push({ id: uid(), name, category: cat, color: nextCol, status: 'ACTIVE' });
+        });
         markDirty(true);
-        logActivity(`Added ${tools.join(', ')} to ${cat} cargo manifest`, color);
+        logActivity(`Added ${tools.join(', ')} to ${cat} cargo manifest`, anchorColor);
         focusSkillCat = cat;
         renderProfile();
       });
@@ -1994,9 +2050,11 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
         .map((t) => t.trim())
         .filter(Boolean);
       const list = parsedTools.length > 0 ? parsedTools : ['New Tool'];
-      for (const toolName of list) {
-        stateData.skills.push({ id: uid(), name: toolName, category: cat, color: newSkillCatColor, status: 'ACTIVE' });
-      }
+      const baseIdx = Math.max(0, CONTAINER_COLORS.indexOf(newSkillCatColor));
+      list.forEach((toolName, tIdx) => {
+        const col = CONTAINER_COLORS[(baseIdx + tIdx) % CONTAINER_COLORS.length];
+        stateData.skills.push({ id: uid(), name: toolName, category: cat, color: col, status: 'ACTIVE' });
+      });
       showAddSkillCatForm = false;
       focusSkillCat = cat;
       markDirty(true);
@@ -2626,9 +2684,12 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
 
     panelEl.innerHTML = `
       <div class="sec" style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
-        <div class="card" style="flex: 1 1 300px; max-width: 380px; min-width: 0">
+        <div class="card" style="flex: 1 1 320px; max-width: 400px; min-width: 0">
           <div class="ch">
-            <h3>Project Containers</h3>
+            <div>
+              <h3>Project Containers</h3>
+              <span style="font-size: 12.5px; color: #56626B">Drag or use arrows to set display order</span>
+            </div>
             <button type="button" id="btn-add-proj" class="adm-btn adm-btn-ink" style="min-height: 36px">Add</button>
           </div>
           <div>
@@ -2638,17 +2699,25 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
                 const on = i === activeProjectIndex;
                 const iconSrc = safeMediaSrc(p.icon);
                 return `
-                  <button type="button" class="jobhead" data-pick-proj="${i}" aria-pressed="${on ? 'true' : 'false'}" style="border-bottom: 1px solid #DCE2E5; background: ${on ? '#F3F5F6' : 'transparent'}">
-                    ${
-                      iconSrc
-                        ? `<span class="logo-frame" style="width: 34px; height: 34px; border-radius: 4px; border: 1px solid #C9D0D4; padding: 2px; flex: 0 0 auto"><img src="${esc(iconSrc)}" alt="" style="${esc(getImageFrameStyle(p.iconFrame, 'contain'))}" /></span>`
-                        : `<span style="width: 44px; height: 30px; border-radius: 2px; flex: 0 0 auto; background-color: ${pal.bg}; background-image: repeating-linear-gradient(90deg, rgba(0,0,0,.2) 0 3px, transparent 3px 7px)"></span>`
-                    }
-                    <span style="flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0">
-                      <span style="font-weight: 700">${esc(p.title)}</span>
-                      <span style="font-size: 13px; color: #56626B">${esc(p.status)}${p.featuredInHero ? ' · Hero' : ''}</span>
-                    </span>
-                  </button>
+                  <div class="proj-order-row ${on ? 'is-active' : ''}" draggable="true" data-proj-row="${i}">
+                    <button type="button" class="jobhead proj-order-pick" data-pick-proj="${i}" aria-pressed="${on ? 'true' : 'false'}">
+                      <span class="drag" aria-hidden="true" title="Drag to reorder">⋮⋮</span>
+                      <span class="proj-order-idx">#${i + 1}</span>
+                      ${
+                        iconSrc
+                          ? `<span class="logo-frame" style="width: 34px; height: 34px; border-radius: 4px; border: 1px solid #C9D0D4; padding: 2px; flex: 0 0 auto"><img src="${esc(iconSrc)}" alt="" style="${esc(getImageFrameStyle(p.iconFrame, 'contain'))}" /></span>`
+                          : `<span style="width: 44px; height: 30px; border-radius: 2px; flex: 0 0 auto; background-color: ${pal.bg}; background-image: repeating-linear-gradient(90deg, rgba(0,0,0,.2) 0 3px, transparent 3px 7px)"></span>`
+                      }
+                      <span style="flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0">
+                        <span style="font-weight: 700">${esc(p.title)}</span>
+                        <span style="font-size: 13px; color: #56626B">${esc(p.status)}${p.featuredInHero ? ' · Hero' : ''}</span>
+                      </span>
+                    </button>
+                    <div class="proj-order-actions">
+                      <button type="button" class="icon-btn" data-proj-move="${i}:-1" title="Move up" aria-label="Move ${esc(p.title)} up" ${i === 0 ? 'disabled' : ''}>${ICON_UP}</button>
+                      <button type="button" class="icon-btn" data-proj-move="${i}:1" title="Move down" aria-label="Move ${esc(p.title)} down" ${i === projs.length - 1 ? 'disabled' : ''}>${ICON_DOWN}</button>
+                    </div>
+                  </div>
                 `;
               })
               .join('')}
@@ -2689,7 +2758,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
 
               <div class="field">
                 <label>Container paint color</label>
-                <div style="display: flex; gap: 8px">
+                <div style="display: flex; flex-wrap: wrap; gap: 8px">
                   ${CONTAINER_COLORS.map((c) => {
                     const pal = CONTAINER_PALETTE[c];
                     const on = pj.color === c;
@@ -2731,7 +2800,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
                 </div>
               </div>
 
-              <div class="field"><label for="p-short">Short summary (shown on yard card)</label><input id="p-short" class="inp" value="${esc(pj.shortDesc)}" /></div>
+              <div class="field"><label for="p-short">Short summary (shown on yard card)</label><textarea id="p-short" class="inp" style="min-height: 76px">${esc(pj.shortDesc)}</textarea></div>
               <div class="field"><label for="p-desc">Detailed description (shown in modal)</label><textarea id="p-desc" class="inp">${esc(pj.description)}</textarea></div>
               <div class="field">
                 <label for="p-feats">Key features (one per line)</label>
@@ -2782,10 +2851,74 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
       </div>
     `;
 
+    const moveProjectItem = (fromIdx: number, toIdx: number) => {
+      if (
+        fromIdx === toIdx ||
+        fromIdx < 0 ||
+        toIdx < 0 ||
+        fromIdx >= stateData.projects.length ||
+        toIdx >= stateData.projects.length
+      ) {
+        return;
+      }
+      const activeId = stateData.projects[activeProjectIndex]?.id;
+      const [moved] = stateData.projects.splice(fromIdx, 1);
+      stateData.projects.splice(toIdx, 0, moved);
+      activeProjectIndex = Math.max(0, stateData.projects.findIndex((p) => p.id === activeId));
+      markDirty(true);
+      logActivity(`Reordered project "${moved.title}" to #${toIdx + 1}`, moved.color);
+      renderProjects();
+    };
+
     panelEl.querySelectorAll<HTMLButtonElement>('[data-pick-proj]').forEach((btn) => {
       btn.addEventListener('click', () => {
         activeProjectIndex = Number(btn.dataset.pickProj);
         renderProjects();
+      });
+    });
+
+    panelEl.querySelectorAll<HTMLButtonElement>('[data-proj-move]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const [idxStr, deltaStr] = (btn.dataset.projMove || '').split(':');
+        const idx = Number(idxStr);
+        const target = idx + Number(deltaStr);
+        moveProjectItem(idx, target);
+      });
+    });
+
+    let dragProjFrom: number | null = null;
+    panelEl.querySelectorAll<HTMLElement>('[data-proj-row]').forEach((row) => {
+      row.addEventListener('dragstart', (e) => {
+        dragProjFrom = Number(row.dataset.projRow);
+        row.classList.add('is-dragging');
+        if (e.dataTransfer) {
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', String(dragProjFrom));
+        }
+      });
+      row.addEventListener('dragover', (e) => {
+        if (dragProjFrom === null) return;
+        e.preventDefault();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+        row.classList.add('is-drag-over');
+      });
+      row.addEventListener('dragleave', () => {
+        row.classList.remove('is-drag-over');
+      });
+      row.addEventListener('drop', (e) => {
+        e.preventDefault();
+        row.classList.remove('is-drag-over');
+        const toIdx = Number(row.dataset.projRow);
+        const fromIdx = dragProjFrom;
+        dragProjFrom = null;
+        if (fromIdx !== null) moveProjectItem(fromIdx, toIdx);
+      });
+      row.addEventListener('dragend', () => {
+        dragProjFrom = null;
+        panelEl.querySelectorAll<HTMLElement>('[data-proj-row]').forEach((el) => {
+          el.classList.remove('is-dragging', 'is-drag-over');
+        });
       });
     });
 
