@@ -87,7 +87,32 @@ describe('portfolio data normalization & backward compatibility', () => {
     expect(merged.identity.name).toBe('Quan Nguyen');
     expect(merged.identity.shipName).toBe(defaultPortfolioData.identity.shipName);
     expect(merged.experience[0].portStatus).toBe('current');
+    expect(merged.experience[0].companyLogo).toBeUndefined();
+    expect(merged.experience[0].media).toEqual([]);
     expect(merged.experience[1].portStatus).toBe('past');
+
+    const enriched = normalizePortfolioData({
+      experience: [
+        {
+          id: 'exp-rich',
+          role: 'DevOps',
+          company: 'Acme',
+          period: '01/2024 ─ Present',
+          portStatus: 'current',
+          location: 'HCMC',
+          companyLogo: 'https://cdn.example.com/a.png',
+          companyUrl: 'https://acme.example.com',
+          companyAbout: 'Cloud infra team',
+          bullets: ['SRE'],
+          media: [{ src: 'https://cdn.example.com/1.png', caption: 'Lab' }],
+        },
+      ],
+    });
+    expect(enriched.experience[0].location).toBe('HCMC');
+    expect(enriched.experience[0].companyLogo).toBe('https://cdn.example.com/a.png');
+    expect(enriched.experience[0].companyUrl).toBe('https://acme.example.com');
+    expect(enriched.experience[0].companyAbout).toBe('Cloud infra team');
+    expect(enriched.experience[0].media).toEqual([{ src: 'https://cdn.example.com/1.png', caption: 'Lab' }]);
     expect(merged.projects[0].color).toBe('rust');
     expect(merged.projects[0].status).toBe('Running');
     expect(merged.projects[0].featuredInHero).toBe(true);

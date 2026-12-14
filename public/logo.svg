@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Thanh Quan Container Yard Logo">
+  <rect x="16" y="16" width="480" height="480" rx="104" fill="#1B232B"/>
+  <path fill="#FFFFFF" d="M 92 144 H 236 V 192 H 188 V 368 H 140 V 192 H 92 Z"/>
+  <path fill="#FFFFFF" fill-rule="evenodd" d="M 280 144 H 392 Q 408 144 408 160 V 352 Q 408 368 392 368 H 280 Q 264 368 264 352 V 160 Q 264 144 280 144 Z M 312 192 V 320 H 360 V 192 Z"/>
+  <polygon points="340,304 384,304 424,368 380,368" fill="#E8B10A" stroke="#1B232B" stroke-width="20" stroke-linejoin="miter" paint-order="stroke fill"/>
+</svg>

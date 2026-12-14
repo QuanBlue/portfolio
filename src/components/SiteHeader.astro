@@ -1,4 +1,6 @@
 ---
+import BrandMark from './BrandMark.astro';
+
 interface Props {
   currentPath?: string;
   brandName?: string;
@@ -16,7 +18,10 @@ const isHome = currentPath === '/';
 ---
 
 <header class={`yard-header ${compactTopOffset ? 'post-header-offset' : ''}`}>
-  <a href="/" class="yard-brand stencil" id="hdr-brand-link">{brandName}</a>
+  <a href="/" class="yard-brand stencil" id="hdr-brand-link">
+    <BrandMark size={30} variant="favicon" class="yard-brand-mark" />
+    <span>{brandName}</span>
+  </a>
   <nav class="nav" aria-label="Main navigation">
     <a href={isHome ? '#about' : '/#about'}>About</a>
     <a href={isHome ? '#experience' : '/#experience'}>Experience</a>

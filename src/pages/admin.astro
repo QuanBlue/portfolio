@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import BrandMark from '../components/BrandMark.astro';
 import { getStaticRepoBlogPosts } from '../lib/content-loader';
 import { safeJsonLd } from '../lib/sanitize';
 
@@ -25,7 +26,10 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
         <div style="height: 12px; background: repeating-linear-gradient(135deg, #1B232B 0 10px, #C99700 10px 20px)" aria-hidden="true"></div>
         <div style="padding: 30px 32px 32px; display: flex; flex-direction: column; gap: 20px">
           <div style="display: flex; flex-direction: column; gap: 6px">
-            <span class="stencil" style="font-size: 26px; font-weight: 800; line-height: 1">Thanh Quân</span>
+            <div style="display: flex; align-items: center; gap: 10px">
+              <BrandMark size={32} variant="favicon" />
+              <span class="stencil" style="font-size: 26px; font-weight: 800; line-height: 1">Thanh Quân</span>
+            </div>
             <h1 style="margin: 0; font-size: 28px; font-weight: 800; line-height: 1.15; font-variation-settings: 'wdth' 88">
               Enter Control Station
             </h1>
@@ -44,16 +48,17 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
           <div id="login-step-1" style="display: flex; flex-direction: column; gap: 16px">
             <div style="display: flex; flex-direction: column; gap: 10px">
               <button type="button" id="btn-github-login" class="btn btn-sso">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M8 6l-6 6 6 6"></path>
-                  <path d="M16 6l6 6-6 6"></path>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"></path>
                 </svg>
                 Continue with GitHub
               </button>
               <button type="button" id="btn-google-login" class="btn btn-sso btn-sso-light">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <rect x="3" y="5" width="18" height="14" rx="2"></rect>
-                  <path d="M3 7l9 6 9-6"></path>
+                <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+                  <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"></path>
+                  <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"></path>
+                  <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"></path>
+                  <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"></path>
                 </svg>
                 Continue with Google
               </button>
@@ -124,7 +129,10 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
       <aside class="side">
         <div aria-hidden="true" style="height: 8px; background: repeating-linear-gradient(135deg, #1B232B 0 8px, #C99700 8px 16px)"></div>
         <div style="padding: 22px 18px 18px; display: flex; flex-direction: column; gap: 4px">
-          <span class="stencil" style="font-size: 26px; font-weight: 800; color: #FFFFFF; line-height: 1">Thanh Quân</span>
+          <div style="display: flex; align-items: center; gap: 10px">
+            <BrandMark size={28} variant="favicon" />
+            <span class="stencil" style="font-size: 26px; font-weight: 800; color: #FFFFFF; line-height: 1">Thanh Quân</span>
+          </div>
           <span style="font-size: 13px; color: #9AA5AD">Control Station · thanhquan.dev</span>
           <span id="studio-mode-pill" class="pill draft" style="align-self: flex-start; margin-top: 6px; font-size: 12px; height: 24px">Local Draft</span>
         </div>
@@ -744,7 +752,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
 
     panelEl.innerHTML = `
       <div class="sec" style="display: flex; flex-direction: column; gap: 24px">
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px">
           ${counts
             .map(
               (k) => `
@@ -761,7 +769,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
         </div>
 
         <div style="display: flex; flex-wrap: wrap; gap: 24px">
-          <div class="card" style="flex: 1.4 1 420px; min-width: 0">
+          <div class="card" style="flex: 1.6 1 480px; min-width: 0">
             <div class="ch"><h3>Recent activity</h3></div>
             <div>
               ${
@@ -785,7 +793,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
             </div>
           </div>
 
-          <div class="card" style="flex: 1 1 280px; min-width: 0">
+          <div class="card" style="flex: 1 1 320px; min-width: 0">
             <div class="ch"><h3>Quick actions</h3></div>
             <div class="cb" style="display: flex; flex-direction: column; gap: 10px">
               <button type="button" id="qa-new-post" class="adm-btn adm-btn-ink" style="justify-content: flex-start">Write new article</button>
@@ -1078,8 +1086,8 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
     panelEl.innerHTML = `
       <div class="sec" style="display: flex; flex-direction: column; gap: 16px">
         <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
-          <p style="margin: 0; color: #3E4951; max-width: 44em">
-            Each role is a port on your career voyage. Use up/down controls to adjust order; set status to Docked, Departed, or Planned.
+          <p style="margin: 0; color: #3E4951">
+            Each role is a port on your career voyage. Use up/down controls to adjust order; add company logo, website, summary, and photos shown inside the port detail modal.
           </p>
           <button type="button" id="btn-add-job" class="adm-btn adm-btn-ink">Add new port</button>
         </div>
@@ -1092,6 +1100,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
             const pillText = j.portStatus === 'current' ? 'Docked' : j.portStatus === 'planned' ? 'Planned' : 'Departed';
             const range = inferMonthRange(j);
             const title = j.company ? `${j.role}, ${j.company}` : j.role;
+            const logoSrc = safeMediaSrc(j.companyLogo);
 
             return `
               <div class="card" style="overflow: hidden">
@@ -1101,7 +1110,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
                     <span style="width: 12px; align-self: stretch; border-radius: 1px; background: ${barColor}"></span>
                     <span style="flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0">
                       <span style="font-weight: 700; font-size: 17px">${esc(title)}</span>
-                      <span style="font-size: 14px; color: #56626B">${esc(j.period || 'No period set')}</span>
+                      <span style="font-size: 14px; color: #56626B">${esc(j.period || 'No period set')}${j.location ? ` · ${esc(j.location)}` : ''}</span>
                     </span>
                     <span class="pill ${pillCls}">${pillText}</span>
                     <span aria-hidden="true" style="width: 20px; font-size: 20px; color: #56626B">${open ? '−' : '+'}</span>
@@ -1115,28 +1124,77 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
                 ${
                   open
                     ? `
-                  <div style="padding: 16px 20px 20px 56px; display: flex; flex-direction: column; gap: 16px; border-top: 1px solid #DCE2E5">
-                    <div class="grid2">
-                      <div class="field"><label>Role title</label><input class="inp" data-exp-field="role" data-exp-idx="${i}" value="${esc(j.role)}" /></div>
-                      <div class="field"><label>Company / Harbor</label><input class="inp" data-exp-field="company" data-exp-idx="${i}" value="${esc(j.company)}" /></div>
-                      <div class="field">
-                        <label>Port status</label>
-                        <select class="inp" data-exp-status="${i}">
-                          <option value="current" ${j.portStatus === 'current' ? 'selected' : ''}>Docked (Current role)</option>
-                          <option value="past" ${j.portStatus === 'past' ? 'selected' : ''}>Departed (Past role)</option>
-                          <option value="planned" ${j.portStatus === 'planned' ? 'selected' : ''}>Planned (Next stop)</option>
-                        </select>
+                  <div style="padding: 20px; display: flex; flex-direction: column; gap: 18px; border-top: 1px solid #DCE2E5">
+                    <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+                      <div style="flex: 0 0 112px; display: flex; flex-direction: column; gap: 8px">
+                        <span style="font-size: 14px; font-weight: 600; color: #3E4951">Company logo</span>
+                        <label class="img-drop" style="width: 112px; height: 112px; background: #FFFFFF">
+                          ${
+                            logoSrc
+                              ? `<img src="${esc(logoSrc)}" alt="${esc(j.company || j.role)} logo" style="object-fit: contain; padding: 8px; box-sizing: border-box" /><button type="button" class="img-drop-clear" data-exp-clear-logo="${i}" title="Remove logo">×</button>`
+                              : `<span style="padding: 10px; font-size: 12px">Upload logo</span>`
+                          }
+                          <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-exp-upload-logo="${i}" hidden />
+                        </label>
                       </div>
-                      <div class="field"><label>Period display label</label><input class="inp" data-exp-field="period" data-exp-idx="${i}" value="${esc(j.period)}" /></div>
-                      <div class="field"><label>Start month</label><input class="inp" type="month" data-exp-start="${i}" value="${esc(range.startDate)}" /></div>
-                      <div class="field"><label>End month</label><input class="inp" type="month" data-exp-end="${i}" value="${esc(range.endDate)}" ${j.portStatus !== 'past' ? 'disabled' : ''} /></div>
+                      <div class="grid2" style="flex: 1 1 420px; min-width: 0">
+                        <div class="field"><label>Role title</label><input class="inp" data-exp-field="role" data-exp-idx="${i}" value="${esc(j.role)}" /></div>
+                        <div class="field"><label>Company / Harbor</label><input class="inp" data-exp-field="company" data-exp-idx="${i}" value="${esc(j.company)}" /></div>
+                        <div class="field">
+                          <label>Port status</label>
+                          <select class="inp" data-exp-status="${i}">
+                            <option value="current" ${j.portStatus === 'current' ? 'selected' : ''}>Docked (Current role)</option>
+                            <option value="past" ${j.portStatus === 'past' ? 'selected' : ''}>Departed (Past role)</option>
+                            <option value="planned" ${j.portStatus === 'planned' ? 'selected' : ''}>Planned (Next stop)</option>
+                          </select>
+                        </div>
+                        <div class="field"><label>Period display label</label><input class="inp" data-exp-field="period" data-exp-idx="${i}" value="${esc(j.period)}" /></div>
+                        <div class="field"><label>Start month</label><input class="inp" type="month" data-exp-start="${i}" value="${esc(range.startDate)}" /></div>
+                        <div class="field"><label>End month</label><input class="inp" type="month" data-exp-end="${i}" value="${esc(range.endDate)}" ${j.portStatus !== 'past' ? 'disabled' : ''} /></div>
+                        <div class="field"><label>Location</label><input class="inp" data-exp-field="location" data-exp-idx="${i}" value="${esc(j.location || '')}" placeholder="Ho Chi Minh City, Vietnam" /></div>
+                        <div class="field"><label>Company website URL</label><input class="inp" data-exp-field="companyUrl" data-exp-idx="${i}" value="${esc(j.companyUrl || '')}" placeholder="https://..." /></div>
+                      </div>
                     </div>
+
+                    <div class="field">
+                      <label>Company &amp; team overview</label>
+                      <textarea class="inp" style="min-height: 84px" data-exp-field="companyAbout" data-exp-idx="${i}" placeholder="Context about the company, team, or scope shown inside the port detail modal.">${esc(j.companyAbout || '')}</textarea>
+                    </div>
+
                     <div class="field">
                       <label>Highlights &amp; accomplishments</label>
                       <textarea class="inp" data-exp-bullets="${i}">${esc((j.bullets || []).join('\n'))}</textarea>
-                      <span class="hint">Each line renders as one bullet point on the port card.</span>
+                      <span class="hint">Each line renders as one bullet point on the port card and in the detail modal.</span>
                     </div>
-                    <div style="display: flex; justify-content: space-between; gap: 10px">
+
+                    <div class="field">
+                      <label>Technologies &amp; stack (comma separated)</label>
+                      <input class="inp" data-exp-tags="${i}" value="${esc((j.tags || []).join(', '))}" placeholder="Kubernetes, RKE2, Jenkins, VictoriaMetrics" />
+                    </div>
+
+                    <div class="field">
+                      <label>Experience photos (up to 4 images)</label>
+                      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px">
+                        ${[0, 1, 2, 3]
+                          .map((slot) => {
+                            const m = j.media?.[slot];
+                            const src = safeMediaSrc(m?.src);
+                            return `
+                              <label class="img-drop" style="width: 100%; aspect-ratio: 4 / 3">
+                                ${
+                                  src
+                                    ? `<img src="${esc(src)}" alt="Experience photo ${slot + 1}" /><button type="button" class="img-drop-clear" data-exp-clear-img="${i}:${slot}" title="Remove photo">×</button>`
+                                    : `<span style="font-size: 13px; padding: 6px">${slot === 0 ? 'Main photo' : `Photo ${slot + 1}`}</span>`
+                                }
+                                <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-exp-upload-img="${i}:${slot}" hidden />
+                              </label>
+                            `;
+                          })
+                          .join('')}
+                      </div>
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between; gap: 10px; padding-top: 8px; border-top: 1px solid #DCE2E5">
                       <button type="button" class="adm-btn adm-btn-danger" data-exp-del="${i}">Delete port</button>
                       <button type="button" class="adm-btn adm-btn-ink" data-exp-save="${i}">Save</button>
                     </div>
@@ -1156,6 +1214,10 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
         id: uid(),
         role: 'New Role',
         company: 'Organization',
+        location: '',
+        companyLogo: '',
+        companyUrl: '',
+        companyAbout: '',
         startDate: '2026-01',
         endDate: '',
         period: '01/2026 — Present',
@@ -1163,6 +1225,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
         portStatus: 'current',
         bullets: ['Key accomplishment or responsibility'],
         tags: [],
+        media: [],
       });
       activeExpIndex = 0;
       markDirty(true);
@@ -1191,10 +1254,10 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
       });
     });
 
-    panelEl.querySelectorAll<HTMLInputElement>('[data-exp-field]').forEach((inp) => {
+    panelEl.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('[data-exp-field]').forEach((inp) => {
       inp.addEventListener('input', () => {
         const idx = Number(inp.dataset.expIdx);
-        const key = inp.dataset.expField as 'role' | 'company' | 'period';
+        const key = inp.dataset.expField as 'role' | 'company' | 'period' | 'location' | 'companyUrl' | 'companyAbout';
         stateData.experience[idx][key] = inp.value;
         markDirty(true);
       });
@@ -1231,6 +1294,80 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
         const idx = Number(ta.dataset.expBullets);
         stateData.experience[idx].bullets = ta.value.split('\n').map((l) => l.trim()).filter(Boolean);
         markDirty(true);
+      });
+    });
+
+    panelEl.querySelectorAll<HTMLInputElement>('[data-exp-tags]').forEach((inp) => {
+      inp.addEventListener('input', () => {
+        const idx = Number(inp.dataset.expTags);
+        stateData.experience[idx].tags = inp.value.split(',').map((t) => t.trim()).filter(Boolean);
+        markDirty(true);
+      });
+    });
+
+    panelEl.querySelectorAll<HTMLInputElement>('[data-exp-upload-logo]').forEach((inp) => {
+      inp.addEventListener('change', async () => {
+        const idx = Number(inp.dataset.expUploadLogo);
+        const file = inp.files?.[0];
+        if (!file) return;
+        try {
+          showToast('Uploading company logo...');
+          stateData.experience[idx].companyLogo = await processAndUploadImage(file, 'media', 400);
+          markDirty(true);
+          renderExperience();
+          showToast('Company logo ready — click Save changes to publish');
+        } catch (err: any) {
+          showToast(`Upload blocked: ${err?.message || 'Invalid image'}`);
+        }
+      });
+    });
+
+    panelEl.querySelectorAll<HTMLButtonElement>('[data-exp-clear-logo]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const idx = Number(btn.dataset.expClearLogo);
+        stateData.experience[idx].companyLogo = '';
+        markDirty(true);
+        renderExperience();
+      });
+    });
+
+    panelEl.querySelectorAll<HTMLInputElement>('[data-exp-upload-img]').forEach((inp) => {
+      inp.addEventListener('change', async () => {
+        const [idxStr, slotStr] = (inp.dataset.expUploadImg || '').split(':');
+        const idx = Number(idxStr);
+        const slot = Number(slotStr);
+        const file = inp.files?.[0];
+        if (!file) return;
+        try {
+          showToast('Uploading experience photo...');
+          const url = await processAndUploadImage(file, 'media', 1400);
+          const item = stateData.experience[idx];
+          const list = [...(item.media || [])];
+          list[slot] = { src: url, caption: `${item.company || item.role} photo ${slot + 1}` };
+          item.media = list.filter((m) => Boolean(m?.src));
+          markDirty(true);
+          renderExperience();
+          showToast('Experience photo uploaded');
+        } catch (err: any) {
+          showToast(`Upload blocked: ${err?.message || 'Invalid image'}`);
+        }
+      });
+    });
+
+    panelEl.querySelectorAll<HTMLButtonElement>('[data-exp-clear-img]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const [idxStr, slotStr] = (btn.dataset.expClearImg || '').split(':');
+        const idx = Number(idxStr);
+        const slot = Number(slotStr);
+        if (Array.isArray(stateData.experience[idx].media)) {
+          stateData.experience[idx].media!.splice(slot, 1);
+        }
+        markDirty(true);
+        renderExperience();
       });
     });
 
@@ -1445,7 +1582,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
 
     panelEl.innerHTML = `
       <div class="sec" style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
-        <div class="card" style="flex: 1 1 320px; min-width: 0">
+        <div class="card" style="flex: 1 1 300px; max-width: 380px; min-width: 0">
           <div class="ch">
             <h3>Project Containers</h3>
             <button type="button" id="btn-add-proj" class="adm-btn adm-btn-ink" style="min-height: 36px">Add</button>
@@ -1472,7 +1609,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
         ${
           pj
             ? `
-          <div class="card" style="flex: 2 1 480px; min-width: 0">
+          <div class="card" style="flex: 3 1 560px; min-width: 0">
             <div class="ch">
               <h3>Edit ${esc(pj.title)}</h3>
               <label class="toggle" title="Max 3 projects can be pinned to Hero stack (${heroCount}/3 pinned)">
@@ -1818,7 +1955,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
 
     panelEl.innerHTML = `
       <div class="sec" style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
-        <div style="flex: 2 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+        <div style="flex: 3 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
           <button type="button" id="btn-back-blog" class="adm-btn adm-btn-ghost" style="align-self: flex-start; padding-left: 6px">← Back to articles</button>
           <input id="b-title" class="inp" aria-label="Article title" value="${esc(post.title)}" style="font-size: 26px; font-weight: 800; min-height: 58px; font-variation-settings: 'wdth' 88" />
           <div class="field">
@@ -1860,7 +1997,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
           }
         </div>
 
-        <div style="flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+        <div style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
           <div class="card">
             <div class="ch">
               <h3>Publish</h3>

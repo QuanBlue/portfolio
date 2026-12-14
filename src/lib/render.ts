@@ -180,7 +180,7 @@ export function renderCargoManifest(skills: Skill[]): string {
     .join('');
 }
 
-function sortExperienceForVoyage(items: ExperienceItem[]): ExperienceItem[] {
+export function sortExperienceForVoyage(items: ExperienceItem[]): ExperienceItem[] {
   // Planned stays at the far right end; past ports lead into current docked port
   const past = items.filter((e) => e.portStatus === 'past');
   const current = items.filter((e) => e.portStatus === 'current');
@@ -189,34 +189,63 @@ function sortExperienceForVoyage(items: ExperienceItem[]): ExperienceItem[] {
   return [...past.slice().reverse(), ...current, ...planned];
 }
 
+function companyInitials(company: string, role: string): string {
+  const src = String(company || role || 'TQ').trim();
+  const words = src.split(/[\s.,/-]+/).filter(Boolean);
+  if (words.length >= 2) {
+    return `${words[0][0] || ''}${words[1][0] || ''}`.toUpperCase();
+  }
+  return src.slice(0, 2).toUpperCase() || 'TQ';
+}
+
 export function renderVoyageMap(experience: ExperienceItem[], shipName = 'QUAN 03'): string {
   const ordered = sortExperienceForVoyage(experience);
-  const ports = ordered.length > 0 ? ordered : [];
-  const total = Math.max(1, ports.length);
+  const sailed = ordered.filter((e) => e.portStatus !== 'planned');
+  const planned = ordered.filter((e) => e.portStatus === 'planned');
 
-  const portsHtml = ports
-    .map((pt, idx) => {
+  type VoyageStop = { when: string; name: string; kind: 'past' | 'now' | 'present' | 'next' };
+  const stops: VoyageStop[] = sailed.map((pt) => ({
+    when: (pt.period || '').split(/[─—–-]/)[0]?.trim() || pt.period || '',
+    name: pt.company || pt.role,
+    kind: pt.portStatus === 'current' ? 'now' : 'past',
+  }));
+
+  const presentIdx = stops.length;
+  stops.push({ when: 'Present', name: 'Now', kind: 'present' });
+
+  for (const pt of planned) {
+    stops.push({
+      when: 'Upcoming',
+      name: pt.company || pt.role || 'Next stop',
+      kind: 'next',
+    });
+  }
+
+  const total = Math.max(1, stops.length);
+  const voyageMax = total > 1 ? presentIdx / (total - 1) : 1;
+
+  const portsHtml = stops
+    .map((stop, idx) => {
       const pct = total === 1 ? 50 : 10 + (idx / (total - 1)) * 80;
-      const cls = pt.portStatus === 'current' ? 'now' : pt.portStatus === 'planned' ? 'next' : '';
-      const shortWhen = pt.portStatus === 'planned' ? 'Upcoming' : (pt.period || '').split(/[─—–-]/)[0]?.trim() || pt.period || '';
-      const name = pt.portStatus === 'planned' ? (pt.company || pt.role || 'Next stop') : (pt.company || pt.role);
-      const edgeStyle = idx === 0 && total > 1
-        ? 'transform: none; left: -12px;'
-        : idx === total - 1 && total > 1
-          ? 'transform: translateX(-100%); left: 12px;'
-          : '';
+      const cls = stop.kind === 'past' ? '' : stop.kind;
+      const edgeStyle =
+        idx === 0 && total > 1
+          ? 'transform: none; left: -12px; text-align: left;'
+          : idx === total - 1 && total > 1
+            ? 'transform: translateX(-100%); left: 12px; text-align: right;'
+            : '';
       return `
-        <div class="voyage-port" style="left: ${pct.toFixed(1)}%">
-          <span class="voyage-when" style="${edgeStyle}">${esc(shortWhen)}</span>
+        <div class="voyage-port ${stop.kind === 'present' ? 'is-present' : ''}" style="left: ${pct.toFixed(1)}%">
+          <span class="voyage-when" style="${edgeStyle}">${esc(stop.when)}</span>
           <span class="bollard ${cls}"></span>
-          <span class="voyage-name" style="${edgeStyle}">${esc(name)}</span>
+          <span class="voyage-name" style="${edgeStyle}">${esc(stop.name)}</span>
         </div>
       `;
     })
     .join('');
 
   return `
-    <div class="tl-wrap voyage">
+    <div class="tl-wrap voyage" style="--voyage-max: ${voyageMax.toFixed(4)}">
       <div class="voyage-line" aria-hidden="true"></div>
       <div class="trail" aria-hidden="true"></div>
       ${portsHtml}
@@ -275,22 +304,196 @@ export function renderExperienceCards(experience: ExperienceItem[]): string {
 
       const title = j.company ? `${j.role}, ${j.company}` : j.role;
       const bulletsHtml = (j.bullets || []).map((b) => `<li>${esc(b)}</li>`).join('');
+      const logoSrc = safeMediaSrc(j.companyLogo);
+      const initials = companyInitials(j.company, j.role);
+      const logoHtml = logoSrc
+        ? `<img src="${esc(logoSrc)}" alt="${esc(j.company || j.role)} logo" class="jobcard-logo" loading="lazy" />`
+        : `<span class="jobcard-logo-fallback stencil" aria-hidden="true">${esc(initials)}</span>`;
+      const metaWhen = [j.period || (isPlanned ? 'Upcoming' : ''), j.location].filter(Boolean).join(' · ');
+      const tagsHtml = (j.tags || []).slice(0, 4).map((t) => `<span class="jobcard-tag">${esc(t)}</span>`).join('');
+      const photoCount = (j.media || []).filter((m) => Boolean(safeMediaSrc(m?.src))).length;
 
       return `
-        <article class="rise jobcard" style="transition-delay: ${delay}; border: ${border}">
+        <article class="rise jobcard jobcard-clickable" data-open-experience="${esc(j.id)}" style="transition-delay: ${delay}; border: ${border}">
           <div class="jobcard-head" style="background-color: ${headerBg}; color: ${headerInk}">
             <span class="jobcard-port">Port ${idx + 1}</span>
             <span class="jobcard-badge">${badge}</span>
           </div>
           <div class="jobcard-body">
-            <span class="jobcard-when">${esc(j.period || (isPlanned ? 'Upcoming' : ''))}</span>
-            <h3 class="jobcard-title">${esc(title)}</h3>
+            <div class="jobcard-top">
+              ${logoHtml}
+              <div class="jobcard-meta-head">
+                ${metaWhen ? `<span class="jobcard-when">${esc(metaWhen)}</span>` : ''}
+                <h3 class="jobcard-title">${esc(title)}</h3>
+              </div>
+            </div>
             ${bulletsHtml ? `<ul class="jobcard-points">${bulletsHtml}</ul>` : ''}
+            ${tagsHtml ? `<div class="jobcard-tags">${tagsHtml}</div>` : ''}
+            <div class="jobcard-foot">
+              <button type="button" class="jobcard-more" data-open-experience="${esc(j.id)}">View details →</button>
+              ${photoCount > 0 ? `<span class="jobcard-photos-badge">${photoCount} ${photoCount === 1 ? 'photo' : 'photos'}</span>` : ''}
+            </div>
           </div>
         </article>
       `;
     })
     .join('');
+}
+
+export function renderExperienceModalContent(exp: ExperienceItem, portNumber: number): string {
+  const isCurrent = exp.portStatus === 'current';
+  const isPlanned = exp.portStatus === 'planned';
+  const theme = isCurrent
+    ? { bg: '#C99700', dark: '#8C6A00', ink: '#1B232B', badge: 'Docked · Current role', statusColor: '#2F6B5E' }
+    : isPlanned
+      ? { bg: '#2F6B5E', dark: '#1D463D', ink: '#FFFFFF', badge: 'Planned · Next stop', statusColor: '#56626B' }
+      : { bg: '#24527A', dark: '#153450', ink: '#FFFFFF', badge: 'Departed · Past role', statusColor: '#24527A' };
+
+  const portLabel = `PORT ${String(Math.max(1, portNumber)).padStart(2, '0')} · ${theme.badge}`;
+  const logoSrc = safeMediaSrc(exp.companyLogo);
+  const initials = companyInitials(exp.company, exp.role);
+
+  const headLogoHtml = logoSrc
+    ? `<img src="${esc(logoSrc)}" alt="${esc(exp.company || exp.role)} logo" class="mhead-logo" />`
+    : `<span class="mhead-logo mhead-logo-fallback stencil" aria-hidden="true">${esc(initials)}</span>`;
+
+  const validMedia = (exp.media || [])
+    .map((m) => ({ src: safeMediaSrc(m.src), caption: m.caption || exp.company || exp.role }))
+    .filter((m) => Boolean(m.src))
+    .slice(0, 4);
+
+  let visualHtml = '';
+  if (validMedia.length > 0) {
+    const heroImg = validMedia[0];
+    const thumbs = validMedia
+      .map(
+        (m, idx) => `
+          <button type="button" class="mgal-thumb ${idx === 0 ? 'on' : ''}" data-modal-thumb="${esc(m.src)}" data-modal-alt="${esc(m.caption)}" aria-label="View photo ${idx + 1}">
+            <img src="${esc(m.src)}" alt="${esc(m.caption)}" loading="lazy" />
+          </button>
+        `,
+      )
+      .join('');
+    visualHtml = `
+      <div class="mgallery">
+        <div class="mgal-hero">
+          <img id="modal-hero-img" src="${esc(heroImg.src)}" alt="${esc(heroImg.caption)}" />
+        </div>
+        ${validMedia.length > 1 ? thumbs : ''}
+      </div>
+    `;
+  } else {
+    const placardLogo = logoSrc
+      ? `<img src="${esc(logoSrc)}" alt="${esc(exp.company || exp.role)} logo" class="exp-placard-logo" />`
+      : `<span class="exp-placard-emblem stencil" aria-hidden="true">${esc(initials)}</span>`;
+    visualHtml = `
+      <div class="exp-modal-placard" style="--c: ${theme.bg}; --ink: ${theme.ink}">
+        <div class="exp-placard-top">
+          <span class="code">${esc(portLabel)}</span>
+          ${exp.location ? `<span class="exp-placard-loc">${esc(exp.location)}</span>` : ''}
+        </div>
+        <div class="exp-placard-center">
+          ${placardLogo}
+          <div class="exp-placard-titles">
+            <span class="stencil exp-placard-company">${esc(exp.company || exp.role)}</span>
+            <span class="exp-placard-role">${esc(exp.role)} · ${esc(exp.period || 'Present')}</span>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  const metaRows: Array<{ k: string; v: string }> = [
+    { k: 'Company / Harbor', v: exp.company || '—' },
+    { k: 'Role / Position', v: exp.role },
+    { k: 'Duration', v: exp.period || (isCurrent ? 'Present' : '—') },
+  ];
+  if (exp.location) {
+    metaRows.push({ k: 'Location', v: exp.location });
+  }
+
+  const metaGridHtml = `
+    <dl class="exp-meta-grid">
+      ${metaRows
+        .map(
+          (row) => `
+          <div class="exp-meta-item">
+            <dt>${esc(row.k)}</dt>
+            <dd>${esc(row.v)}</dd>
+          </div>
+        `,
+        )
+        .join('')}
+    </dl>
+  `;
+
+  const companyUrl = safeHref(exp.companyUrl);
+  const linksHtml = companyUrl
+    ? `<div class="mlinks"><a class="mlink" href="${esc(companyUrl)}" target="_blank" rel="noopener noreferrer"><span class="mlk">Company website</span><span class="mlv">${esc(companyUrl.replace(/^https?:\/\//i, ''))}</span></a></div>`
+    : '';
+
+  const aboutHtml = exp.companyAbout
+    ? `
+      <div>
+        <p class="minfo-label">About ${esc(exp.company || 'the role')}</p>
+        <p class="minfo-desc">${esc(exp.companyAbout)}</p>
+      </div>
+    `
+    : '';
+
+  const bulletsHtml = (exp.bullets || []).length
+    ? `
+      <div>
+        <p class="minfo-label">Responsibilities &amp; highlights</p>
+        <ul class="minfo-list">
+          ${exp.bullets.map((b) => `<li>${esc(b)}</li>`).join('')}
+        </ul>
+      </div>
+    `
+    : '';
+
+  const tagsHtml = (exp.tags || []).length
+    ? `
+      <div>
+        <p class="minfo-label">Technologies &amp; tools</p>
+        <div class="minfo-chips">
+          ${exp.tags!.map((t) => `<span class="chipx">${esc(t)}</span>`).join('')}
+        </div>
+      </div>
+    `
+    : '';
+
+  return `
+    <div class="mdoor ml" style="background-color: ${theme.bg}; border-color: ${theme.dark}"></div>
+    <div class="mdoor mr" style="background-color: ${theme.bg}; border-color: ${theme.dark}"></div>
+    <div class="mhead" style="background-color: ${theme.bg}; color: ${theme.ink}; border-color: ${theme.dark}">
+      <div class="mhead-brand">
+        ${headLogoHtml}
+        <div class="mhead-title-wrap">
+          <span class="mhead-code">${esc(portLabel)}</span>
+          <h2 id="modal-project-title" class="stencil mhead-title">${esc(exp.role)}</h2>
+          ${exp.company ? `<span class="mhead-sub">${esc(exp.company)}${exp.period ? ` · ${esc(exp.period)}` : ''}</span>` : ''}
+        </div>
+      </div>
+      <button type="button" id="modal-close-btn" class="mclose" style="color: ${theme.ink}; border-color: ${theme.ink}" aria-label="Close experience details">Close</button>
+    </div>
+    <div class="mbody">
+      <div class="mleft">
+        ${visualHtml}
+        ${metaGridHtml}
+        ${linksHtml}
+      </div>
+      <div class="minfo">
+        <span class="minfo-status" style="color: ${theme.statusColor}">
+          <span class="minfo-status-sq" style="background: ${theme.statusColor}"></span>
+          ${esc(theme.badge)}
+        </span>
+        ${aboutHtml}
+        ${bulletsHtml}
+        ${tagsHtml}
+      </div>
+    </div>
+  `;
 }
 
 export function renderProjectCards(projects: Project[]): string {
@@ -302,34 +505,31 @@ export function renderProjectCards(projects: Project[]): string {
     .map((p, idx) => {
       const pal = CONTAINER_PALETTE[p.color] || CONTAINER_PALETTE.navy;
       const delay = (idx * 0.12).toFixed(2) + 's';
-      const statusColor = p.status === 'Running' ? '#2F6B5E' : p.status === 'Paused' ? '#56626B' : '#A6402B';
-      const primaryUrl = safeHref(p.websiteUrl || p.link);
-      const primaryLabel = p.websiteUrl
-        ? p.websiteUrl.replace(/^https?:\/\//i, '').replace(/\/$/, '')
-        : p.link
-          ? p.link.replace(/^https?:\/\//i, '').replace(/\/$/, '')
-          : '';
+      const code = p.containerCode || generateIsoContainerCode('TQDU', p.id);
+      const statusTone = p.status === 'Running' ? 'running' : p.status === 'Paused' ? 'paused' : 'dev';
+      const tagsHtml = (p.tags || []).map((t) => `<span class="proj-tag">${esc(t)}</span>`).join('');
 
       return `
-        <article id="p-${esc(p.id)}" class="proj load" style="transition-delay: ${delay}; --c: ${pal.bg}">
+        <article id="p-${esc(p.id)}" class="proj load" style="transition-delay: ${delay}; --c: ${pal.bg}; --ink: ${pal.ink}">
           <span class="stripe" aria-hidden="true" style="background-color: ${pal.bg}"></span>
           <div class="proj-inner">
             <div class="proj-main">
+              <div class="proj-meta-top">
+                <span class="proj-iso mono">${esc(code)}</span>
+                <span class="proj-status-pill is-${statusTone}">
+                  <span class="proj-status-dot" aria-hidden="true"></span>
+                  ${esc(p.status)}
+                </span>
+              </div>
               <div class="proj-title-row">
                 <h3 class="pname stencil">${esc(p.title)}</h3>
-                <span class="proj-status" style="color: ${statusColor}">${esc(p.status)}</span>
               </div>
               <p class="proj-desc">${esc(p.shortDesc || p.description)}</p>
             </div>
             <div class="proj-side">
-              <span class="proj-tags">${esc((p.tags || []).join(', '))}</span>
+              <div class="proj-tag-list">${tagsHtml}</div>
               <div class="proj-actions">
-                <button type="button" class="morebtn" data-open-project="${esc(p.id)}">View details</button>
-                ${
-                  primaryUrl
-                    ? `<a href="${esc(primaryUrl)}" target="_blank" rel="noopener noreferrer" class="proj-link">${esc(primaryLabel)}</a>`
-                    : ''
-                }
+                <button type="button" class="morebtn" data-open-project="${esc(p.id)}">View details →</button>
               </div>
             </div>
           </div>

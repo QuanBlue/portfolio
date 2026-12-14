@@ -78,6 +78,11 @@ export interface ExperienceItem {
   portStatus: PortStatus;
   bullets: string[];
   tags?: string[];
+  companyLogo?: string;
+  companyUrl?: string;
+  companyAbout?: string;
+  location?: string;
+  media?: ProjectMedia[];
 }
 
 export interface EducationItem {
@@ -262,6 +267,9 @@ export const defaultPortfolioData: PortfolioData = {
       id: 'viettel-devops',
       role: 'DevOps Engineer',
       company: 'Viettel',
+      location: 'Ho Chi Minh City, Vietnam',
+      companyLogo: '',
+      companyAbout: 'Operating mission-critical telecommunications & enterprise SaaS infrastructure with high-availability Kubernetes clusters and automated delivery pipelines.',
       startDate: '2025-07',
       endDate: '',
       period: '07/2025 ─ Present',
@@ -274,11 +282,15 @@ export const defaultPortfolioData: PortfolioData = {
         'Operate CDC data pipelines streaming MariaDB changes via Debezium and Kafka Connect into Apache Doris.',
       ],
       tags: ['Kubernetes', 'RKE2', 'Jenkins', 'VictoriaMetrics'],
+      media: [],
     },
     {
       id: 'sysadmin-previous',
       role: 'Junior System Administrator',
       company: 'Enterprise Infrastructure',
+      location: 'Ho Chi Minh City, Vietnam',
+      companyLogo: '',
+      companyAbout: 'Core server operations, bare-metal provisioning, Linux hardening, and internal CI/CD platform support.',
       startDate: '2024-01',
       endDate: '2025-06',
       period: '01/2024 ─ 06/2025',
@@ -289,11 +301,15 @@ export const defaultPortfolioData: PortfolioData = {
         'Maintained Linux hosts, TLS lifecycle, and CI/CD runners for internal engineering teams.',
       ],
       tags: ['Linux', 'Ansible', 'HAProxy', 'Docker'],
+      media: [],
     },
     {
       id: 'next-port',
       role: 'Next Voyage',
       company: 'Upcoming Milestones',
+      location: 'Open Source & Community',
+      companyLogo: '',
+      companyAbout: 'Continuing open-source Kubernetes tooling and sharing production DevOps lessons through technical writing.',
       startDate: '',
       endDate: '',
       period: 'Upcoming',
@@ -304,6 +320,7 @@ export const defaultPortfolioData: PortfolioData = {
         'Publish deep-dive engineering field notes consistently on thanhquan.dev/blog.',
       ],
       tags: ['Open Source', 'Kubernetes', 'Writing'],
+      media: [],
     },
   ],
   education: [
@@ -496,6 +513,14 @@ function normalizeExperienceList(list: unknown[], fallback: ExperienceItem[]): E
     } else if (/upcoming|sắp tới|planned|next/i.test(`${item.period ?? ''} ${item.role ?? ''}`)) {
       portStatus = 'planned';
     }
+    const rawMedia = Array.isArray(item.media) ? item.media : [];
+    const media: ProjectMedia[] = rawMedia
+      .map((m) => ({
+        src: String((m as Partial<ProjectMedia>)?.src || ''),
+        caption: (m as Partial<ProjectMedia>)?.caption ? String((m as Partial<ProjectMedia>).caption) : undefined,
+      }))
+      .filter((m) => Boolean(m.src));
+
     return {
       id: String(item.id || `exp-${i + 1}`),
       role: String(item.role || 'Engineer'),
@@ -507,6 +532,11 @@ function normalizeExperienceList(list: unknown[], fallback: ExperienceItem[]): E
       portStatus,
       bullets: Array.isArray(item.bullets) ? item.bullets.map((b) => String(b)).filter(Boolean) : [],
       tags: Array.isArray(item.tags) ? item.tags.map((t) => String(t)).filter(Boolean) : [],
+      companyLogo: item.companyLogo ? String(item.companyLogo) : undefined,
+      companyUrl: item.companyUrl ? String(item.companyUrl) : undefined,
+      companyAbout: item.companyAbout ? String(item.companyAbout) : undefined,
+      location: item.location ? String(item.location) : undefined,
+      media: media.length > 0 ? media : [],
     };
   });
 }

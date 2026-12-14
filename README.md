@@ -1,6 +1,6 @@
 <h1 align="center">
   <br />
-  <img src="./public/favicon.svg" alt="thanhquan.dev container mark" width="76" />
+  <img src="./public/logo.svg" alt="thanhquan.dev container yard emblem" width="92" />
   <br />
   <b>thanhquan.dev — Container Yard Portfolio &amp; Blog</b>
 </h1>
@@ -21,6 +21,7 @@
   <b>
     <a href="https://thanhquan.dev">Live Site</a> •
     <a href="https://thanhquan.dev/blog/">Engineering Blog</a> •
+    <a href="./docs/brand/brand_identity_kit.html">Brand Identity Kit</a> •
     <a href="https://thanhquan.dev/rss.xml">RSS Feed</a> •
     <a href="./docs/custom_domain_setup.md">Custom Domain Guide</a>
   </b>

@@ -1,0 +1,63 @@
+---
+interface Props {
+  size?: number;
+  variant?: 'primary' | 'favicon' | 'mono';
+  class?: string;
+}
+
+const { size = 32, variant = 'favicon', class: className = '' } = Astro.props;
+---
+
+{variant === 'primary' && (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 512 512"
+    width={size}
+    height={size}
+    class={className}
+    aria-hidden="true"
+  >
+    <rect x="16" y="16" width="480" height="480" rx="104" fill="#1B232B" />
+    <path fill="#FFFFFF" d="M 92 144 H 236 V 192 H 188 V 368 H 140 V 192 H 92 Z" />
+    <path fill="#FFFFFF" fill-rule="evenodd" d="M 280 144 H 392 Q 408 144 408 160 V 352 Q 408 368 392 368 H 280 Q 264 368 264 352 V 160 Q 264 144 280 144 Z M 312 192 V 320 H 360 V 192 Z" />
+    <polygon points="340,304 384,304 424,368 380,368" fill="#E8B10A" stroke="#1B232B" stroke-width="20" stroke-linejoin="miter" paint-order="stroke fill" />
+  </svg>
+)}
+
+{variant === 'favicon' && (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 64 64"
+    width={size}
+    height={size}
+    class={className}
+    aria-hidden="true"
+  >
+    <rect x="0" y="0" width="64" height="64" rx="14" fill="#1B232B" />
+    <path fill="#FFFFFF" d="M 11.5 18 H 29.5 V 24 H 23.5 V 46 H 17.5 V 24 H 11.5 Z" />
+    <path fill="#FFFFFF" fill-rule="evenodd" d="M 35 18 H 49 Q 51 18 51 20 V 44 Q 51 46 49 46 H 35 Q 33 46 33 44 V 20 Q 33 18 35 18 Z M 39 24 V 40 H 45 V 24 Z" />
+    <polygon points="42.5,38 48,38 53,46 47.5,46" fill="#E8B10A" stroke="#1B232B" stroke-width="2.4" stroke-linejoin="miter" paint-order="stroke fill" />
+  </svg>
+)}
+
+{variant === 'mono' && (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 512 512"
+    width={size}
+    height={size}
+    class={className}
+    aria-hidden="true"
+  >
+    <defs>
+      <mask id="tq-mono-cut-inline">
+        <rect width="512" height="512" fill="#FFFFFF" />
+        <polygon points="340,304 384,304 424,368 380,368" fill="#000000" stroke="#000000" stroke-width="22" stroke-linejoin="miter" />
+      </mask>
+    </defs>
+    <rect x="28" y="28" width="456" height="456" rx="96" fill="none" stroke="currentColor" stroke-width="24" />
+    <path fill="currentColor" d="M 92 144 H 236 V 192 H 188 V 368 H 140 V 192 H 92 Z" />
+    <path fill="currentColor" fill-rule="evenodd" mask="url(#tq-mono-cut-inline)" d="M 280 144 H 392 Q 408 144 408 160 V 352 Q 408 368 392 368 H 280 Q 264 368 264 352 V 160 Q 264 144 280 144 Z M 312 192 V 320 H 360 V 192 Z" />
+    <polygon points="340,304 384,304 424,368 380,368" fill="currentColor" />
+  </svg>
+)}

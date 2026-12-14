@@ -219,6 +219,7 @@ const jsonLd = [
 <script type="application/json" id="home-blog-bootstrap" set:html={safeJsonLd({ repoPosts, staticSlugs })} />
 
 <script>
+  import { portfolioData, type BlogPostItem, type ExperienceItem, type PortfolioData, type Project } from '../data/portfolio';
   import { loadLiveData } from '../lib/store';
   import { mergeHybridBlogPosts } from '../lib/blog-hybrid';
   import {
@@ -230,15 +231,16 @@ const jsonLd = [
     renderCrewSeal,
     renderEducationTags,
     renderExperienceCards,
+    renderExperienceModalContent,
     renderHeroContainerStack,
     renderHeroSocials,
     renderHomeLatestPosts,
     renderProjectCards,
     renderProjectModalContent,
     renderVoyageMap,
+    sortExperienceForVoyage,
   } from '../lib/render';
   import { esc, safeHref, safeMediaSrc } from '../lib/sanitize';
-  import type { BlogPostItem, PortfolioData, Project } from '../data/portfolio';
 
   const bootstrap = (() => {
     try {
@@ -256,7 +258,7 @@ const jsonLd = [
   const root = document.getElementById('page-root');
   if (root) root.classList.add('js');
 
-  let currentData: PortfolioData | null = null;
+  let currentData: PortfolioData = portfolioData;
   let lastFocus: HTMLElement | null = null;
   let io: IntersectionObserver | null = null;
 
@@ -362,18 +364,15 @@ const jsonLd = [
     });
   }
 
-  // Project Detail Modal
+  // Project & Experience Detail Modal
   const modal = document.getElementById('project-modal');
   const modalPanel = document.getElementById('modal-panel');
   const backdropClose = document.getElementById('modal-backdrop-close');
 
-  function openProjectModal(projectId: string) {
-    if (!modal || !modalPanel || !currentData) return;
-    const proj = (currentData.projects || []).find((p: Project) => p.id === projectId);
-    if (!proj) return;
-
+  function presentModal(html: string, fallbackAlt: string) {
+    if (!modal || !modalPanel) return;
     lastFocus = document.activeElement as HTMLElement | null;
-    modalPanel.innerHTML = renderProjectModalContent(proj);
+    modalPanel.innerHTML = html;
     modal.hidden = false;
     document.body.style.overflow = 'hidden';
 
@@ -393,12 +392,28 @@ const jsonLd = [
         const safeThumb = safeMediaSrc(btn.dataset.modalThumb);
         if (heroImg && safeThumb) {
           heroImg.src = safeThumb;
-          heroImg.alt = btn.dataset.modalAlt || proj.title;
+          heroImg.alt = btn.dataset.modalAlt || fallbackAlt;
         }
         modalPanel.querySelectorAll('.mgal-thumb').forEach((t) => t.classList.remove('on'));
         btn.classList.add('on');
       });
     });
+  }
+
+  function openProjectModal(projectId: string) {
+    if (!currentData) return;
+    const proj = (currentData.projects || []).find((p: Project) => p.id === projectId);
+    if (!proj) return;
+    presentModal(renderProjectModalContent(proj), proj.title);
+  }
+
+  function openExperienceModal(expId: string) {
+    if (!currentData) return;
+    const ordered = sortExperienceForVoyage(currentData.experience || []);
+    const idx = ordered.findIndex((e: ExperienceItem) => e.id === expId);
+    if (idx === -1) return;
+    const exp = ordered[idx];
+    presentModal(renderExperienceModalContent(exp, idx + 1), exp.company || exp.role);
   }
 
   function closeProjectModal() {
@@ -418,11 +433,25 @@ const jsonLd = [
   });
 
   document.addEventListener('click', (e) => {
-    const trigger = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-open-project]');
-    if (!trigger) return;
-    e.preventDefault();
-    const id = trigger.getAttribute('data-open-project');
-    if (id) openProjectModal(id);
+    const target = e.target as HTMLElement | null;
+    if (!target) return;
+
+    const projTrigger = target.closest<HTMLElement>('[data-open-project]');
+    if (projTrigger) {
+      e.preventDefault();
+      const id = projTrigger.getAttribute('data-open-project');
+      if (id) openProjectModal(id);
+      return;
+    }
+
+    if (target.closest('a')) return;
+
+    const expTrigger = target.closest<HTMLElement>('[data-open-experience]');
+    if (expTrigger) {
+      e.preventDefault();
+      const id = expTrigger.getAttribute('data-open-experience');
+      if (id) openExperienceModal(id);
+    }
   });
 
   function hydrateHome(data: PortfolioData) {

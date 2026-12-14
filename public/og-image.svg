@@ -2,21 +2,28 @@
   <rect width="1200" height="630" fill="#E8ECEE"/>
   <rect width="1200" height="12" fill="#1B232B"/>
   <rect y="586" width="1200" height="44" fill="#1B232B"/>
-  <g font-family="Impact, Arial Black, sans-serif" font-weight="800" fill="#1B232B">
-    <text x="80" y="160" font-size="92" letter-spacing="-1">NGUYỄN</text>
-    <text x="80" y="250" font-size="92" letter-spacing="-1">THANH QUÂN</text>
-  </g>
-  <text x="80" y="316" font-family="system-ui, -apple-system, sans-serif" font-size="26" font-weight="600" fill="#3E4951">DevOps Engineer · Kubernetes · Jenkins CI/CD · Automation</text>
-  <text x="80" y="362" font-family="monospace" font-size="22" font-weight="700" fill="#24527A">thanhquan.dev</text>
 
-  <!-- Hoisted Blog Container -->
+  <g transform="translate(80 48) scale(0.875)">
+    <rect x="2" y="2" width="60" height="60" rx="13" fill="#1B232B"/>
+    <path fill="#FFFFFF" d="M 11.5 18 H 29.5 V 24 H 23.5 V 46 H 17.5 V 24 H 11.5 Z"/>
+    <path fill="#FFFFFF" fill-rule="evenodd" d="M 35 18 H 49 Q 51 18 51 20 V 44 Q 51 46 49 46 H 35 Q 33 46 33 44 V 20 Q 33 18 35 18 Z M 39 24 V 40 H 45 V 24 Z"/>
+    <polygon points="42.5,38 48,38 53,46 47.5,46" fill="#E8B10A" stroke="#1B232B" stroke-width="2.4" stroke-linejoin="miter" paint-order="stroke fill"/>
+  </g>
+  <text x="150" y="84" font-family="monospace" font-size="22" font-weight="700" fill="#24527A">thanhquan.dev</text>
+
+  <g font-family="Impact, Arial Black, sans-serif" font-weight="800" fill="#1B232B">
+    <text x="80" y="218" font-size="92" letter-spacing="-1">NGUYỄN</text>
+    <text x="80" y="308" font-size="92" letter-spacing="-1">THANH QUÂN</text>
+  </g>
+  <text x="80" y="372" font-family="system-ui, -apple-system, sans-serif" font-size="26" font-weight="600" fill="#3E4951">DevOps Engineer · Kubernetes · Jenkins CI/CD · Automation</text>
+  <text x="80" y="418" font-family="monospace" font-size="20" font-weight="700" fill="#56626B">CONTAINER YARD PORTFOLIO &amp; ENGINEERING BLOG</text>
+
   <line x1="780" y1="12" x2="780" y2="115" stroke="#1B232B" stroke-width="3"/>
   <rect x="680" y="115" width="200" height="10" rx="2" fill="#1B232B"/>
   <rect x="655" y="125" width="250" height="105" rx="4" fill="#C99700" stroke="#8C6A00" stroke-width="4"/>
   <text x="676" y="156" font-family="monospace" font-size="14" font-weight="700" fill="#1B232B">TQBU 000006 0</text>
   <text x="676" y="212" font-family="Impact, sans-serif" font-size="42" font-weight="800" fill="#1B232B">BLOG</text>
 
-  <!-- Stacked Project Containers -->
   <rect x="620" y="295" width="250" height="108" rx="4" fill="#A6402B" stroke="#6E2A1C" stroke-width="4"/>
   <text x="640" y="326" font-family="monospace" font-size="13" font-weight="700" fill="#FFFFFF">TQDU 202612 1</text>
   <text x="640" y="384" font-family="Impact, sans-serif" font-size="40" font-weight="800" fill="#FFFFFF">K9W</text>

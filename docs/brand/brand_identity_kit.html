@@ -1,259 +1,1457 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Quan DevOps - Brand Identity</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700;800&family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
-    <style>
-        body { background-color: #09090b; color: #e4e4e7; font-family: 'Inter', sans-serif; }
-        .font-mono { font-family: 'JetBrains Mono', monospace; }
-        .grid-bg {
-            background-size: 40px 40px;
-            background-image: linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
-                              linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
-        }
-        
-        /* Thumbnail scale helper */
-        .thumbnail-container {
-            width: 1200px;
-            height: 630px;
-            transform: scale(0.5);
-            transform-origin: top left;
-        }
-        @media (max-width: 768px) {
-            .thumbnail-container {
-                transform: scale(0.25);
-            }
-        }
-    </style>
-</head>
-<body class="p-4 md:p-10">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thanh Quân — Brand Identity Kit v3.0 (Container Yard)</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='0' y='0' width='64' height='64' rx='14' fill='%231B232B'/%3E%3Cpath fill='%23FFFFFF' d='M11.5 18H29.5V24H23.5V46H17.5V24H11.5Z'/%3E%3Cpath fill='%23FFFFFF' fill-rule='evenodd' d='M35 18H49Q51 18 51 20V44Q51 46 49 46H35Q33 46 33 44V20Q33 18 35 18ZM39 24V40H45V24Z'/%3E%3Cpolygon points='42.5,38 48,38 53,46 47.5,46' fill='%23E8B10A' stroke='%231B232B' stroke-width='2.4' stroke-linejoin='miter' paint-order='stroke fill'/%3E%3C/svg%3E" />
+  <style>
+    @font-face {
+      font-family: 'Archivo';
+      src: url('../../public/fonts/archivo-latin.woff2') format('woff2');
+      font-weight: 400 700;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Archivo';
+      src: url('../../public/fonts/archivo-vietnamese.woff2') format('woff2');
+      font-weight: 400 700;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Big Shoulders Stencil';
+      src: url('../../public/fonts/big-shoulders-stencil-latin.woff2') format('woff2');
+      font-weight: 700 800;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Big Shoulders Stencil';
+      src: url('../../public/fonts/big-shoulders-stencil-vietnamese.woff2') format('woff2');
+      font-weight: 700 800;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'JetBrains Mono';
+      src: url('../../public/fonts/jetbrains-mono-latin.woff2') format('woff2');
+      font-weight: 400 700;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'JetBrains Mono';
+      src: url('../../public/fonts/jetbrains-mono-vietnamese.woff2') format('woff2');
+      font-weight: 400 700;
+      font-display: swap;
+    }
 
-    <header class="mb-12 border-b border-zinc-800 pb-6 flex items-center justify-between">
+    :root {
+      --canvas: #E8ECEE;
+      --surface: #F3F5F6;
+      --card: #FFFFFF;
+      --ink: #1B232B;
+      --steel: #141A20;
+      --muted: #56626B;
+      --border: #B9C2C8;
+      --navy: #24527A;
+      --rust: #A6402B;
+      --teal: #2F6B5E;
+      --gold: #E8B10A;
+      --gold-deep: #C99700;
+      --purple: #6E4B7E;
+      --font-sans: 'Archivo', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-stencil: 'Big Shoulders Stencil', 'Arial Black', Impact, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .stencil {
+      font-family: var(--font-stencil);
+      letter-spacing: 0.015em;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+    }
+
+    .shell {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 28px 80px;
+    }
+
+    .hazard-bar {
+      height: 10px;
+      background: repeating-linear-gradient(
+        -45deg,
+        var(--ink) 0 12px,
+        var(--gold-deep) 12px 24px
+      );
+      border-bottom: 2px solid var(--ink);
+    }
+
+    .kit-header {
+      padding: 36px 0 28px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      border-bottom: 2px solid var(--ink);
+    }
+
+    .kit-brand {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .kit-title {
+      margin: 0;
+      font-size: clamp(32px, 4vw, 44px);
+      line-height: 1;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .kit-sub {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border: 2px solid var(--ink);
+      border-radius: 3px;
+      background: var(--card);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .badge-dark {
+      background: var(--ink);
+      color: #FFFFFF;
+    }
+
+    .badge-gold {
+      background: var(--gold);
+      color: var(--ink);
+    }
+
+    .sec {
+      margin-top: 56px;
+    }
+
+    .sec-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 14px;
+      margin-bottom: 22px;
+      padding-bottom: 10px;
+      border-bottom: 1.5px solid var(--border);
+    }
+
+    .sec-num {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 3px;
+      background: var(--ink);
+      color: var(--gold);
+    }
+
+    .sec-title {
+      margin: 0;
+      font-size: 28px;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .sec-desc {
+      margin: 0 0 0 auto;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .grid-5 {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    @media (max-width: 960px) {
+      .grid-3, .grid-4, .grid-5 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+      .sec-desc {
+        margin-left: 0;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .grid-3, .grid-4, .grid-5 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--card);
+      border: 2px solid var(--ink);
+      border-radius: 4px;
+      box-shadow: 5px 5px 0 var(--ink);
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .card-pad {
+      padding: 24px;
+    }
+
+    .blueprint-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 0;
+    }
+
+    @media (max-width: 860px) {
+      .blueprint-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .blueprint-stage {
+      position: relative;
+      min-height: 340px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px;
+      background-color: #F4F7F9;
+      background-image:
+        linear-gradient(to right, rgba(36, 82, 122, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(36, 82, 122, 0.08) 1px, transparent 1px);
+      background-size: 20px 20px;
+      border-right: 2px solid var(--ink);
+    }
+
+    @media (max-width: 860px) {
+      .blueprint-stage {
+        border-right: 0;
+        border-bottom: 2px solid var(--ink);
+      }
+    }
+
+    .clearspace-box {
+      position: relative;
+      padding: 28px;
+      border: 1.5px dashed var(--navy);
+      background: rgba(255, 255, 255, 0.65);
+    }
+
+    .clearspace-tag {
+      position: absolute;
+      top: -11px;
+      left: 12px;
+      padding: 1px 7px;
+      background: var(--navy);
+      color: #FFFFFF;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 2px;
+    }
+
+    .blueprint-meta {
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+      background: var(--surface);
+    }
+
+    .spec-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 14px;
+    }
+
+    .spec-list li {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .spec-dot {
+      width: 10px;
+      height: 10px;
+      margin-top: 6px;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border: 2px solid var(--ink);
+      border-radius: 3px;
+      background: var(--ink);
+      color: #FFFFFF;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .btn:hover {
+      transform: translate(-1px, -1px);
+      box-shadow: 3px 3px 0 var(--gold-deep);
+    }
+
+    .btn-line {
+      background: #FFFFFF;
+      color: var(--ink);
+    }
+
+    .btn-line:hover {
+      box-shadow: 3px 3px 0 var(--ink);
+    }
+
+    .variant-stage {
+      height: 196px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      border-bottom: 2px solid var(--ink);
+    }
+
+    .bg-yard { background: var(--canvas); }
+    .bg-steel { background: var(--steel); }
+    .bg-paper { background: #FFFFFF; }
+    .bg-surface { background: var(--surface); }
+
+    .variant-foot {
+      padding: 14px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .variant-name {
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .variant-note {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .scale-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 24px;
+      padding: 22px;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 4px;
+    }
+
+    .scale-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tab-mock {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #DEE4E8;
+      border: 1.5px solid var(--border);
+      border-bottom: 0;
+      border-radius: 8px 8px 0 0;
+      padding: 8px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+      max-width: 240px;
+    }
+
+    .tab-bar {
+      background: var(--ink);
+      padding: 10px 14px 0;
+      border-radius: 4px;
+    }
+
+    .ios-icon-preview {
+      width: 90px;
+      height: 90px;
+      border-radius: 20px;
+      background: var(--ink);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 6px 18px rgba(27, 35, 43, 0.25);
+      overflow: hidden;
+    }
+
+    .rule-card {
+      background: var(--card);
+      border: 2px solid var(--ink);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .rule-stage {
+      height: 150px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      background: var(--surface);
+      border-bottom: 1.5px solid var(--border);
+    }
+
+    .rule-tag {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      padding: 3px 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 2px;
+      color: #FFFFFF;
+    }
+
+    .tag-do { background: var(--teal); }
+    .tag-dont { background: var(--rust); }
+
+    .rule-copy {
+      padding: 12px 14px;
+      font-size: 13px;
+      color: var(--ink);
+    }
+
+    .swatch {
+      background: var(--card);
+      border: 2px solid var(--ink);
+      border-radius: 4px;
+      overflow: hidden;
+      cursor: pointer;
+      text-align: left;
+      padding: 0;
+      font: inherit;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .swatch:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 4px 4px 0 var(--ink);
+    }
+
+    .swatch-chip {
+      height: 76px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      border-bottom: 1.5px solid rgba(27, 35, 43, 0.15);
+    }
+
+    .swatch-token {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      opacity: 0.9;
+    }
+
+    .swatch-body {
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .swatch-name {
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .swatch-hex {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .type-card {
+      padding: 22px;
+      background: var(--card);
+      border: 2px solid var(--ink);
+      border-radius: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .type-sample {
+      padding: 14px 16px;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 3px;
+    }
+
+    .app-card {
+      padding: 20px;
+      background: var(--card);
+      border: 2px solid var(--ink);
+      border-radius: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .avatar-row {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .avatar-circle {
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      background: var(--ink);
+      display: grid;
+      place-items: center;
+      border: 2px solid var(--ink);
+      flex-shrink: 0;
+    }
+
+    .avatar-square {
+      width: 84px;
+      height: 84px;
+      border-radius: 12px;
+      background: var(--canvas);
+      display: grid;
+      place-items: center;
+      border: 2px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .header-mock {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      background: var(--canvas);
+      border: 1.5px solid var(--border);
+      border-radius: 4px;
+    }
+
+    .header-mock-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 24px;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .header-mock-nav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .og-banner {
+      background: var(--canvas);
+      border: 2px solid var(--ink);
+      border-radius: 4px;
+      overflow: hidden;
+      box-shadow: 8px 8px 0 var(--ink);
+    }
+
+    .og-top-bar {
+      height: 8px;
+      background: var(--ink);
+    }
+
+    .og-inner {
+      padding: 36px 40px;
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 28px;
+      align-items: center;
+    }
+
+    @media (max-width: 780px) {
+      .og-inner {
+        grid-template-columns: 1fr;
+        padding: 24px;
+      }
+    }
+
+    .og-containers {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .og-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .og-box {
+      padding: 12px 14px;
+      border-radius: 3px;
+      color: #FFFFFF;
+      border: 2px solid rgba(0, 0, 0, 0.28);
+      background-image: repeating-linear-gradient(
+        90deg,
+        rgba(0, 0, 0, 0.16) 0 4px,
+        transparent 4px 12px
+      );
+    }
+
+    .og-iso {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      opacity: 0.85;
+      letter-spacing: 0.06em;
+    }
+
+    .og-box-title {
+      font-family: var(--font-stencil);
+      font-size: 26px;
+      font-weight: 800;
+      line-height: 1.05;
+      margin-top: 4px;
+    }
+
+    .og-footer-strip {
+      background: var(--ink);
+      color: #C9D1D6;
+      padding: 10px 40px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    @media (max-width: 640px) {
+      .shell {
+        padding: 0 16px 64px;
+      }
+      .blueprint-stage {
+        padding: 28px 14px 20px;
+        min-height: 260px;
+      }
+      .blueprint-stage svg {
+        width: 164px;
+        height: 164px;
+      }
+      .clearspace-box {
+        padding: 18px;
+      }
+      .clearspace-tag {
+        font-size: 9.5px;
+      }
+      .og-footer-strip {
+        padding: 10px 20px;
+      }
+    }
+
+    .toast {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      background: var(--ink);
+      color: #FFFFFF;
+      border: 2px solid var(--gold);
+      border-radius: 4px;
+      padding: 10px 16px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 4px 4px 0 var(--gold-deep);
+      opacity: 0;
+      transform: translateY(16px);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 90;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="hazard-bar" aria-hidden="true"></div>
+
+  <div class="shell">
+    <header class="kit-header">
+      <div class="kit-brand">
+        <svg id="svg-primary-source" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="58" height="58" role="img" aria-label="Thanh Quan Minimalist Monogram Logo">
+          <rect x="16" y="16" width="480" height="480" rx="104" fill="#1B232B" />
+          <path fill="#FFFFFF" d="M 92 144 H 236 V 192 H 188 V 368 H 140 V 192 H 92 Z" />
+          <path fill="#FFFFFF" fill-rule="evenodd" d="M 280 144 H 392 Q 408 144 408 160 V 352 Q 408 368 392 368 H 280 Q 264 368 264 352 V 160 Q 264 144 280 144 Z M 312 192 V 320 H 360 V 192 Z" />
+          <polygon points="340,304 384,304 424,368 380,368" fill="#E8B10A" stroke="#1B232B" stroke-width="20" stroke-linejoin="miter" paint-order="stroke fill" />
+        </svg>
         <div>
-            <h1 class="text-3xl font-bold text-white mb-2 font-mono">Brand_Identity.kit</h1>
-            <p class="text-zinc-400">Bộ nhận diện thương hiệu cho Portfolio - DevOps Engineer</p>
+          <h1 class="stencil kit-title">Thanh Quân — Brand Identity Kit</h1>
+          <p class="kit-sub">Bộ nhận diện thương hiệu DevOps Portfolio &amp; Technical Blog · <strong>thanhquan.dev</strong></p>
         </div>
-        <div class="hidden md:block">
-            <span class="px-3 py-1 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded font-mono text-sm">v1.0.0</span>
-        </div>
+      </div>
+
+      <div class="badge-row">
+        <span class="badge badge-dark">v3.1</span>
+        <span class="badge badge-gold">MINIMAL CONTAINER</span>
+        <span class="badge">LIGHT INDUSTRIAL</span>
+      </div>
     </header>
 
-    <main class="space-y-16">
-        
-        <!-- SECTION 1: LOGO & FAVICON -->
-        <section>
-            <div class="flex items-center gap-3 mb-6">
-                <span class="text-emerald-500 font-mono text-xl">01</span>
-                <h2 class="text-2xl font-bold text-white">Logo & Favicon</h2>
+    <!-- 01. PRIMARY BRAND MARK & CONSTRUCTION -->
+    <section class="sec" id="primary-mark">
+      <div class="sec-head">
+        <span class="sec-num">01</span>
+        <h2 class="stencil sec-title">Minimalist Mark &amp; Geometry</h2>
+        <p class="sec-desc">4 hình khối cơ bản · Gọn nét ở mọi kích thước</p>
+      </div>
+
+      <div class="card">
+        <div class="blueprint-grid">
+          <div class="blueprint-stage">
+            <div class="clearspace-box">
+              <span class="clearspace-tag">CLEAR SPACE ≥ 0.25× · MIN SIZE 16px</span>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="204" height="204" role="img" aria-label="Simplified TQ Logo on grid">
+                <rect x="16" y="16" width="480" height="480" rx="104" fill="#1B232B" />
+                <path fill="#FFFFFF" d="M 92 144 H 236 V 192 H 188 V 368 H 140 V 192 H 92 Z" />
+                <path fill="#FFFFFF" fill-rule="evenodd" d="M 280 144 H 392 Q 408 144 408 160 V 352 Q 408 368 392 368 H 280 Q 264 368 264 352 V 160 Q 264 144 280 144 Z M 312 192 V 320 H 360 V 192 Z" />
+                <polygon points="340,304 384,304 424,368 380,368" fill="#E8B10A" stroke="#1B232B" stroke-width="20" stroke-linejoin="miter" paint-order="stroke fill" />
+              </svg>
             </div>
-            
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <!-- Primary Logo -->
-                <div class="col-span-1 md:col-span-2 bg-zinc-900 border border-zinc-800 rounded-xl p-8 flex flex-col items-center justify-center relative overflow-hidden">
-                    <div class="absolute inset-0 grid-bg opacity-50"></div>
-                    <div class="relative z-10 w-48 h-48 mb-8" id="primary-logo">
-                        <!-- SVG LOGO -->
-                        <svg viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full drop-shadow-[0_0_15px_rgba(16,185,129,0.3)]">
-                            <!-- Outer Hexagon -->
-                            <polygon points="256,24 456,140 456,372 256,488 56,372 56,140" fill="#09090b" stroke="#10b981" stroke-width="24" stroke-linejoin="round"/>
-                            <!-- Inner Hexagon (Decoration) -->
-                            <polygon points="256,64 422,160 422,352 256,448 90,352 90,160" fill="none" stroke="#10b981" stroke-width="4" stroke-dasharray="10 10" opacity="0.5"/>
-                            
-                            <!-- The 'Q' shape -->
-                            <circle cx="230" cy="230" r="70" stroke="#10b981" stroke-width="32" fill="none"/>
-                            <line x1="280" y1="280" x2="330" y2="330" stroke="#10b981" stroke-width="32" stroke-linecap="round"/>
-                            
-                            <!-- The '_' Terminal Cursor -->
-                            <line x1="360" y1="330" x2="410" y2="330" stroke="#10b981" stroke-width="32" stroke-linecap="round" class="animate-pulse"/>
-                        </svg>
-                    </div>
-                    <div class="relative z-10 flex gap-4">
-                        <button onclick="copySVG('primary-logo')" class="px-4 py-2 bg-zinc-800 hover:bg-zinc-700 text-sm font-mono text-zinc-300 rounded border border-zinc-700 transition">Copy SVG Code</button>
-                    </div>
-                    <p class="relative z-10 text-xs text-zinc-500 mt-4 text-center max-w-md">Ý tưởng: Biểu tượng Lục giác tượng trưng cho Node/Container. Chữ Q cách điệu kết hợp cùng dấu nháy terminal nhấp nháy tạo sự liên kết với hệ thống dòng lệnh.</p>
-                </div>
+          </div>
 
-                <!-- Favicon Previews -->
-                <div class="col-span-1 flex flex-col gap-6">
-                    <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-6 flex-grow flex flex-col justify-center items-center">
-                        <h3 class="text-sm font-mono text-zinc-400 mb-6 w-full text-left uppercase">Favicon Preview (32x32)</h3>
-                        <div class="flex items-center gap-2 bg-zinc-800 py-2 px-4 rounded-t-lg border-b border-zinc-700 w-full max-w-[200px]">
-                            <!-- Tiny Logo -->
-                            <svg viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4">
-                                <polygon points="256,24 456,140 456,372 256,488 56,372 56,140" fill="#09090b" stroke="#10b981" stroke-width="48" stroke-linejoin="round"/>
-                                <circle cx="230" cy="230" r="70" stroke="#10b981" stroke-width="48" fill="none"/>
-                                <line x1="280" y1="280" x2="340" y2="340" stroke="#10b981" stroke-width="48" stroke-linecap="round"/>
-                            </svg>
-                            <span class="text-[10px] text-zinc-300 truncate">Quan's Portfolio</span>
-                        </div>
-                        <div class="bg-zinc-950 w-full max-w-[200px] h-20 rounded-b-lg border border-t-0 border-zinc-800"></div>
-                        <p class="text-xs text-zinc-500 mt-4">Nổi bật và rõ nét ngay cả ở kích thước nhỏ nhất trên tab trình duyệt.</p>
-                    </div>
-                </div>
+          <div class="blueprint-meta">
+            <div>
+              <h3 style="margin: 0 0 12px; font-size: 18px">Thiết kế tối giản gồm đúng 4 thành phần hình học</h3>
+              <ul class="spec-list">
+                <li>
+                  <span class="spec-dot" style="background: #1B232B"></span>
+                  <span><strong>1. Khối nền Container Tile:</strong> Hình vuông bo góc sạch sẽ màu thép <code>#1B232B</code> — bỏ hoàn toàn viền trong, đinh tán và dải màu phụ.</span>
+                </li>
+                <li>
+                  <span class="spec-dot" style="background: #FFFFFF; border: 1.5px solid #1B232B"></span>
+                  <span><strong>2 &amp; 3. Cặp chữ T + Q đồng nhất:</strong> Nét dày đồng đều tạo độ tương phản trắng tuyệt đối, chữ <em>Q</em> bo nhẹ mô phỏng container.</span>
+                </li>
+                <li>
+                  <span class="spec-dot" style="background: #E8B10A"></span>
+                  <span><strong>4. Một điểm nhấn duy nhất:</strong> Đường gạch chéo vàng an toàn <code>#E8B10A</code> cắt gọn ở góc chữ <em>Q</em> — vừa đủ tạo dấu ấn riêng mà không rối mắt.</span>
+                </li>
+              </ul>
             </div>
-        </section>
 
-        <!-- SECTION 2: BRAND COLORS -->
-        <section>
-            <div class="flex items-center gap-3 mb-6">
-                <span class="text-emerald-500 font-mono text-xl">02</span>
-                <h2 class="text-2xl font-bold text-white">Color System</h2>
+            <div class="btn-row">
+              <button type="button" class="btn" id="btn-copy-primary">Copy Primary SVG</button>
+              <button type="button" class="btn btn-line" id="btn-copy-mono">Copy Mono SVG</button>
+              <button type="button" class="btn btn-line" id="btn-dl-primary">Download logo.svg</button>
             </div>
-            
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <!-- Color 1 -->
-                <div class="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden">
-                    <div class="h-24 bg-[#10b981] flex items-end p-3">
-                        <span class="font-mono text-zinc-900 font-bold text-sm">Primary</span>
-                    </div>
-                    <div class="p-3 bg-zinc-900 flex justify-between items-center text-sm font-mono">
-                        <span class="text-white">Emerald</span>
-                        <span class="text-zinc-500">#10B981</span>
-                    </div>
-                </div>
-                
-                <!-- Color 2 -->
-                <div class="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden">
-                    <div class="h-24 bg-[#09090b] border-b border-zinc-800 flex items-end p-3">
-                        <span class="font-mono text-emerald-500 font-bold text-sm">Background</span>
-                    </div>
-                    <div class="p-3 bg-zinc-900 flex justify-between items-center text-sm font-mono">
-                        <span class="text-white">Zinc 950</span>
-                        <span class="text-zinc-500">#09090B</span>
-                    </div>
-                </div>
+          </div>
+        </div>
+      </div>
+    </section>
 
-                <!-- Color 3 -->
-                <div class="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden">
-                    <div class="h-24 bg-[#27272a] flex items-end p-3">
-                        <span class="font-mono text-white font-bold text-sm">Panel / Stroke</span>
-                    </div>
-                    <div class="p-3 bg-zinc-900 flex justify-between items-center text-sm font-mono">
-                        <span class="text-white">Zinc 800</span>
-                        <span class="text-zinc-500">#27272A</span>
-                    </div>
-                </div>
+    <!-- 02. LOGO VARIANTS & LOCKUPS -->
+    <section class="sec" id="variants">
+      <div class="sec-head">
+        <span class="sec-num">02</span>
+        <h2 class="stencil sec-title">Logo Variants &amp; Lockups</h2>
+        <p class="sec-desc">Đồng bộ trên nền sáng, nền tối, đơn sắc và wordmark</p>
+      </div>
 
-                <!-- Color 4 -->
-                <div class="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden">
-                    <div class="h-24 bg-[#a1a1aa] flex items-end p-3">
-                        <span class="font-mono text-zinc-900 font-bold text-sm">Text Muted</span>
-                    </div>
-                    <div class="p-3 bg-zinc-900 flex justify-between items-center text-sm font-mono">
-                        <span class="text-white">Zinc 400</span>
-                        <span class="text-zinc-500">#A1A1AA</span>
-                    </div>
-                </div>
+      <div class="grid-3">
+        <!-- Primary Light -->
+        <div class="card">
+          <div class="variant-stage bg-yard">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="124" height="124" aria-label="Primary Mark on Yard Canvas">
+              <rect x="16" y="16" width="480" height="480" rx="104" fill="#1B232B" />
+              <path fill="#FFFFFF" d="M 92 144 H 236 V 192 H 188 V 368 H 140 V 192 H 92 Z" />
+              <path fill="#FFFFFF" fill-rule="evenodd" d="M 280 144 H 392 Q 408 144 408 160 V 352 Q 408 368 392 368 H 280 Q 264 368 264 352 V 160 Q 264 144 280 144 Z M 312 192 V 320 H 360 V 192 Z" />
+              <polygon points="340,304 384,304 424,368 380,368" fill="#E8B10A" stroke="#1B232B" stroke-width="20" stroke-linejoin="miter" paint-order="stroke fill" />
+            </svg>
+          </div>
+          <div class="variant-foot">
+            <span class="variant-name">Primary Mark</span>
+            <span class="variant-note">#E8ECEE Yard</span>
+          </div>
+        </div>
+
+        <!-- Dark Surface -->
+        <div class="card">
+          <div class="variant-stage bg-steel">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="124" height="124" aria-label="Mark on Dark Steel">
+              <rect x="16" y="16" width="480" height="480" rx="104" fill="#1B232B" stroke="#3D4B56" stroke-width="10" />
+              <path fill="#FFFFFF" d="M 92 144 H 236 V 192 H 188 V 368 H 140 V 192 H 92 Z" />
+              <path fill="#FFFFFF" fill-rule="evenodd" d="M 280 144 H 392 Q 408 144 408 160 V 352 Q 408 368 392 368 H 280 Q 264 368 264 352 V 160 Q 264 144 280 144 Z M 312 192 V 320 H 360 V 192 Z" />
+              <polygon points="340,304 384,304 424,368 380,368" fill="#E8B10A" stroke="#1B232B" stroke-width="20" stroke-linejoin="miter" paint-order="stroke fill" />
+            </svg>
+          </div>
+          <div class="variant-foot">
+            <span class="variant-name">Dark Surface</span>
+            <span class="variant-note">#141A20 Terminal</span>
+          </div>
+        </div>
+
+        <!-- Monochrome Stamp -->
+        <div class="card">
+          <div class="variant-stage bg-paper">
+            <svg id="svg-mono-source" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="124" height="124" aria-label="Monochrome Stamp">
+              <defs>
+                <mask id="kit-mono-cut">
+                  <rect width="512" height="512" fill="#FFFFFF" />
+                  <polygon points="340,304 384,304 424,368 380,368" fill="#000000" stroke="#000000" stroke-width="22" stroke-linejoin="miter" />
+                </mask>
+              </defs>
+              <rect x="28" y="28" width="456" height="456" rx="96" fill="none" stroke="#1B232B" stroke-width="24" />
+              <path fill="#1B232B" d="M 92 144 H 236 V 192 H 188 V 368 H 140 V 192 H 92 Z" />
+              <path fill="#1B232B" fill-rule="evenodd" mask="url(#kit-mono-cut)" d="M 280 144 H 392 Q 408 144 408 160 V 352 Q 408 368 392 368 H 280 Q 264 368 264 352 V 160 Q 264 144 280 144 Z M 312 192 V 320 H 360 V 192 Z" />
+              <polygon points="340,304 384,304 424,368 380,368" fill="#1B232B" />
+            </svg>
+          </div>
+          <div class="variant-foot">
+            <span class="variant-name">Monochrome</span>
+            <span class="variant-note">1-Color Print</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Horizontal Wordmark Lockups -->
+      <div class="grid-2" style="margin-top: 20px">
+        <div class="card">
+          <div class="variant-stage bg-surface" style="height: 140px">
+            <div style="display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 14px; max-width: 100%">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="54" height="54" aria-hidden="true">
+                <rect x="2" y="2" width="60" height="60" rx="13" fill="#1B232B" />
+                <path fill="#FFFFFF" d="M 11.5 18 H 29.5 V 24 H 23.5 V 46 H 17.5 V 24 H 11.5 Z" />
+                <path fill="#FFFFFF" fill-rule="evenodd" d="M 35 18 H 49 Q 51 18 51 20 V 44 Q 51 46 49 46 H 35 Q 33 46 33 44 V 20 Q 33 18 35 18 Z M 39 24 V 40 H 45 V 24 Z" />
+                <polygon points="42.5,38 48,38 53,46 47.5,46" fill="#E8B10A" stroke="#1B232B" stroke-width="2.4" stroke-linejoin="miter" paint-order="stroke fill" />
+              </svg>
+              <div style="display: flex; flex-direction: column; gap: 2px">
+                <span class="stencil" style="font-size: 32px; font-weight: 800; line-height: 0.95; color: #1B232B">THANH QUÂN</span>
+                <span class="mono" style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: #56626B">thanhquan.dev</span>
+              </div>
             </div>
-        </section>
+          </div>
+          <div class="variant-foot">
+            <span class="variant-name">Wordmark (Light)</span>
+            <span class="variant-note">Header · Docs · README</span>
+          </div>
+        </div>
 
-        <!-- SECTION 3: APP THUMBNAIL / OPEN GRAPH -->
-        <section>
-            <div class="flex items-center gap-3 mb-6">
-                <span class="text-emerald-500 font-mono text-xl">03</span>
-                <h2 class="text-2xl font-bold text-white">OpenGraph / Social Thumbnail (1200x630)</h2>
+        <div class="card">
+          <div class="variant-stage bg-steel" style="height: 140px">
+            <div style="display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 14px; max-width: 100%">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="54" height="54" aria-hidden="true">
+                <rect x="2" y="2" width="60" height="60" rx="13" fill="#1B232B" stroke="#3D4B56" stroke-width="1.5" />
+                <path fill="#FFFFFF" d="M 11.5 18 H 29.5 V 24 H 23.5 V 46 H 17.5 V 24 H 11.5 Z" />
+                <path fill="#FFFFFF" fill-rule="evenodd" d="M 35 18 H 49 Q 51 18 51 20 V 44 Q 51 46 49 46 H 35 Q 33 46 33 44 V 20 Q 33 18 35 18 Z M 39 24 V 40 H 45 V 24 Z" />
+                <polygon points="42.5,38 48,38 53,46 47.5,46" fill="#E8B10A" stroke="#1B232B" stroke-width="2.4" stroke-linejoin="miter" paint-order="stroke fill" />
+              </svg>
+              <div style="display: flex; flex-direction: column; gap: 2px">
+                <span class="stencil" style="font-size: 32px; font-weight: 800; line-height: 0.95; color: #FFFFFF">THANH QUÂN</span>
+                <span class="mono" style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: #9AA5AD">CONTROL STATION · ADMIN</span>
+              </div>
             </div>
-            
-            <p class="text-sm text-zinc-400 mb-6">Được sử dụng khi chia sẻ link lên LinkedIn, Facebook, Discord, v.v. (Tỷ lệ 1.91:1). Bạn có thể chụp ảnh màn hình vùng này hoặc sử dụng HTML/CSS để tạo og:image động.</p>
-            
-            <!-- THUMBNAIL CONTAINER -->
-            <div class="border border-zinc-800 rounded-xl overflow-hidden bg-zinc-900 h-[340px] relative">
-                
-                <div class="thumbnail-container absolute top-0 left-0" id="og-thumbnail">
-                    <!-- THUMBNAIL DESIGN (Exactly 1200x630) -->
-                    <div class="w-full h-full bg-[#09090b] relative overflow-hidden flex flex-col justify-between p-16 box-border">
-                        <!-- Grid Background -->
-                        <div class="absolute inset-0 grid-bg opacity-30"></div>
-                        
-                        <!-- Glowing Orbs -->
-                        <div class="absolute -top-32 -left-32 w-96 h-96 bg-emerald-500/20 rounded-full blur-[100px] pointer-events-none"></div>
-                        <div class="absolute -bottom-32 -right-32 w-96 h-96 bg-blue-500/10 rounded-full blur-[100px] pointer-events-none"></div>
+          </div>
+          <div class="variant-foot">
+            <span class="variant-name">Wordmark (Dark)</span>
+            <span class="variant-note">Admin Sidebar · Footer</span>
+          </div>
+        </div>
+      </div>
 
-                        <!-- Top row -->
-                        <div class="relative z-10 flex justify-between items-start w-full">
-                            <div class="flex gap-4">
-                                <span class="px-6 py-2 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-mono text-2xl rounded-lg">SYSTEM.ONLINE</span>
-                                <span class="px-6 py-2 bg-zinc-800/50 border border-zinc-700 text-zinc-400 font-mono text-2xl rounded-lg">NODE: HCM-01</span>
-                            </div>
-                        </div>
-
-                        <!-- Center Content -->
-                        <div class="relative z-10 flex items-center gap-16 w-full">
-                            <!-- Big Logo -->
-                            <div class="w-56 h-56 flex-shrink-0">
-                                <svg viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full drop-shadow-[0_0_30px_rgba(16,185,129,0.4)]">
-                                    <polygon points="256,24 456,140 456,372 256,488 56,372 56,140" fill="#09090b" stroke="#10b981" stroke-width="24" stroke-linejoin="round"/>
-                                    <circle cx="230" cy="230" r="70" stroke="#10b981" stroke-width="32" fill="none"/>
-                                    <line x1="280" y1="280" x2="330" y2="330" stroke="#10b981" stroke-width="32" stroke-linecap="round"/>
-                                    <line x1="360" y1="330" x2="410" y2="330" stroke="#10b981" stroke-width="32" stroke-linecap="round"/>
-                                </svg>
-                            </div>
-                            <!-- Text Info -->
-                            <div class="flex flex-col">
-                                <h1 class="text-7xl font-bold text-white mb-6 tracking-tight font-sans">Nguyễn Thanh Quân</h1>
-                                <p class="text-4xl text-emerald-400 font-mono mb-8">./devops_engineer.sh</p>
-                                <div class="flex gap-4 font-mono text-2xl text-zinc-400">
-                                    <span class="flex items-center gap-2"><span class="text-emerald-500">▹</span> Kubernetes</span>
-                                    <span class="flex items-center gap-2"><span class="text-emerald-500">▹</span> Ansible</span>
-                                    <span class="flex items-center gap-2"><span class="text-emerald-500">▹</span> CI/CD Pipeline</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Bottom row -->
-                        <div class="relative z-10 flex justify-between items-end w-full border-t border-zinc-800 pt-8 mt-8">
-                            <div class="text-zinc-500 font-mono text-2xl">github.com/QuanBlue</div>
-                            <div class="flex items-center gap-4 text-emerald-500 font-mono text-2xl">
-                                <span class="w-4 h-4 bg-emerald-500 rounded-full shadow-[0_0_15px_#10b981]"></span>
-                                ACTIVE_CONNECTION
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
+      <!-- Optical Favicon Scaling & Touch Icon -->
+      <div class="card card-pad" style="margin-top: 20px">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px">
+          <div class="scale-strip">
+            <div class="scale-item">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="16" height="16" aria-hidden="true">
+                <rect x="0" y="0" width="64" height="64" rx="14" fill="#1B232B" />
+                <path fill="#FFFFFF" d="M 11.5 18 H 29.5 V 24 H 23.5 V 46 H 17.5 V 24 H 11.5 Z" />
+                <path fill="#FFFFFF" fill-rule="evenodd" d="M 35 18 H 49 Q 51 18 51 20 V 44 Q 51 46 49 46 H 35 Q 33 46 33 44 V 20 Q 33 18 35 18 Z M 39 24 V 40 H 45 V 24 Z" />
+                <polygon points="42.5,38 48,38 53,46 47.5,46" fill="#E8B10A" stroke="#1B232B" stroke-width="2.4" stroke-linejoin="miter" paint-order="stroke fill" />
+              </svg>
+              <span class="mono" style="font-size: 11px; color: var(--muted)">16px</span>
             </div>
-        </section>
+            <div class="scale-item">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="32" height="32" aria-hidden="true">
+                <rect x="0" y="0" width="64" height="64" rx="14" fill="#1B232B" />
+                <path fill="#FFFFFF" d="M 11.5 18 H 29.5 V 24 H 23.5 V 46 H 17.5 V 24 H 11.5 Z" />
+                <path fill="#FFFFFF" fill-rule="evenodd" d="M 35 18 H 49 Q 51 18 51 20 V 44 Q 51 46 49 46 H 35 Q 33 46 33 44 V 20 Q 33 18 35 18 Z M 39 24 V 40 H 45 V 24 Z" />
+                <polygon points="42.5,38 48,38 53,46 47.5,46" fill="#E8B10A" stroke="#1B232B" stroke-width="2.4" stroke-linejoin="miter" paint-order="stroke fill" />
+              </svg>
+              <span class="mono" style="font-size: 11px; color: var(--muted)">32px</span>
+            </div>
+            <div class="scale-item">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
+                <rect x="0" y="0" width="64" height="64" rx="14" fill="#1B232B" />
+                <path fill="#FFFFFF" d="M 11.5 18 H 29.5 V 24 H 23.5 V 46 H 17.5 V 24 H 11.5 Z" />
+                <path fill="#FFFFFF" fill-rule="evenodd" d="M 35 18 H 49 Q 51 18 51 20 V 44 Q 51 46 49 46 H 35 Q 33 46 33 44 V 20 Q 33 18 35 18 Z M 39 24 V 40 H 45 V 24 Z" />
+                <polygon points="42.5,38 48,38 53,46 47.5,46" fill="#E8B10A" stroke="#1B232B" stroke-width="2.4" stroke-linejoin="miter" paint-order="stroke fill" />
+              </svg>
+              <span class="mono" style="font-size: 11px; color: var(--muted)">64px</span>
+            </div>
+          </div>
 
-    </main>
+          <div>
+            <div style="font-size: 13px; font-weight: 700; margin-bottom: 8px; color: var(--muted)">BROWSER TAB MOCKUP</div>
+            <div class="tab-bar">
+              <div class="tab-mock">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="16" height="16" aria-hidden="true">
+                  <rect x="0" y="0" width="64" height="64" rx="14" fill="#1B232B" />
+                  <path fill="#FFFFFF" d="M 11.5 18 H 29.5 V 24 H 23.5 V 46 H 17.5 V 24 H 11.5 Z" />
+                  <path fill="#FFFFFF" fill-rule="evenodd" d="M 35 18 H 49 Q 51 18 51 20 V 44 Q 51 46 49 46 H 35 Q 33 46 33 44 V 20 Q 33 18 35 18 Z M 39 24 V 40 H 45 V 24 Z" />
+                  <polygon points="42.5,38 48,38 53,46 47.5,46" fill="#E8B10A" stroke="#1B232B" stroke-width="2.4" stroke-linejoin="miter" paint-order="stroke fill" />
+                </svg>
+                <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Nguyễn Thanh Quân — DevOps</span>
+              </div>
+            </div>
+          </div>
 
-    <!-- Toast Notification for Copy -->
-    <div id="toast" class="fixed bottom-5 right-5 bg-emerald-600 text-white px-6 py-3 rounded shadow-lg font-mono text-sm transform translate-y-20 opacity-0 transition-all duration-300 z-50">
-        Copied to clipboard!
-    </div>
+          <div class="scale-item">
+            <div class="ios-icon-preview">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="90" height="90" aria-hidden="true">
+                <rect x="0" y="0" width="64" height="64" fill="#1B232B" />
+                <path fill="#FFFFFF" d="M 11.5 18 H 29.5 V 24 H 23.5 V 46 H 17.5 V 24 H 11.5 Z" />
+                <path fill="#FFFFFF" fill-rule="evenodd" d="M 35 18 H 49 Q 51 18 51 20 V 44 Q 51 46 49 46 H 35 Q 33 46 33 44 V 20 Q 33 18 35 18 Z M 39 24 V 40 H 45 V 24 Z" />
+                <polygon points="42.5,38 48,38 53,46 47.5,46" fill="#E8B10A" stroke="#1B232B" stroke-width="2.4" stroke-linejoin="miter" paint-order="stroke fill" />
+              </svg>
+            </div>
+            <span class="mono" style="font-size: 11px; color: var(--muted)">Apple Touch 180px</span>
+          </div>
+        </div>
+      </div>
+    </section>
 
-    <script>
-        function copySVG(elementId) {
-            const container = document.getElementById(elementId);
-            // Lấy trực tiếp mã HTML (chính là thẻ SVG)
-            let svgCode = container.innerHTML.trim();
-            
-            // Format lại một chút cho đẹp khi paste
-            svgCode = svgCode.replace(/<!--.*?-->/g, ''); // Xóa comment
-            
-            // Tạo textarea ẩn để copy
-            const el = document.createElement('textarea');
-            el.value = svgCode;
-            document.body.appendChild(el);
-            el.select();
-            document.execCommand('copy');
-            document.body.removeChild(el);
-            
-            // Hiển thị thông báo
-            showToast('Đã copy mã SVG Logo!');
+    <!-- 03. USAGE GUIDELINES (DO'S & DON'TS) -->
+    <section class="sec" id="guidelines">
+      <div class="sec-head">
+        <span class="sec-num">03</span>
+        <h2 class="stencil sec-title">Usage Guidelines — Do's &amp; Don'ts</h2>
+        <p class="sec-desc">Bảo toàn tính tối giản và độ tương phản công nghiệp</p>
+      </div>
+
+      <div class="grid-4">
+        <div class="rule-card">
+          <div class="rule-stage bg-yard">
+            <span class="rule-tag tag-do">✓ DO</span>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="68" height="68" aria-hidden="true">
+              <rect x="0" y="0" width="64" height="64" rx="14" fill="#1B232B" />
+              <path fill="#FFFFFF" d="M 11.5 18 H 29.5 V 24 H 23.5 V 46 H 17.5 V 24 H 11.5 Z" />
+              <path fill="#FFFFFF" fill-rule="evenodd" d="M 35 18 H 49 Q 51 18 51 20 V 44 Q 51 46 49 46 H 35 Q 33 46 33 44 V 20 Q 33 18 35 18 Z M 39 24 V 40 H 45 V 24 Z" />
+              <polygon points="42.5,38 48,38 53,46 47.5,46" fill="#E8B10A" stroke="#1B232B" stroke-width="2.4" stroke-linejoin="miter" paint-order="stroke fill" />
+            </svg>
+          </div>
+          <div class="rule-copy">Giữ đúng tỷ lệ 1:1, khoảng trống an toàn và đặt trên nền sáng tương phản (#E8ECEE / #FFFFFF).</div>
+        </div>
+
+        <div class="rule-card">
+          <div class="rule-stage">
+            <span class="rule-tag tag-dont">✕ DON'T</span>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="68" height="68" style="transform: scaleX(1.55) scaleY(0.68)" aria-hidden="true">
+              <rect x="0" y="0" width="64" height="64" rx="14" fill="#1B232B" />
+              <path fill="#FFFFFF" d="M 11.5 18 H 29.5 V 24 H 23.5 V 46 H 17.5 V 24 H 11.5 Z" />
+              <path fill="#FFFFFF" fill-rule="evenodd" d="M 35 18 H 49 Q 51 18 51 20 V 44 Q 51 46 49 46 H 35 Q 33 46 33 44 V 20 Q 33 18 35 18 Z M 39 24 V 40 H 45 V 24 Z" />
+              <polygon points="42.5,38 48,38 53,46 47.5,46" fill="#E8B10A" stroke="#1B232B" stroke-width="2.4" stroke-linejoin="miter" paint-order="stroke fill" />
+            </svg>
+          </div>
+          <div class="rule-copy">Không kéo giãn hoặc bóp méo tỷ lệ hình học của khung tile và chữ lồng TQ.</div>
+        </div>
+
+        <div class="rule-card">
+          <div class="rule-stage">
+            <span class="rule-tag tag-dont">✕ DON'T</span>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="68" height="68" aria-hidden="true">
+              <defs>
+                <linearGradient id="bad-neon" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#EC4899" />
+                  <stop offset="100%" stop-color="#8B5CF6" />
+                </linearGradient>
+              </defs>
+              <rect x="0" y="0" width="64" height="64" rx="14" fill="url(#bad-neon)" />
+              <path fill="#FFFFFF" d="M 11.5 18 H 29.5 V 24 H 23.5 V 46 H 17.5 V 24 H 11.5 Z" />
+              <path fill="#FFFFFF" fill-rule="evenodd" d="M 35 18 H 49 Q 51 18 51 20 V 44 Q 51 46 49 46 H 35 Q 33 46 33 44 V 20 Q 33 18 35 18 Z M 39 24 V 40 H 45 V 24 Z" />
+              <polygon points="42.5,38 48,38 53,46 47.5,46" fill="#10B981" />
+            </svg>
+          </div>
+          <div class="rule-copy">Không thay đổi bảng màu Container Yard sang gradient hoặc màu neon ngoài hệ thống.</div>
+        </div>
+
+        <div class="rule-card">
+          <div class="rule-stage">
+            <span class="rule-tag tag-dont">✕ DON'T</span>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="68" height="68" style="filter: drop-shadow(0 8px 10px rgba(232, 177, 10, 0.75)) blur(0.4px)" aria-hidden="true">
+              <rect x="0" y="0" width="64" height="64" rx="14" fill="#1B232B" />
+              <path fill="#FFFFFF" d="M 11.5 18 H 29.5 V 24 H 23.5 V 46 H 17.5 V 24 H 11.5 Z" />
+              <path fill="#FFFFFF" fill-rule="evenodd" d="M 35 18 H 49 Q 51 18 51 20 V 44 Q 51 46 49 46 H 35 Q 33 46 33 44 V 20 Q 33 18 35 18 Z M 39 24 V 40 H 45 V 24 Z" />
+              <polygon points="42.5,38 48,38 53,46 47.5,46" fill="#E8B10A" stroke="#1B232B" stroke-width="2.4" stroke-linejoin="miter" paint-order="stroke fill" />
+            </svg>
+          </div>
+          <div class="rule-copy">Không thêm bóng mờ glow hoặc hiệu ứng làm mờ đường nét vuông vức của biểu tượng.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04. CONTAINER YARD COLOR SYSTEM -->
+    <section class="sec" id="colors">
+      <div class="sec-head">
+        <span class="sec-num">04</span>
+        <h2 class="stencil sec-title">Container Yard Color System</h2>
+        <p class="sec-desc">Nhấn vào bất kỳ thẻ màu nào để copy mã Hex</p>
+      </div>
+
+      <h3 class="mono" style="margin: 0 0 12px; font-size: 13px; color: var(--muted)">STRUCTURAL YARD NEUTRALS</h3>
+      <div class="grid-3">
+        <button type="button" class="swatch" data-hex="#E8ECEE">
+          <div class="swatch-chip" style="background: #E8ECEE; color: #1B232B">
+            <span class="swatch-token">--yard-canvas</span>
+            <span class="swatch-token">LIGHT</span>
+          </div>
+          <div class="swatch-body">
+            <span class="swatch-name">Yard Canvas</span>
+            <span class="swatch-hex">#E8ECEE · Primary background</span>
+          </div>
+        </button>
+
+        <button type="button" class="swatch" data-hex="#F3F5F6">
+          <div class="swatch-chip" style="background: #F3F5F6; color: #1B232B">
+            <span class="swatch-token">--yard-surface</span>
+            <span class="swatch-token">SURFACE</span>
+          </div>
+          <div class="swatch-body">
+            <span class="swatch-name">Yard Surface</span>
+            <span class="swatch-hex">#F3F5F6 · Cards &amp; elevated bands</span>
+          </div>
+        </button>
+
+        <button type="button" class="swatch" data-hex="#1B232B">
+          <div class="swatch-chip" style="background: #1B232B; color: #FFFFFF">
+            <span class="swatch-token">--yard-ink</span>
+            <span class="swatch-token">PRIMARY INK</span>
+          </div>
+          <div class="swatch-body">
+            <span class="swatch-name">Steel Ink</span>
+            <span class="swatch-hex">#1B232B · Typography &amp; logo tile</span>
+          </div>
+        </button>
+
+        <button type="button" class="swatch" data-hex="#141A20">
+          <div class="swatch-chip" style="background: #141A20; color: #C9D1D6">
+            <span class="swatch-token">--yard-steel</span>
+            <span class="swatch-token">DARK SHELL</span>
+          </div>
+          <div class="swatch-body">
+            <span class="swatch-name">Deep Steel</span>
+            <span class="swatch-hex">#141A20 · Split-flap board &amp; Admin</span>
+          </div>
+        </button>
+
+        <button type="button" class="swatch" data-hex="#56626B">
+          <div class="swatch-chip" style="background: #56626B; color: #FFFFFF">
+            <span class="swatch-token">--yard-muted</span>
+            <span class="swatch-token">SECONDARY</span>
+          </div>
+          <div class="swatch-body">
+            <span class="swatch-name">Muted Slate</span>
+            <span class="swatch-hex">#56626B · Meta labels &amp; captions</span>
+          </div>
+        </button>
+
+        <button type="button" class="swatch" data-hex="#B9C2C8">
+          <div class="swatch-chip" style="background: #B9C2C8; color: #1B232B">
+            <span class="swatch-token">--yard-border</span>
+            <span class="swatch-token">RULE</span>
+          </div>
+          <div class="swatch-body">
+            <span class="swatch-name">Wire Border</span>
+            <span class="swatch-hex">#B9C2C8 · Hairlines &amp; dashed seams</span>
+          </div>
+        </button>
+      </div>
+
+      <h3 class="mono" style="margin: 24px 0 12px; font-size: 13px; color: var(--muted)">ISO CONTAINER ACCENTS</h3>
+      <div class="grid-5">
+        <button type="button" class="swatch" data-hex="#24527A">
+          <div class="swatch-chip" style="background: #24527A; color: #FFFFFF">
+            <span class="swatch-token">NAVY</span>
+          </div>
+          <div class="swatch-body">
+            <span class="swatch-name">Container Navy</span>
+            <span class="swatch-hex">#24527A · Kubernetes</span>
+          </div>
+        </button>
+
+        <button type="button" class="swatch" data-hex="#A6402B">
+          <div class="swatch-chip" style="background: #A6402B; color: #FFFFFF">
+            <span class="swatch-token">RUST</span>
+          </div>
+          <div class="swatch-body">
+            <span class="swatch-name">Oxide Rust</span>
+            <span class="swatch-hex">#A6402B · CI/CD &amp; Seal</span>
+          </div>
+        </button>
+
+        <button type="button" class="swatch" data-hex="#2F6B5E">
+          <div class="swatch-chip" style="background: #2F6B5E; color: #FFFFFF">
+            <span class="swatch-token">TEAL</span>
+          </div>
+          <div class="swatch-body">
+            <span class="swatch-name">Harbor Teal</span>
+            <span class="swatch-hex">#2F6B5E · Packaging</span>
+          </div>
+        </button>
+
+        <button type="button" class="swatch" data-hex="#E8B10A">
+          <div class="swatch-chip" style="background: #E8B10A; color: #1B232B">
+            <span class="swatch-token">GOLD</span>
+          </div>
+          <div class="swatch-body">
+            <span class="swatch-name">Safety Gold</span>
+            <span class="swatch-hex">#E8B10A · Monogram Accent</span>
+          </div>
+        </button>
+
+        <button type="button" class="swatch" data-hex="#6E4B7E">
+          <div class="swatch-chip" style="background: #6E4B7E; color: #FFFFFF">
+            <span class="swatch-token">PURPLE</span>
+          </div>
+          <div class="swatch-body">
+            <span class="swatch-name">Cargo Purple</span>
+            <span class="swatch-hex">#6E4B7E · Observability</span>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- 05. TYPOGRAPHY SYSTEM -->
+    <section class="sec" id="typography">
+      <div class="sec-head">
+        <span class="sec-num">05</span>
+        <h2 class="stencil sec-title">Typography System (Self-Hosted)</h2>
+        <p class="sec-desc">Đóng gói WOFF2 trực tiếp tại public/fonts/ — zero external CDN</p>
+      </div>
+
+      <div class="grid-3">
+        <div class="type-card">
+          <div style="display: flex; justify-content: space-between; align-items: baseline">
+            <strong>Big Shoulders Stencil</strong>
+            <span class="mono" style="font-size: 12px; color: var(--muted)">700 · 800</span>
+          </div>
+          <div class="type-sample stencil" style="font-size: 38px; line-height: 1; font-weight: 800">
+            NGUYỄN THANH QUÂN<br />TQDU 202612 1
+          </div>
+          <p style="margin: 0; font-size: 13px; color: var(--muted)">
+            Dùng cho tên thương hiệu, tiêu đề Hero, nhãn container và các tiêu đề mục lớn.
+          </p>
+        </div>
+
+        <div class="type-card">
+          <div style="display: flex; justify-content: space-between; align-items: baseline">
+            <strong>Archivo</strong>
+            <span class="mono" style="font-size: 12px; color: var(--muted)">400 · 600 · 700</span>
+          </div>
+          <div class="type-sample" style="font-size: 17px; line-height: 1.5">
+            <strong>DevOps Engineer at Viettel.</strong><br />
+            Building reliable Kubernetes clusters and Jenkins pipelines from commit to production.
+          </div>
+          <p style="margin: 0; font-size: 13px; color: var(--muted)">
+            Font văn bản chính (lead copy, mô tả dự án, nội dung bài viết và giao diện Admin).
+          </p>
+        </div>
+
+        <div class="type-card">
+          <div style="display: flex; justify-content: space-between; align-items: baseline">
+            <strong>JetBrains Mono</strong>
+            <span class="mono" style="font-size: 12px; color: var(--muted)">400 · 700</span>
+          </div>
+          <div class="type-sample mono" style="font-size: 14px; line-height: 1.5; background: #141A20; color: #FFFFFF; border-color: #141A20">
+            TQBU 000006 0 · [DOCKED]<br />
+            kubectl get nodes -o wide
+          </div>
+          <p style="margin: 0; font-size: 13px; color: var(--muted)">
+            Dùng cho mã container ISO, split-flap departure board, badge kỹ thuật và block code.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 06. REAL-WORLD APPLICATIONS & OG BANNER -->
+    <section class="sec" id="applications">
+      <div class="sec-head">
+        <span class="sec-num">06</span>
+        <h2 class="stencil sec-title">Applications &amp; Social Preview</h2>
+        <p class="sec-desc">Ứng dụng thực tế trên Header, Avatar và OpenGraph 1200×630</p>
+      </div>
+
+      <div class="grid-2" style="margin-bottom: 22px">
+        <div class="app-card">
+          <span class="mono" style="font-size: 12px; font-weight: 700; color: var(--muted)">GITHUB &amp; SOCIAL AVATARS</span>
+          <div class="avatar-row">
+            <div class="avatar-circle" title="Circle Avatar">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="54" height="54" aria-hidden="true">
+                <rect x="0" y="0" width="64" height="64" rx="32" fill="#1B232B" />
+                <path fill="#FFFFFF" d="M 11.5 18 H 29.5 V 24 H 23.5 V 46 H 17.5 V 24 H 11.5 Z" />
+                <path fill="#FFFFFF" fill-rule="evenodd" d="M 35 18 H 49 Q 51 18 51 20 V 44 Q 51 46 49 46 H 35 Q 33 46 33 44 V 20 Q 33 18 35 18 Z M 39 24 V 40 H 45 V 24 Z" />
+                <polygon points="42.5,38 48,38 53,46 47.5,46" fill="#E8B10A" stroke="#1B232B" stroke-width="2.4" stroke-linejoin="miter" paint-order="stroke fill" />
+              </svg>
+            </div>
+            <div class="avatar-square" title="Square Icon Badge">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
+                <rect x="2" y="2" width="60" height="60" rx="13" fill="#1B232B" />
+                <path fill="#FFFFFF" d="M 11.5 18 H 29.5 V 24 H 23.5 V 46 H 17.5 V 24 H 11.5 Z" />
+                <path fill="#FFFFFF" fill-rule="evenodd" d="M 35 18 H 49 Q 51 18 51 20 V 44 Q 51 46 49 46 H 35 Q 33 46 33 44 V 20 Q 33 18 35 18 Z M 39 24 V 40 H 45 V 24 Z" />
+                <polygon points="42.5,38 48,38 53,46 47.5,46" fill="#E8B10A" stroke="#1B232B" stroke-width="2.4" stroke-linejoin="miter" paint-order="stroke fill" />
+              </svg>
+            </div>
+            <div style="font-size: 13px; color: var(--muted)">
+              Hoạt động rõ ràng cả khi cắt tròn (GitHub, LinkedIn) lẫn khung vuông bo góc (PWA Manifest &amp; README).
+            </div>
+          </div>
+        </div>
+
+        <div class="app-card">
+          <span class="mono" style="font-size: 12px; font-weight: 700; color: var(--muted)">SITE HEADER LOCKUP</span>
+          <div class="header-mock">
+            <span class="header-mock-brand stencil">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="28" height="28" aria-hidden="true">
+                <rect x="0" y="0" width="64" height="64" rx="14" fill="#1B232B" />
+                <path fill="#FFFFFF" d="M 11.5 18 H 29.5 V 24 H 23.5 V 46 H 17.5 V 24 H 11.5 Z" />
+                <path fill="#FFFFFF" fill-rule="evenodd" d="M 35 18 H 49 Q 51 18 51 20 V 44 Q 51 46 49 46 H 35 Q 33 46 33 44 V 20 Q 33 18 35 18 Z M 39 24 V 40 H 45 V 24 Z" />
+                <polygon points="42.5,38 48,38 53,46 47.5,46" fill="#E8B10A" stroke="#1B232B" stroke-width="2.4" stroke-linejoin="miter" paint-order="stroke fill" />
+              </svg>
+              Thanh Quân
+            </span>
+            <span class="header-mock-nav">
+              <span>About</span>
+              <span>Projects</span>
+              <span>Blog</span>
+              <span style="padding: 3px 9px; border: 1.5px solid var(--ink); border-radius: 3px; color: var(--ink); font-weight: 600">Login</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- OpenGraph Banner Showcase -->
+      <div class="og-banner">
+        <div class="og-top-bar" aria-hidden="true"></div>
+        <div class="og-inner">
+          <div>
+            <div style="display: inline-flex; align-items: center; gap: 10px; margin-bottom: 14px">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="38" height="38" aria-hidden="true">
+                <rect x="2" y="2" width="60" height="60" rx="13" fill="#1B232B" />
+                <path fill="#FFFFFF" d="M 11.5 18 H 29.5 V 24 H 23.5 V 46 H 17.5 V 24 H 11.5 Z" />
+                <path fill="#FFFFFF" fill-rule="evenodd" d="M 35 18 H 49 Q 51 18 51 20 V 44 Q 51 46 49 46 H 35 Q 33 46 33 44 V 20 Q 33 18 35 18 Z M 39 24 V 40 H 45 V 24 Z" />
+                <polygon points="42.5,38 48,38 53,46 47.5,46" fill="#E8B10A" stroke="#1B232B" stroke-width="2.4" stroke-linejoin="miter" paint-order="stroke fill" />
+              </svg>
+              <span class="mono" style="font-size: 13px; font-weight: 700; color: var(--navy)">thanhquan.dev · OpenGraph 1200×630</span>
+            </div>
+            <div class="stencil" style="font-size: clamp(40px, 5vw, 56px); font-weight: 800; line-height: 0.92; margin-bottom: 12px">
+              NGUYỄN<br />THANH QUÂN
+            </div>
+            <div style="font-size: 16px; color: #3E4951">
+              DevOps engineer. Kubernetes clusters, Jenkins pipelines, and automation tooling.
+            </div>
+          </div>
+
+          <div class="og-containers">
+            <div class="og-box" style="background-color: #C99700; color: #1B232B; width: 68%; align-self: center">
+              <div class="og-iso">TQBU 000006 0</div>
+              <div class="og-box-title">BLOG</div>
+            </div>
+            <div class="og-row-2">
+              <div class="og-box" style="background-color: #A6402B">
+                <div class="og-iso">TQDU 202612 1</div>
+                <div class="og-box-title">K9W</div>
+              </div>
+              <div class="og-box" style="background-color: #2F6B5E">
+                <div class="og-iso">TQDU 202604 3</div>
+                <div class="og-box-title">WIKIHUB</div>
+              </div>
+            </div>
+            <div class="og-box" style="background-color: #24527A">
+              <div class="og-iso">TQGU 401128 5</div>
+              <div class="og-box-title">MARIADB2DORIS</div>
+            </div>
+          </div>
+        </div>
+        <div class="og-footer-strip">
+          <span>KUBERNETES · HELM · JENKINS · VICTORIAMETRICS · DEBEZIUM · APACHE DORIS</span>
+          <span>CONTAINER YARD v3</span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div id="kit-toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const toastEl = document.getElementById('kit-toast');
+    let toastTimer;
+
+    function showToast(msg) {
+      if (!toastEl) return;
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+    }
+
+    async function copyText(text, successMsg) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          showToast(successMsg);
+          return;
         }
+      } catch {
+        // fallback below
+      }
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } finally {
+        document.body.removeChild(ta);
+      }
+    }
 
-        function showToast(message) {
-            const toast = document.getElementById('toast');
-            toast.textContent = message;
-            toast.classList.remove('translate-y-20', 'opacity-0');
-            
-            setTimeout(() => {
-                toast.classList.add('translate-y-20', 'opacity-0');
-            }, 3000);
-        }
-    </script>
+    function getCleanSvgMarkup(id) {
+      const el = document.getElementById(id);
+      if (!el) return '';
+      const clone = el.cloneNode(true);
+      clone.removeAttribute('id');
+      clone.removeAttribute('width');
+      clone.removeAttribute('height');
+      return new XMLSerializer().serializeToString(clone);
+    }
+
+    document.getElementById('btn-copy-primary')?.addEventListener('click', () => {
+      const svg = getCleanSvgMarkup('svg-primary-source');
+      if (svg) copyText(svg, 'Đã copy Primary SVG!');
+    });
+
+    document.getElementById('btn-copy-mono')?.addEventListener('click', () => {
+      const svg = getCleanSvgMarkup('svg-mono-source');
+      if (svg) copyText(svg, 'Đã copy Monochrome SVG!');
+    });
+
+    document.getElementById('btn-dl-primary')?.addEventListener('click', () => {
+      const svg = getCleanSvgMarkup('svg-primary-source');
+      if (!svg) return;
+      const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'thanhquan-logo.svg';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Đang tải xuống thanhquan-logo.svg');
+    });
+
+    document.querySelectorAll('.swatch').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const hex = btn.getAttribute('data-hex');
+        if (hex) copyText(hex, `Đã copy màu ${hex}`);
+      });
+    });
+  </script>
 </body>
 </html>
