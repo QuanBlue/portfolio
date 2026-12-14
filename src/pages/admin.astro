@@ -206,6 +206,10 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
             </div>
             <div class="avatar-stage" id="avm-stage" title="Drag to reposition portrait">
               <img id="avm-img" src="" alt="Portrait preview" draggable="false" />
+              <div class="avm-loading" id="avm-loading" hidden role="status" aria-live="polite">
+                <span class="avm-spinner" aria-hidden="true"></span>
+                <span id="avm-loading-text">Loading image...</span>
+              </div>
             </div>
           </div>
 
@@ -1184,7 +1188,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
     title: string;
     src: string;
     alt: string;
-    aspect: '4 / 5' | '1 / 1' | '16 / 9';
+    aspect: '4 / 5' | '1 / 1' | '16 / 9' | '16 / 6';
     fit: 'cover' | 'contain';
     frame?: Partial<ImageFrame> | null;
     onUploadClick: () => void;
@@ -1237,21 +1241,90 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
   const avmZoomVal = document.getElementById('avm-zoom-val');
   const avmPosXVal = document.getElementById('avm-posx-val');
   const avmPosYVal = document.getElementById('avm-posy-val');
-  const avmFullBtn = document.getElementById('avm-full-toggle');
+  const avmFullBtn = document.getElementById('avm-full-toggle') as HTMLButtonElement | null;
   const avmDragHint = document.getElementById('avm-drag-hint');
+  const avmLoadingEl = document.getElementById('avm-loading');
+  const avmLoadingText = document.getElementById('avm-loading-text');
+  const avmResetBtn = document.getElementById('avm-reset') as HTMLButtonElement | null;
+  const avmApplyBtn = document.getElementById('avm-apply') as HTMLButtonElement | null;
 
   let avmX = 50;
   let avmY = 50;
   let avmZ = 1;
-  let avmAspect: '4 / 5' | '1 / 1' | '16 / 9' = '4 / 5';
+  let avmAspect: '4 / 5' | '1 / 1' | '16 / 9' | '16 / 6' = '4 / 5';
   let avmFit: 'cover' | 'contain' = 'cover';
   let avmFullMode = false;
   let avmDragging = false;
+  let avmLoadToken = 0;
   let avmStartClientX = 0;
   let avmStartClientY = 0;
   let avmStartX = 50;
   let avmStartY = 50;
   let activeMediaOpts: MediaEditorOptions | null = null;
+
+  function setAvmLoading(loading: boolean, message = 'Loading image...') {
+    if (avmStage) avmStage.classList.toggle('is-loading', loading);
+    if (avmLoadingEl) avmLoadingEl.hidden = !loading;
+    if (avmLoadingText && message) avmLoadingText.textContent = message;
+    const disableControls = Boolean(loading);
+    if (avmZoom) avmZoom.disabled = disableControls;
+    if (avmPosX) avmPosX.disabled = disableControls;
+    if (avmPosY) avmPosY.disabled = disableControls;
+    if (avmResetBtn) avmResetBtn.disabled = disableControls;
+    if (avmApplyBtn) avmApplyBtn.disabled = disableControls;
+    if (avmFullBtn) avmFullBtn.disabled = disableControls;
+  }
+
+  function hydrateDropZoneLoadingStates(root: HTMLElement) {
+    root.querySelectorAll<HTMLImageElement>('.img-drop-wrap img, .avatar-preview-frame img').forEach((img) => {
+      const wrap = img.closest<HTMLElement>('.img-drop-wrap, .avatar-preview-frame');
+      if (!wrap) return;
+      const done = () => wrap.classList.remove('is-img-loading');
+      if (img.complete && img.naturalWidth > 0) {
+        done();
+        return;
+      }
+      wrap.classList.add('is-img-loading');
+      img.addEventListener('load', done, { once: true });
+      img.addEventListener('error', done, { once: true });
+    });
+  }
+
+  async function runImageUpload(
+    file: File,
+    folder: string,
+    maxDim: number,
+    inputEl: HTMLInputElement | null,
+    label: string,
+  ): Promise<string> {
+    const wrap =
+      inputEl?.closest<HTMLElement>('.img-drop-wrap, .avatar-preview-frame') ||
+      (inputEl?.id === 'input-avatar-file' ? document.getElementById('btn-open-avatar-modal') : null);
+    let veil: HTMLDivElement | null = null;
+    if (wrap) {
+      wrap.classList.add('is-uploading');
+      veil = document.createElement('div');
+      veil.className = 'img-drop-loading-veil';
+      veil.setAttribute('role', 'status');
+      veil.innerHTML = `<span class="avm-spinner" aria-hidden="true"></span><span>Uploading...</span>`;
+      wrap.appendChild(veil);
+    }
+    if (avmEl && !avmEl.hidden) {
+      avmLoadToken++;
+      setAvmLoading(true, label);
+    }
+    showToast(label);
+    try {
+      return await processAndUploadImage(file, folder, maxDim);
+    } catch (err) {
+      if (avmEl && !avmEl.hidden) setAvmLoading(false);
+      throw err;
+    } finally {
+      wrap?.classList.remove('is-uploading');
+      veil?.remove();
+      if (inputEl) inputEl.value = '';
+    }
+  }
 
   function syncAvmPreview() {
     if (avmZoom) avmZoom.value = String(avmZ);
@@ -1263,6 +1336,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
     if (avmStage) {
       avmStage.classList.toggle('is-square', avmAspect === '1 / 1');
       avmStage.classList.toggle('is-wide', avmAspect === '16 / 9');
+      avmStage.classList.toggle('is-banner', avmAspect === '16 / 6');
       avmStage.classList.toggle('is-contain', avmFit === 'contain');
       avmStage.classList.toggle('is-full', avmFullMode);
     }
@@ -1284,6 +1358,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
   function openMediaEditorModal(opts: MediaEditorOptions) {
     const cleanSrc = safeMediaSrc(opts.src);
     if (!cleanSrc || !avmEl || !avmImg) return;
+    const token = ++avmLoadToken;
     activeMediaOpts = opts;
     avmAspect = opts.aspect;
     avmFit = opts.fit;
@@ -1292,10 +1367,38 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
     avmZ = Number.isFinite(Number(opts.frame?.zoom)) ? Number(opts.frame!.zoom) : 1;
     avmFullMode = false;
     if (avmTitle) avmTitle.textContent = opts.title;
-    avmImg.src = cleanSrc;
-    avmImg.alt = opts.alt;
+
+    // Clear old frame immediately and show loading spinner until new pixels are decoded
+    avmImg.onload = null;
+    avmImg.onerror = null;
+    avmImg.removeAttribute('src');
     syncAvmPreview();
+    setAvmLoading(true, 'Loading image...');
     avmEl.hidden = false;
+
+    const finishLoad = () => {
+      if (token !== avmLoadToken) return;
+      const done = () => {
+        if (token === avmLoadToken) setAvmLoading(false);
+      };
+      if (typeof avmImg.decode === 'function') {
+        avmImg.decode().then(done, done);
+      } else {
+        done();
+      }
+    };
+
+    avmImg.onload = finishLoad;
+    avmImg.onerror = () => {
+      if (token !== avmLoadToken) return;
+      setAvmLoading(false);
+      showToast('Failed to load preview image');
+    };
+    avmImg.alt = opts.alt;
+    avmImg.src = cleanSrc;
+    if (avmImg.complete && avmImg.naturalWidth > 0) {
+      finishLoad();
+    }
   }
 
   function openAvatarEditorModal() {
@@ -1407,10 +1510,10 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
       const pj = stateData.projects[activeProjectIndex];
       if (!pj?.thumbnail) return;
       openMediaEditorModal({
-        title: `${pj.title} Thumbnail · View & Reposition`,
+        title: `${pj.title} Cover Banner · View & Reposition`,
         src: pj.thumbnail,
-        alt: `${pj.title} thumbnail`,
-        aspect: '16 / 9',
+        alt: `${pj.title} cover banner`,
+        aspect: '16 / 6',
         fit: 'cover',
         frame: pj.thumbnailFrame,
         onUploadClick: () => document.getElementById('p-upload-thumb')?.click(),
@@ -1418,7 +1521,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
           pj.thumbnailFrame = frame;
           markDirty(true);
           renderProjects();
-          showToast('Project thumbnail framing updated');
+          showToast('Project cover banner framing updated');
         },
       });
     } else if (key.startsWith('proj-img:')) {
@@ -1472,8 +1575,15 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
 
   function closeAvatarEditorModal() {
     if (!avmEl || avmEl.hidden) return;
+    avmLoadToken++;
     avmDragging = false;
     activeMediaOpts = null;
+    setAvmLoading(false);
+    if (avmImg) {
+      avmImg.onload = null;
+      avmImg.onerror = null;
+      avmImg.removeAttribute('src');
+    }
     avmEl.hidden = true;
   }
 
@@ -1777,8 +1887,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
       const file = inp.files?.[0];
       if (!file) return;
       try {
-        showToast('Uploading portrait...');
-        const url = await processAndUploadImage(file, 'avatars', 720);
+        const url = await runImageUpload(file, 'avatars', 720, inp, 'Uploading portrait...');
         stateData.identity.avatar = url;
         stateData.identity.avatarUpdatedAt = String(Date.now());
         stateData.identity.avatarPosX = 50;
@@ -1791,8 +1900,6 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
         showToast('Portrait uploaded — drag/zoom to frame');
       } catch (err: any) {
         showToast(`Upload blocked: ${err?.message || 'Invalid image'}`);
-      } finally {
-        inp.value = '';
       }
     });
 
@@ -1896,6 +2003,8 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
       logActivity(`Added category "${cat}" to cargo manifest`, newSkillCatColor);
       renderProfile();
     });
+
+    hydrateDropZoneLoadingStates(panelEl);
   }
 
   // =========================================================================
@@ -2145,8 +2254,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
         const file = inp.files?.[0];
         if (!file) return;
         try {
-          showToast('Uploading company logo...');
-          stateData.experience[idx].companyLogo = await processAndUploadImage(file, 'media', 400);
+          stateData.experience[idx].companyLogo = await runImageUpload(file, 'media', 400, inp, 'Uploading company logo...');
           stateData.experience[idx].companyLogoFrame = { x: 50, y: 50, zoom: 1 };
           markDirty(true);
           renderExperience();
@@ -2178,8 +2286,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
         const file = inp.files?.[0];
         if (!file) return;
         try {
-          showToast('Uploading experience photo...');
-          const url = await processAndUploadImage(file, 'media', 1400);
+          const url = await runImageUpload(file, 'media', 1400, inp, 'Uploading experience photo...');
           const item = stateData.experience[idx];
           const list = [...(item.media || [])];
           list[slot] = { src: url, caption: `${item.company || item.role} photo ${slot + 1}`, posX: 50, posY: 50, zoom: 1 };
@@ -2230,6 +2337,8 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
         }
       });
     });
+
+    hydrateDropZoneLoadingStates(panelEl);
   }
 
   // =========================================================================
@@ -2470,8 +2579,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
         const file = inp.files?.[0];
         if (!file) return;
         try {
-          showToast('Uploading school logo...');
-          stateData.education[idx].logo = await processAndUploadImage(file, 'media', 400);
+          stateData.education[idx].logo = await runImageUpload(file, 'media', 400, inp, 'Uploading school logo...');
           stateData.education[idx].logoFrame = { x: 50, y: 50, zoom: 1 };
           markDirty(true);
           renderEducationAndCerts();
@@ -2503,6 +2611,8 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
         renderEducationAndCerts();
       });
     });
+
+    hydrateDropZoneLoadingStates(panelEl);
   }
 
   // =========================================================================
@@ -2604,19 +2714,19 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
                     wrapStyle: 'width: 112px; height: 112px',
                   })}
                 </div>
-                <div class="field" style="flex: 1 1 260px; max-width: 340px">
-                  <label>Project thumbnail (card preview)</label>
+                <div class="field" style="flex: 1 1 260px; max-width: 440px">
+                  <label>Project cover banner (card header)</label>
                   ${renderFramedDropZone({
                     src: pj.thumbnail || '',
-                    alt: `${pj.title} thumbnail`,
+                    alt: `${pj.title} cover banner`,
                     mediaKey: 'proj-thumb',
                     fit: 'cover',
                     frame: pj.thumbnailFrame,
-                    placeholder: 'Upload 16:9 thumbnail',
+                    placeholder: 'Upload cover banner (16:6)',
                     inputAttrs: 'id="p-upload-thumb"',
                     clearAttrs: 'id="p-clear-thumb"',
-                    clearLabel: 'Remove thumbnail',
-                    wrapStyle: 'width: 100%; aspect-ratio: 16 / 9',
+                    clearLabel: 'Remove cover banner',
+                    wrapStyle: 'width: 100%; aspect-ratio: 16 / 6',
                   })}
                 </div>
               </div>
@@ -2730,10 +2840,14 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
     });
 
     const bindProj = (id: string, cb: (v: string) => void) => {
-      document.getElementById(id)?.addEventListener('input', (e) => {
-        cb((e.target as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value);
+      const el = document.getElementById(id) as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null;
+      if (!el) return;
+      const sync = () => {
+        cb(el.value);
         markDirty(true);
-      });
+      };
+      el.addEventListener('input', sync);
+      el.addEventListener('change', sync);
     };
 
     bindProj('p-name', (v) => (pj.title = v));
@@ -2756,11 +2870,11 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
     });
 
     document.getElementById('p-upload-icon')?.addEventListener('change', async (e) => {
-      const file = (e.target as HTMLInputElement).files?.[0];
+      const inp = e.target as HTMLInputElement;
+      const file = inp.files?.[0];
       if (!file) return;
       try {
-        showToast('Uploading project icon...');
-        pj.icon = await processAndUploadImage(file, 'projects', 400);
+        pj.icon = await runImageUpload(file, 'projects', 400, inp, 'Uploading project icon...');
         pj.iconFrame = { x: 50, y: 50, zoom: 1 };
         markDirty(true);
         renderProjects();
@@ -2781,16 +2895,16 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
     });
 
     document.getElementById('p-upload-thumb')?.addEventListener('change', async (e) => {
-      const file = (e.target as HTMLInputElement).files?.[0];
+      const inp = e.target as HTMLInputElement;
+      const file = inp.files?.[0];
       if (!file) return;
       try {
-        showToast('Uploading project thumbnail...');
-        pj.thumbnail = await processAndUploadImage(file, 'projects', 1200);
+        pj.thumbnail = await runImageUpload(file, 'projects', 1200, inp, 'Uploading project cover...');
         pj.thumbnailFrame = { x: 50, y: 50, zoom: 1 };
         markDirty(true);
         renderProjects();
         openMediaByKey('proj-thumb');
-        showToast('Project thumbnail uploaded — adjust framing if needed');
+        showToast('Cover banner uploaded — adjust framing if needed');
       } catch (err: any) {
         showToast(`Upload blocked: ${err?.message || 'Invalid image'}`);
       }
@@ -2811,8 +2925,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
         const file = inp.files?.[0];
         if (!file) return;
         try {
-          showToast('Uploading project screenshot...');
-          const url = await processAndUploadImage(file, 'projects', 1600);
+          const url = await runImageUpload(file, 'projects', 1600, inp, 'Uploading project screenshot...');
           const list = [...(pj.media || [])];
           list[slot] = { src: url, caption: `${pj.title} screenshot ${slot + 1}`, posX: 50, posY: 50, zoom: 1 };
           pj.media = list.filter((m) => Boolean(m?.src));
@@ -2848,6 +2961,20 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
     });
 
     document.getElementById('btn-save-proj')?.addEventListener('click', async () => {
+      const readVal = (id: string) => (document.getElementById(id) as HTMLInputElement | HTMLTextAreaElement | null)?.value;
+      const webVal = readVal('p-web');
+      if (webVal !== undefined) pj.websiteUrl = webVal.trim();
+      const ghVal = readVal('p-gh');
+      if (ghVal !== undefined) pj.link = ghVal.trim();
+      const ytVal = readVal('p-yt');
+      if (ytVal !== undefined) pj.videoUrl = ytVal.trim();
+      const nameVal = readVal('p-name');
+      if (nameVal !== undefined) pj.title = nameVal;
+      const shortVal = readVal('p-short');
+      if (shortVal !== undefined) pj.shortDesc = shortVal;
+      const descVal = readVal('p-desc');
+      if (descVal !== undefined) pj.description = descVal;
+
       try {
         logActivity(`Updated project ${pj.title}`, pj.color);
         await persistAll(`Saved ${pj.title}`);
@@ -2855,6 +2982,8 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
         showToast(`Error: ${err?.message || 'Save failed'}`);
       }
     });
+
+    hydrateDropZoneLoadingStates(panelEl);
   }
 
   // =========================================================================
@@ -3259,11 +3388,11 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
     });
 
     document.getElementById('b-inline-img-upload')?.addEventListener('change', async (e) => {
-      const file = (e.target as HTMLInputElement).files?.[0];
+      const inp = e.target as HTMLInputElement;
+      const file = inp.files?.[0];
       if (!file) return;
       try {
-        showToast('Uploading inline image...');
-        const url = await processAndUploadImage(file, 'blog', 1600);
+        const url = await runImageUpload(file, 'blog', 1600, inp, 'Uploading inline image...');
         insertAtCursor(`\n![${file.name.replace(/\.[^.]+$/, '')}](${url})\n`, '', '');
         showToast('Inserted image into Markdown');
       } catch (err: any) {
@@ -3272,11 +3401,11 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
     });
 
     document.getElementById('b-cover-file')?.addEventListener('change', async (e) => {
-      const file = (e.target as HTMLInputElement).files?.[0];
+      const inp = e.target as HTMLInputElement;
+      const file = inp.files?.[0];
       if (!file) return;
       try {
-        showToast('Uploading cover image...');
-        post.coverImage = await processAndUploadImage(file, 'blog', 1600);
+        post.coverImage = await runImageUpload(file, 'blog', 1600, inp, 'Uploading cover image...');
         post.coverFrame = { x: 50, y: 50, zoom: 1 };
         markDirty(true);
         renderBlogEditor();
@@ -3337,6 +3466,8 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
       logActivity(`Removed article "${post.title}"`, 'rust');
       renderStudio();
     });
+
+    hydrateDropZoneLoadingStates(panelEl);
   }
 
   document.addEventListener('keydown', (e) => {

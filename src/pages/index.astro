@@ -371,11 +371,43 @@ const jsonLd = [
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', onScroll, { passive: true });
 
-  // Crane trolley mouse tracking, raycast drop, collision impact & auto-retract
+  // Crane trolley mouse tracking, raycast drop, collision impact & hoist/release
   const crane = document.getElementById('hero-crane');
   const trolley = crane?.querySelector<HTMLElement>('.trolley') || null;
   let craneTimers: number[] = [];
   let heroLatchBusy = false;
+  let hoistedHero: { boxEl: HTMLElement; bx: number; touchHy: number; hoistHy: number; liftPx: number } | null = null;
+
+  function markBoxesSettled(boxEl?: HTMLElement | null) {
+    if (boxEl) {
+      boxEl.classList.add('is-settled');
+      return;
+    }
+    crane?.querySelectorAll<HTMLElement>('.hero-yard .box').forEach((b) => {
+      b.classList.add('is-settled');
+    });
+  }
+
+  // Mark Hero boxes settled automatically as soon as their initial entrance drop completes
+  crane?.addEventListener('animationend', (e) => {
+    if (e.animationName !== 'drop') return;
+    const b = (e.target as HTMLElement | null)?.closest<HTMLElement>('.hero-yard .box');
+    if (b) b.classList.add('is-settled');
+  });
+
+  function getRestingTop(el: HTMLElement): number {
+    const rect = el.getBoundingClientRect();
+    const tr = getComputedStyle(el).transform;
+    if (tr && tr !== 'none') {
+      try {
+        const ty = new DOMMatrixReadOnly(tr).m42;
+        if (Number.isFinite(ty)) return rect.top - ty;
+      } catch {
+        /* fallback */
+      }
+    }
+    return rect.top;
+  }
 
   function clearCraneTimers() {
     for (const id of craneTimers) window.clearTimeout(id);
@@ -388,13 +420,22 @@ const jsonLd = [
   }
 
   function clearTransientBoxStates() {
-    crane?.querySelectorAll<HTMLElement>('.box.is-impacted, .box.is-hooked').forEach((b) => {
-      b.classList.remove('is-impacted', 'is-hooked');
+    crane?.querySelectorAll<HTMLElement>('.box.is-impacted, .box.is-hooked, .box.is-lowering').forEach((b) => {
+      b.classList.remove('is-impacted', 'is-hooked', 'is-lowering');
+      b.style.removeProperty('--lift-y');
     });
   }
 
   function clearTrolleyStates() {
-    trolley?.classList.remove('is-dropping', 'is-retracting', 'is-impact', 'is-latched', 'is-empty-miss');
+    trolley?.classList.remove(
+      'is-dropping',
+      'is-retracting',
+      'is-impact',
+      'is-latched',
+      'is-hoisting',
+      'is-lowering',
+      'is-empty-miss',
+    );
   }
 
   function spawnImpactVfx(x: number, y: number) {
@@ -509,6 +550,7 @@ const jsonLd = [
 
       clearCraneTimers();
       clearTrolleyStates();
+      markBoxesSettled();
       clearTransientBoxStates();
       heroLatchBusy = true;
 
@@ -523,6 +565,7 @@ const jsonLd = [
           trolley.classList.add('is-impact');
           spawnImpactVfx(clickX, hitTop);
           if (hitBox) {
+            markBoxesSettled(hitBox);
             hitBox.classList.add('is-impacted');
           }
           scheduleCrane(() => {
@@ -547,47 +590,102 @@ const jsonLd = [
     });
   }
 
-  function latchCraneAndRun(boxEl: HTMLElement, action: () => void) {
+  function releaseHoistedHeroContainer() {
+    if (!hoistedHero) return;
+    const { boxEl, bx, touchHy } = hoistedHero;
+    hoistedHero = null;
+
+    if (!crane || !trolley || !boxEl.isConnected) {
+      clearTransientBoxStates();
+      clearTrolleyStates();
+      heroLatchBusy = false;
+      return;
+    }
+
+    clearCraneTimers();
+    clearTrolleyStates();
+    markBoxesSettled(boxEl);
+    heroLatchBusy = true;
+
+    // Lower container smoothly back onto its stack slot together with crane spreader
+    trolley.classList.add('is-latched', 'is-lowering');
+    crane.style.setProperty('--hx', `${bx}px`);
+    crane.style.setProperty('--hy', `${touchHy}px`);
+    boxEl.classList.remove('is-hooked', 'is-impacted');
+    boxEl.classList.add('is-lowering');
+    boxEl.style.setProperty('--lift-y', '0px');
+
+    scheduleCrane(() => {
+      boxEl.classList.remove('is-lowering');
+      boxEl.style.removeProperty('--lift-y');
+      trolley.classList.remove('is-latched', 'is-lowering');
+      boxEl.classList.add('is-impacted');
+      spawnImpactVfx(bx, touchHy + 22);
+
+      scheduleCrane(() => {
+        boxEl.classList.remove('is-impacted');
+        retractCraneToStandby();
+      }, 140);
+    }, 360);
+  }
+
+  function latchCraneAndRun(boxEl: HTMLElement, action: () => void, keepHoisted = false) {
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!crane || !trolley || prefersReduced || getComputedStyle(trolley).display === 'none') {
       action();
       return;
     }
+
+    markBoxesSettled();
+    if (hoistedHero) {
+      hoistedHero = null;
+    }
+
     const r = crane.getBoundingClientRect();
     const br = boxEl.getBoundingClientRect();
     const bx = Math.max(40, Math.min(r.width - 40, br.left + br.width / 2 - r.left));
-    const impactY = Math.max(40, br.top - r.top);
-    const dropY = Math.max(36, impactY - 18);
+    const impactY = Math.max(40, getRestingTop(boxEl) - r.top);
+    const touchHy = Math.max(40, impactY - 22);
+    const liftPx = Math.min(54, Math.max(28, touchHy - 32));
+    const hoistHy = touchHy - liftPx;
 
     clearCraneTimers();
     clearTrolleyStates();
     clearTransientBoxStates();
     heroLatchBusy = true;
+
+    // Phase 1: Drop hook straight onto top edge of container
     trolley.classList.add('is-dropping');
     crane.style.setProperty('--hx', `${bx}px`);
-    crane.style.setProperty('--hy', `${dropY}px`);
+    crane.style.setProperty('--hy', `${touchHy}px`);
 
     scheduleCrane(() => {
+      // Phase 2: Impact sparks + container recoil
       trolley.classList.remove('is-dropping');
       trolley.classList.add('is-impact');
       spawnImpactVfx(bx, impactY);
       boxEl.classList.add('is-impacted');
 
       scheduleCrane(() => {
+        // Phase 3: Lock spreader clamps & smoothly hoist container up in place
         trolley.classList.remove('is-impact');
-        trolley.classList.add('is-latched');
+        trolley.classList.add('is-latched', 'is-hoisting');
         boxEl.classList.remove('is-impacted');
+        boxEl.style.setProperty('--lift-y', `${-liftPx}px`);
         boxEl.classList.add('is-hooked');
-        crane.style.setProperty('--hy', `${Math.max(24, dropY - 14)}px`);
+        crane.style.setProperty('--hy', `${hoistHy}px`);
 
         scheduleCrane(() => {
-          boxEl.classList.remove('is-hooked');
-          trolley.classList.remove('is-latched');
-          action();
-          retractCraneToStandby();
-        }, 220);
-      }, 150);
-    }, 220);
+          trolley.classList.remove('is-hoisting');
+          if (keepHoisted) {
+            hoistedHero = { boxEl, bx, touchHy, hoistHy, liftPx };
+            action();
+          } else {
+            action();
+          }
+        }, 300);
+      }, 110);
+    }, 180);
   }
 
   // Certification plate 3D tilt
@@ -786,6 +884,7 @@ const jsonLd = [
     if (!modal || modal.hidden) return;
     modal.hidden = true;
     document.body.style.overflow = '';
+    releaseHoistedHeroContainer();
     if (lastFocus && typeof lastFocus.focus === 'function') {
       lastFocus.focus();
     }
@@ -816,10 +915,14 @@ const jsonLd = [
       e.preventDefault();
       const projId = heroBox.getAttribute('data-open-project');
       const href = heroBox.getAttribute('href');
-      latchCraneAndRun(heroBox, () => {
-        if (projId) openProjectModal(projId);
-        else if (href) window.location.href = href;
-      });
+      latchCraneAndRun(
+        heroBox,
+        () => {
+          if (projId) openProjectModal(projId);
+          else if (href) window.location.href = href;
+        },
+        Boolean(projId),
+      );
       return;
     }
 
@@ -865,6 +968,11 @@ const jsonLd = [
     setText('bind-hero-tagline', identity.heroTagline);
     setHtml('bind-hero-socials', renderHeroSocials(identity));
     setHtml('bind-hero-stack', renderHeroContainerStack(projects));
+    if (hoistedHero && !hoistedHero.boxEl.isConnected) {
+      hoistedHero = null;
+      heroLatchBusy = false;
+      clearTrolleyStates();
+    }
     setHtml('bind-conveyor', renderConveyorBelt(skills));
     setHtml('bind-avatar', renderCrewAvatar(data));
     setText('bind-idcard-name', identity.name);

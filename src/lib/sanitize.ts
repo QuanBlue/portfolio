@@ -44,10 +44,24 @@ export function safeHref(url: unknown, fallback = ''): string {
     if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
       return parsed.href;
     }
+    return fallback;
   } catch {
+    // Allow bare hostnames entered in Admin without scheme (e.g. wikihub.thanhquan.dev)
+    if (
+      !/^[a-z][a-z0-9+.-]*:/i.test(u) &&
+      /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+(?::\d{1,5})?(?:[/?#][^\s]*)?$/i.test(u)
+    ) {
+      try {
+        const parsed = new URL(`https://${u}`);
+        if (parsed.protocol === 'https:') {
+          return parsed.href;
+        }
+      } catch {
+        return fallback;
+      }
+    }
     return fallback;
   }
-  return fallback;
 }
 
 /**

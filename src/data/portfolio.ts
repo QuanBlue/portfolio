@@ -734,6 +734,10 @@ function normalizeProjectList(list: unknown[], fallback: Project[]): Project[] {
       ? item.features.map((f) => String(f)).filter(Boolean)
       : [];
 
+    const rawItem = item as Record<string, unknown>;
+    const rawWebsite =
+      item.websiteUrl ?? rawItem.website ?? rawItem.liveUrl ?? rawItem.demoUrl ?? rawItem.homepage ?? '';
+
     return {
       id,
       title: String(item.title || 'Project'),
@@ -746,7 +750,7 @@ function normalizeProjectList(list: unknown[], fallback: Project[]): Project[] {
       features,
       tags: Array.isArray(item.tags) ? item.tags.map((t) => String(t)).filter(Boolean) : [],
       link: String(item.link || ''),
-      websiteUrl: item.websiteUrl ? String(item.websiteUrl) : undefined,
+      websiteUrl: String(rawWebsite || '').trim() || undefined,
       icon: item.icon ? String(item.icon) : undefined,
       iconFrame: normalizeImageFrame(item.iconFrame),
       thumbnail: item.thumbnail ? String(item.thumbnail) : undefined,

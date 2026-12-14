@@ -429,7 +429,7 @@ function renderCompactLinksBlock(links: ModalLinkItem[]): string {
       '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>',
   };
   return `
-    <div>
+    <div class="mlinks-block">
       <p class="minfo-label">Links</p>
       <div class="mlinks-compact">
         ${links
@@ -617,35 +617,59 @@ export function renderProjectCards(projects: Project[]): string {
       const iconStyle = getImageFrameStyle(p.iconFrame, 'contain');
       const thumbSrc = safeMediaSrc(p.thumbnail);
       const thumbStyle = getImageFrameStyle(p.thumbnailFrame, 'cover');
+      const initials = companyInitials(p.title, 'PR');
+
+      const coverHtml = thumbSrc
+        ? `
+          <button type="button" class="proj-cover-btn" data-open-project="${esc(p.id)}" aria-label="View ${esc(p.title)} details">
+            <img src="${esc(thumbSrc)}" alt="${esc(p.title)} cover" style="${esc(thumbStyle)}" loading="lazy" />
+          </button>
+        `
+        : `
+          <button
+            type="button"
+            class="proj-cover-btn is-fallback"
+            data-open-project="${esc(p.id)}"
+            aria-label="View ${esc(p.title)} details"
+            style="background-color: ${pal.bg}; color: ${pal.ink}"
+          >
+            <span class="proj-cover-watermark mono">${esc(code)}</span>
+            <span class="proj-cover-title stencil">${esc(p.title)}</span>
+          </button>
+        `;
+
+      const avatarHtml = iconSrc
+        ? `<span class="logo-frame proj-avatar"><img src="${esc(iconSrc)}" alt="${esc(p.title)} icon" style="${esc(iconStyle)}" loading="lazy" /></span>`
+        : `<span class="proj-avatar is-fallback stencil" style="background-color: ${pal.bg}; color: ${pal.ink}" aria-hidden="true">${esc(initials)}</span>`;
 
       return `
         <article id="p-${esc(p.id)}" class="proj load" style="transition-delay: ${delay}; --c: ${pal.bg}; --ink: ${pal.ink}">
-          <span class="stripe" aria-hidden="true" style="background-color: ${pal.bg}"></span>
-          <div class="proj-inner">
-            <div class="proj-main">
-              <div class="proj-meta-top">
-                <span class="proj-iso mono">${esc(code)}</span>
-                <span class="proj-status-pill is-${tone}">
-                  <span class="proj-status-dot" aria-hidden="true"></span>
-                  ${esc(p.status)}
-                </span>
+          <span class="proj-top-bar" aria-hidden="true" style="background-color: ${pal.bg}"></span>
+          ${coverHtml}
+          <div class="proj-body">
+            <div class="proj-profile-row">
+              <div class="proj-identity">
+                ${avatarHtml}
+                <div class="proj-heading">
+                  <div class="proj-title-line">
+                    <h3 class="pname stencil">${esc(p.title)}</h3>
+                    <span class="proj-status-pill is-${tone}">
+                      <span class="proj-status-dot" aria-hidden="true"></span>
+                      ${esc(p.status)}
+                    </span>
+                  </div>
+                  <div class="proj-submeta">
+                    <span class="proj-iso mono">${esc(code)}</span>
+                  </div>
+                </div>
               </div>
-              <div class="proj-title-row">
-                ${iconSrc ? `<span class="logo-frame proj-icon"><img src="${esc(iconSrc)}" alt="${esc(p.title)} icon" style="${esc(iconStyle)}" loading="lazy" /></span>` : ''}
-                <h3 class="pname stencil">${esc(p.title)}</h3>
-              </div>
-              <p class="proj-desc">${esc(p.shortDesc || p.description)}</p>
-            </div>
-            <div class="proj-side">
-              ${
-                thumbSrc
-                  ? `<button type="button" class="proj-thumb-btn" data-open-project="${esc(p.id)}" aria-label="View ${esc(p.title)} details"><img src="${esc(thumbSrc)}" alt="${esc(p.title)} thumbnail" style="${esc(thumbStyle)}" loading="lazy" /></button>`
-                  : ''
-              }
-              <div class="proj-tag-list">${tagsHtml}</div>
-              <div class="proj-actions">
+              <div class="proj-header-cta">
                 <button type="button" class="morebtn" data-open-project="${esc(p.id)}">View details →</button>
               </div>
+            </div>
+            <div class="proj-details-below">
+              <p class="proj-desc">${esc(p.shortDesc || p.description)}</p>
+              ${tagsHtml ? `<div class="proj-tag-list">${tagsHtml}</div>` : ''}
             </div>
           </div>
         </article>
@@ -755,6 +779,7 @@ export function renderProjectModalContent(p: Project): string {
     <div class="mbody">
       <div class="mleft">
         ${galleryHtml}
+        ${linksHtml}
       </div>
       <div class="minfo">
         <span class="minfo-status" style="color: ${statusColor}">
@@ -764,7 +789,6 @@ export function renderProjectModalContent(p: Project): string {
         <p class="minfo-desc">${esc(p.description || p.shortDesc)}</p>
         ${featuresHtml}
         ${tagsHtml}
-        ${linksHtml}
       </div>
     </div>
   `;

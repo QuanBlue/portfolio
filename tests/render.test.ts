@@ -120,7 +120,7 @@ describe('Container Yard HTML renderers', () => {
     expect(html).not.toContain('k9w.dev');
   });
 
-  it('renders icon/thumbnail on project cards and moves compact links into modal right column with 4-image carousel', () => {
+  it('renders Facebook-style project cards and places compact links under gallery in project modal', () => {
     const richProj: Project = {
       id: 'wikihub',
       title: 'WikiHub',
@@ -133,7 +133,7 @@ describe('Container Yard HTML renderers', () => {
       features: ['Spaces', 'RBAC'],
       tags: ['Python', 'Next.js'],
       link: 'https://github.com/QuanBlue/wikihub',
-      websiteUrl: 'https://wikihub.thanhquan.dev',
+      websiteUrl: 'wikihub.thanhquan.dev',
       videoUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
       icon: 'https://cdn.example.com/wikihub-icon.png',
       thumbnail: 'https://cdn.example.com/wikihub-thumb.png',
@@ -146,6 +146,10 @@ describe('Container Yard HTML renderers', () => {
 
     const cardHtml = renderProjectCards([richProj]);
     expect(cardHtml).toContain('proj-status-pill is-maintaining');
+    expect(cardHtml).toContain('proj-cover-btn');
+    expect(cardHtml).toContain('proj-avatar');
+    expect(cardHtml).toContain('proj-profile-row');
+    expect(cardHtml).toContain('proj-details-below');
     expect(cardHtml).toContain('https://cdn.example.com/wikihub-icon.png');
     expect(cardHtml).toContain('https://cdn.example.com/wikihub-thumb.png');
 
@@ -155,11 +159,11 @@ describe('Container Yard HTML renderers', () => {
     expect(mleftPart).toContain('data-modal-prev');
     expect(mleftPart).toContain('data-modal-next');
     expect(mleftPart).toContain('data-modal-zoom');
-    expect(mleftPart).not.toContain('mlinks-compact');
-    expect(minfoPart).toContain('mlinks-compact');
-    expect(minfoPart).toContain('https://github.com/QuanBlue/wikihub');
-    expect(minfoPart).toContain('https://wikihub.thanhquan.dev');
-    expect(minfoPart).toContain('Demo (YouTube)');
+    expect(mleftPart).toContain('mlinks-compact');
+    expect(mleftPart).toContain('https://wikihub.thanhquan.dev/');
+    expect(mleftPart).toContain('https://github.com/QuanBlue/wikihub');
+    expect(mleftPart).toContain('Demo (YouTube)');
+    expect(minfoPart).not.toContain('mlinks-compact');
   });
 
   it('pads conveyor belt into two balanced >=24 item halves for seamless infinite loop', () => {

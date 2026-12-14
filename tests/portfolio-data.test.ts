@@ -80,6 +80,7 @@ describe('portfolio data normalization & backward compatibility', () => {
           description: 'Full desc',
           tags: ['Go'],
           link: 'https://github.com/QuanBlue/k9w',
+          website: 'k9w.dev',
           color: 'orange' as any,
           status: 'ONLINE' as any,
         },

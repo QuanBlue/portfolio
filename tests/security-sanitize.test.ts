@@ -21,10 +21,13 @@ describe('security sanitization helpers', () => {
   it('blocks dangerous protocols and protocol-relative open redirects in safeHref', () => {
     expect(safeHref('javascript:alert(1)')).toBe('');
     expect(safeHref('JAVASCRIPT:alert(1)')).toBe('');
+    expect(safeHref('javascript:foo.bar()')).toBe('');
     expect(safeHref('data:text/html,<script>alert(1)</script>')).toBe('');
     expect(safeHref('vbscript:msgbox(1)')).toBe('');
     expect(safeHref('//evil.example/phish')).toBe('');
     expect(safeHref('/\\evil.example/phish')).toBe('');
+    expect(safeHref('wikihub.thanhquan.dev')).toBe('https://wikihub.thanhquan.dev/');
+    expect(safeHref('quanblue.github.io/wiki-hub/')).toBe('https://quanblue.github.io/wiki-hub/');
     expect(safeHref('https://github.com/QuanBlue')).toBe('https://github.com/QuanBlue');
     expect(safeHref('mailto:quan@thanhquan.dev')).toBe('mailto:quan@thanhquan.dev');
     expect(safeHref('/blog/why-i-built-k9w/')).toBe('/blog/why-i-built-k9w/');
