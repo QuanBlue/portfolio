@@ -54,8 +54,6 @@ const robotsContent = noindex
           var saved = localStorage.getItem('tq-color-mode');
           if (saved === 'dark' || saved === 'light') {
             mode = saved;
-          } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-            mode = 'dark';
           }
         } catch (e) {}
         var root = document.documentElement;

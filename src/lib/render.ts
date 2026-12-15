@@ -95,6 +95,93 @@ export function renderHeroContainerStack(projects: Project[]): string {
           </a>
         </div>
       </div>
+      <div class="hero-k8s-bay" aria-hidden="true">
+        <div class="k8s-phone-boom"></div>
+        <div class="k8s-phone-trolley"><span class="kpt-bogie"></span><span class="kpt-body"><i></i></span></div>
+        <div class="k8s-hoist-rig">
+          <span class="k8s-cables"></span>
+          <div class="k8s-spreader">
+            <span class="k8s-sheave"></span>
+            <span class="k8s-beam">
+              <span class="k8s-hazard"></span>
+              <i class="k8s-cap k8s-cap-l"></i>
+              <i class="k8s-cap k8s-cap-r"></i>
+            </span>
+          </div>
+          <div class="crane-payload">
+            <svg class="crane-payload-svg" viewBox="0 0 260 116" preserveAspectRatio="xMidYMin meet" fill="none" focusable="false">
+              <!-- Rigging cables from spreader shackles to cargo harness -->
+              <g stroke="var(--scene-struct, #24303B)" stroke-width="2" stroke-linecap="round">
+                <path d="M62 0L78 36" />
+                <path d="M198 0L168 36" />
+              </g>
+              <!-- Twin vertical blowhole steam puffs -->
+              <circle class="whale-puff wp-1" cx="62" cy="28" r="3" fill="var(--scene-bezel, #DCE3E7)" stroke="var(--scene-struct, #33424C)" stroke-width="1" />
+              <circle class="whale-puff wp-2" cx="66" cy="19" r="4.2" fill="var(--scene-bezel, #DCE3E7)" stroke="var(--scene-struct, #33424C)" stroke-width="1" />
+
+              <!-- Dorsal micro-containers loaded inside whale saddle -->
+              <g stroke="var(--scene-container-stroke, #1B232B)" stroke-width="1.3">
+                <rect x="92" y="25" width="22" height="17" rx="1.5" fill="var(--scene-rust, #A6402B)" />
+                <rect x="116" y="22" width="22" height="20" rx="1.5" fill="var(--scene-gold, #C99700)" />
+                <rect x="140" y="25" width="21" height="17" rx="1.5" fill="var(--scene-teal, #2F6B5E)" />
+              </g>
+              <path d="M97 27v13M102 27v13M107 27v13M121 24v16M126 24v16M131 24v16M145 27v13M150 27v13M155 27v13" stroke="rgba(0,0,0,0.22)" stroke-width="1.2" />
+
+              <!-- Articulated mechanical steel tail fluke -->
+              <g class="whale-tail">
+                <path d="M188 64L216 58L228 40L246 44L232 66L247 86L227 90L214 76L188 78Z" fill="var(--scene-navy, #24527A)" stroke="var(--scene-container-stroke, #1B232B)" stroke-width="2" stroke-linejoin="round" />
+                <path d="M225 46L242 48L233 61Z" fill="var(--scene-rust, #A6402B)" />
+                <path d="M224 84L242 84L231 71Z" fill="var(--scene-rust, #A6402B)" />
+                <circle cx="212" cy="67" r="2.6" fill="var(--scene-gold, #C99700)" stroke="var(--scene-container-stroke, #1B232B)" stroke-width="1.2" />
+              </g>
+
+              <!-- Riveted steel whale hull -->
+              <path
+                d="M42 74C42 52 60 39 88 39H166C184 39 197 50 198 66C198 83 184 94 162 95H74C52 95 42 87 42 74Z"
+                fill="var(--scene-navy, #24527A)"
+                stroke="var(--scene-container-stroke, #1B232B)"
+                stroke-width="2.2"
+                stroke-linejoin="round"
+              />
+              <!-- Deeper lower belly armor plate -->
+              <path
+                d="M44 76C48 88 58 94 75 94H162C182 94 195 84 197 72H45Z"
+                fill="rgba(0, 0, 0, 0.24)"
+              />
+              <path d="M46 72H196" stroke="var(--scene-container-stroke, #1B232B)" stroke-width="1.5" opacity="0.7" />
+
+              <!-- Twin heavy cargo harness belly-straps & shackles -->
+              <rect x="75" y="38" width="7" height="58" rx="1.2" fill="var(--scene-struct, #24303B)" stroke="var(--scene-container-stroke, #1B232B)" stroke-width="1.2" />
+              <rect x="165" y="38" width="7" height="58" rx="1.2" fill="var(--scene-struct, #24303B)" stroke="var(--scene-container-stroke, #1B232B)" stroke-width="1.2" />
+              <rect x="73" y="33" width="11" height="7" rx="1.5" fill="var(--scene-gold, #C99700)" stroke="var(--scene-container-stroke, #1B232B)" stroke-width="1.4" />
+              <rect x="163" y="33" width="11" height="7" rx="1.5" fill="var(--scene-gold, #C99700)" stroke="var(--scene-container-stroke, #1B232B)" stroke-width="1.4" />
+
+              <!-- Blowhole nozzle & armored inspection rivets -->
+              <rect x="59" y="36" width="8" height="4" rx="1" fill="var(--scene-struct, #24303B)" stroke="var(--scene-container-stroke, #1B232B)" stroke-width="1.2" />
+              <g fill="rgba(255, 255, 255, 0.45)">
+                <circle cx="90" cy="46" r="1.4" />
+                <circle cx="108" cy="46" r="1.4" />
+                <circle cx="126" cy="46" r="1.4" />
+                <circle cx="144" cy="46" r="1.4" />
+                <circle cx="158" cy="46" r="1.4" />
+                <circle cx="184" cy="64" r="1.4" />
+              </g>
+
+              <!-- Glowing optical porthole eye -->
+              <circle cx="58" cy="60" r="6.5" fill="var(--scene-screen, #1B232B)" stroke="var(--scene-struct, #4B6075)" stroke-width="1.6" />
+              <circle class="whale-eye" cx="58" cy="60" r="3.4" fill="var(--scene-led, #4EC9A8)" />
+              <circle cx="56.8" cy="58.7" r="1.1" fill="#FFFFFF" />
+
+              <!-- Articulated pectoral stabilizer fin -->
+              <path d="M88 84L104 84L96 108L80 104Z" fill="var(--scene-rust, #A6402B)" stroke="var(--scene-container-stroke, #1B232B)" stroke-width="1.8" stroke-linejoin="round" />
+              <circle cx="94" cy="89" r="1.8" fill="var(--scene-gold, #C99700)" />
+
+              <!-- Container stencil registration on flank -->
+              <text x="113" y="87" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5" font-weight="700" letter-spacing="0.8" fill="#FFFFFF" opacity="0.92">WHL-01</text>
+            </svg>
+          </div>
+        </div>
+      </div>
     </div>
   `;
 
@@ -241,6 +328,15 @@ function companyInitials(company: string, role: string): string {
   return src.slice(0, 2).toUpperCase() || 'TQ';
 }
 
+export function computeVoyageProgress(rectTop: number, rectHeight: number, viewportHeight: number): number {
+  const vh = Math.max(1, viewportHeight);
+  const h = Math.max(0, rectHeight);
+  const endTop = Math.min(64, vh * 0.08);
+  const startTop = Math.max(endTop + 120, vh - Math.min(h, vh * 0.45));
+  const raw = (startTop - rectTop) / Math.max(120, startTop - endTop);
+  return Math.max(0, Math.min(1, raw));
+}
+
 export function renderVoyageMap(experience: ExperienceItem[], shipName = 'MV THANHQUAN'): string {
   const ordered = sortExperienceForVoyage(experience);
   const sailed = ordered.filter((e) => e.portStatus !== 'planned');
@@ -364,6 +460,74 @@ export function renderVoyageMap(experience: ExperienceItem[], shipName = 'MV THA
             </div>
           </div>
         </div>
+      </div>
+      <div class="voyage-harbor" aria-hidden="true">
+        <svg class="voyage-harbor-svg" viewBox="0 0 196 178" fill="none" focusable="false">
+          <!-- Heavy submerged quay pilings -->
+          <g fill="var(--scene-struct, #3B4955)">
+            <rect x="8" y="152" width="7" height="26" />
+            <rect x="33" y="152" width="7" height="26" />
+            <rect x="58" y="152" width="7" height="26" />
+            <rect x="83" y="152" width="7" height="26" />
+            <rect x="108" y="152" width="7" height="26" />
+            <rect x="128" y="152" width="7" height="26" />
+          </g>
+          <!-- Concrete wharf deck & yellow-black bumper rail -->
+          <rect x="0" y="144" width="136" height="12" fill="var(--scene-bezel, #D5DCE0)" stroke="var(--scene-stroke, #1B232B)" stroke-width="1.8" />
+          <rect x="2" y="145.5" width="132" height="4.5" fill="var(--scene-gold, #C99700)" />
+          <path d="M10 145.5l-3.5 4.5M22 145.5l-3.5 4.5M34 145.5l-3.5 4.5M46 145.5l-3.5 4.5M58 145.5l-3.5 4.5M70 145.5l-3.5 4.5M82 145.5l-3.5 4.5M94 145.5l-3.5 4.5M106 145.5l-3.5 4.5M118 145.5l-3.5 4.5M130 145.5l-3.5 4.5" stroke="var(--scene-container-stroke, #1B232B)" stroke-width="1.8" />
+          <!-- Quay face rubber berth fenders -->
+          <rect x="134" y="146" width="5" height="12" rx="1.5" fill="var(--scene-container-stroke, #1B232B)" />
+
+          <!-- Tall striped harbor lighthouse & radar beacon tower -->
+          <path d="M21 38V24" stroke="var(--scene-struct, #33424C)" stroke-width="1.6" stroke-linecap="round" />
+          <circle cx="21" cy="23" r="2" fill="var(--scene-led, #2F6B5E)" />
+          <path d="M9 144L14 64H28L33 144Z" fill="var(--scene-bezel, #E8ECEE)" stroke="var(--scene-struct, #1B232B)" stroke-width="1.8" stroke-linejoin="round" />
+          <path d="M11.6 102H30.4L29.5 86H12.5Z" fill="var(--scene-rust, #A6402B)" />
+          <path d="M10.2 128H31.8L31.1 116H10.9Z" fill="var(--scene-rust, #A6402B)" />
+          <rect x="12" y="51" width="18" height="13" rx="1.2" fill="var(--scene-screen, #1B232B)" stroke="var(--scene-struct, #1B232B)" stroke-width="1.6" />
+          <rect class="harbor-beacon" x="15" y="54" width="12" height="7" rx="1" fill="var(--scene-gold, #C99700)" />
+          <path d="M9 51L21 40L33 51Z" fill="var(--scene-rust, #A6402B)" stroke="var(--scene-struct, #1B232B)" stroke-width="1.6" stroke-linejoin="round" />
+
+          <!-- Port terminal warehouse & ops bay -->
+          <rect x="38" y="114" width="38" height="30" rx="1.2" fill="var(--scene-panel, #202C35)" stroke="var(--scene-struct, #1B232B)" stroke-width="1.6" />
+          <path d="M36 114L57 104L78 114Z" fill="var(--scene-navy, #24527A)" stroke="var(--scene-container-stroke, #1B232B)" stroke-width="1.4" stroke-linejoin="round" />
+          <rect x="44" y="121" width="8" height="7" rx="0.8" fill="var(--scene-gold, #F2C230)" opacity="0.9" />
+          <rect x="56" y="121" width="8" height="7" rx="0.8" fill="var(--scene-gold, #F2C230)" opacity="0.9" />
+          <rect x="47" y="133" width="20" height="11" fill="var(--scene-bezel, #33424C)" />
+
+          <!-- Wharf container stacks -->
+          <g stroke="var(--scene-container-stroke, #1B232B)" stroke-width="1.3">
+            <rect x="38" y="96" width="24" height="12" rx="1" fill="var(--scene-rust, #A6402B)" />
+            <rect x="64" y="96" width="22" height="12" rx="1" fill="var(--scene-teal, #2F6B5E)" />
+            <rect x="44" y="84" width="24" height="12" rx="1" fill="var(--scene-navy, #24527A)" />
+            <rect x="88" y="126" width="26" height="18" rx="1" fill="var(--scene-gold, #C99700)" />
+          </g>
+          <path d="M43 98v8M48 98v8M53 98v8M58 98v8M69 98v8M74 98v8M79 98v8M49 86v8M54 86v8M59 86v8M64 86v8M94 128v14M100 128v14M106 128v14" stroke="rgba(0,0,0,0.22)" stroke-width="1.3" />
+
+          <!-- Towering STS Ship-to-Shore Container Terminal Gantry Crane -->
+          <g stroke="var(--scene-struct, #3B4955)" stroke-linecap="round" stroke-linejoin="round">
+            <!-- A-frame gantry legs & cross bracing -->
+            <path d="M84 144L93 34M114 144L106 34" stroke-width="2.6" />
+            <path d="M88 108H110M90 76H109M92 52H107" stroke-width="1.6" />
+            <path d="M84 144L110 108M114 144L88 108M88 108L109 76M110 108L90 76M90 76L107 52M109 76L92 52" stroke-width="1.3" />
+            <!-- Apex A-frame mast & forestay/backstay cables -->
+            <path d="M93 34L100 10L106 34" stroke-width="2.2" />
+            <path d="M100 10L70 34M100 10L184 34" stroke-width="1.7" />
+            <!-- Long cantilever truss boom extending over ship berth -->
+            <path d="M64 34H192M64 43H192" stroke-width="2.2" />
+            <path d="M72 34L81 43L90 34L99 43L108 34L117 43L126 34L135 43L144 34L153 43L162 34L171 43L180 34L189 43" stroke-width="1.3" />
+          </g>
+          <!-- Machinery house & trolley hoist on boom -->
+          <rect x="86" y="25" width="27" height="9" rx="1.2" fill="var(--scene-gold, #C99700)" stroke="var(--scene-container-stroke, #1B232B)" stroke-width="1.4" />
+          <rect x="148" y="43" width="20" height="7" rx="1" fill="var(--scene-gold, #C99700)" stroke="var(--scene-container-stroke, #1B232B)" stroke-width="1.3" />
+          <path d="M155 50V66M161 50V66" stroke="var(--scene-struct, #3B4955)" stroke-width="1.4" />
+          <rect x="149" y="66" width="18" height="4.5" rx="1" fill="var(--scene-struct, #1B232B)" />
+
+          <!-- Twin quay mooring bollards -->
+          <rect x="119" y="137" width="6" height="7" rx="1" fill="var(--scene-struct, #1B232B)" stroke="var(--scene-container-stroke, #1B232B)" stroke-width="1" />
+          <rect x="128" y="137" width="6" height="7" rx="1" fill="var(--scene-struct, #1B232B)" stroke="var(--scene-container-stroke, #1B232B)" stroke-width="1" />
+        </svg>
       </div>
       <div class="voyage-line" aria-hidden="true"></div>
       <div class="trail" aria-hidden="true"></div>

@@ -82,6 +82,51 @@ const jsonLd = [
           <span class="quay-truck"><b></b></span>
         </div>
         <div class="rail" aria-hidden="true"></div>
+        <div class="hero-crane-backdrop" aria-hidden="true">
+          <div class="hero-crane-grid"></div>
+          <div class="hero-crane-clouds">
+            <span class="hc-cloud hcc-1"></span>
+            <span class="hc-cloud hcc-2"></span>
+            <svg class="hc-bird hcb-1" viewBox="0 0 24 10" width="18" height="8" focusable="false">
+              <path d="M1 7Q6.5 1 12 6Q17.5 1 23 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+            </svg>
+            <svg class="hc-bird hcb-2" viewBox="0 0 24 10" width="14" height="6" focusable="false">
+              <path d="M1 7Q6.5 1 12 6Q17.5 1 23 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+            </svg>
+          </div>
+          <div class="hero-crane-stars">
+            <i style="--hsx:14%;--hsy:14%;--hsd:0s"></i>
+            <i style="--hsx:36%;--hsy:10%;--hsd:1.1s"></i>
+            <i style="--hsx:55%;--hsy:18%;--hsd:0.5s"></i>
+            <i style="--hsx:77%;--hsy:12%;--hsd:1.6s"></i>
+            <i style="--hsx:88%;--hsy:24%;--hsd:0.3s"></i>
+            <i style="--hsx:65%;--hsy:34%;--hsd:1.4s"></i>
+          </div>
+          <svg class="hero-crane-gantry" viewBox="0 0 300 240" fill="none" focusable="false">
+            <g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+              <!-- Horizontal cantilever boom & truss girder -->
+              <path d="M10 62H292M10 78H292" stroke-width="2" />
+              <path d="M10 62V78M32 62L54 78L76 62L98 78L120 62L142 78L164 62L186 78L208 62L230 78L252 62L274 78M54 62V78M98 62V78M142 62V78M186 62V78M230 62V78M274 62V78" stroke-width="1.25" />
+              <!-- Upper A-frame mast & forestay/backstay tension cables -->
+              <path d="M214 62L242 12L264 62M242 12L28 62M242 12L286 62" stroke-width="1.8" />
+              <!-- Vertical A-frame portal legs & cross bracing -->
+              <path d="M206 78L192 232M272 78L286 232" stroke-width="2.4" />
+              <path d="M220 78L208 232M258 78L270 232" stroke-width="1.4" />
+              <path d="M202 120H276M198 164H280M194 206H284" stroke-width="1.5" />
+              <path d="M202 120L280 164M276 120L198 164M198 164L284 206M280 164L194 206" stroke-width="1.15" />
+              <!-- Under-boom trolley silhouette & auxiliary hook -->
+              <rect x="136" y="78" width="28" height="10" rx="1.5" stroke-width="1.5" />
+              <path d="M150 88V122" stroke-width="1.3" />
+              <path d="M146 122C146 127 154 127 154 122" stroke-width="1.5" />
+              <!-- Base rail truck & quay plinth -->
+              <rect x="184" y="232" width="110" height="6" rx="1.5" stroke-width="1.6" />
+            </g>
+          </svg>
+        </div>
+        <div class="hero-crane-trolley" aria-hidden="true">
+          <span class="hct-bogie"></span>
+          <span class="hct-body"><i></i></span>
+        </div>
         <div class="trolley" aria-hidden="true">
           <span class="rope"></span>
           <span class="hook"></span>
@@ -318,6 +363,7 @@ const jsonLd = [
   import { loadLiveData } from '../lib/store';
   import { mergeHybridBlogPosts } from '../lib/blog-hybrid';
   import {
+    computeVoyageProgress,
     renderCargoManifest,
     renderCaseStudyCards,
     renderCaseStudyModalContent,
@@ -402,28 +448,40 @@ const jsonLd = [
   }
 
   const backToTop = root?.querySelector<HTMLElement>('.back-to-top');
-  let previousVoyageProgress = 0;
 
-  // The ship follows scroll through a per-frame ease, so wheel notches glide instead of stepping.
+  // Scroll-linked voyage: ship glides smoothly with scroll position, turning left on scroll-up and docking facing right at the left harbor.
+  let previousVoyageProgress: number | null = null;
   let voyageTarget = 0;
   let voyageCurrent = 0;
+  let voyageReturning = false;
   let voyageRaf = 0;
   let voyageLast = 0;
   function paintVoyage() {
     const tl = root?.querySelector<HTMLElement>('.tl-wrap');
     if (!tl) return;
     const ship = tl.querySelector<HTMLElement>('.ship');
+    if (voyageTarget <= 0.005 && voyageCurrent <= 0.005) {
+      voyageReturning = false;
+    }
     tl.style.setProperty('--tp', voyageCurrent.toFixed(4));
+    tl.classList.toggle('returning', voyageReturning);
+    const ports = Array.from(tl.querySelectorAll('.voyage-port'));
+    const current = ports.findIndex((port) => port.classList.contains('is-present'));
+    ports.forEach((port, index) => {
+      port.classList.toggle('sailed', index <= voyageCurrent * current);
+    });
     if (!ship) return;
     const max = Number.parseFloat(getComputedStyle(tl).getPropertyValue('--voyage-max')) || 1;
-    const travel = Math.max(0, tl.clientWidth - ship.getBoundingClientRect().width - 32);
+    const shipLeft = Number.parseFloat(getComputedStyle(ship).left) || 16;
+    const travel = Math.max(0, tl.clientWidth - ship.getBoundingClientRect().width - shipLeft - 16);
     ship.style.setProperty('--ship-x', `${(voyageCurrent * max * travel).toFixed(2)}px`);
   }
   function stepVoyage(now: number) {
     const dt = Math.min(0.05, Math.max(0.001, (now - (voyageLast || now)) / 1000));
     voyageLast = now;
     const diff = voyageTarget - voyageCurrent;
-    voyageCurrent = Math.abs(diff) < 0.0004 ? voyageTarget : voyageCurrent + diff * (1 - Math.exp(-dt / 0.14));
+    voyageCurrent =
+      Math.abs(diff) < 0.0004 ? voyageTarget : voyageCurrent + diff * (1 - Math.exp(-dt / 0.14));
     paintVoyage();
     if (voyageCurrent === voyageTarget) {
       voyageRaf = 0;
@@ -433,7 +491,10 @@ const jsonLd = [
     voyageRaf = requestAnimationFrame(stepVoyage);
   }
   function startVoyageEase() {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      Math.abs(voyageTarget - voyageCurrent) < 0.0004
+    ) {
       voyageCurrent = voyageTarget;
       paintVoyage();
       return;
@@ -450,24 +511,22 @@ const jsonLd = [
     const tl = root.querySelector<HTMLElement>('.tl-wrap');
     if (tl) {
       const r = tl.getBoundingClientRect();
-      const sec = tl.closest('section') || tl;
-      const sr = sec.getBoundingClientRect();
-      const tp = Math.max(
-        0,
-        Math.min(1, (window.innerHeight * 0.75 - r.top) / Math.max(200, sr.bottom - r.top - window.innerHeight * 0.25)),
-      );
-      const progress = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : tp;
-      if (progress !== previousVoyageProgress) {
-        tl.classList.toggle('returning', progress < previousVoyageProgress);
-        previousVoyageProgress = progress;
+      const vh = window.innerHeight || document.documentElement.clientHeight || 900;
+      const nextProgress = computeVoyageProgress(r.top, r.height, vh);
+      if (previousVoyageProgress === null) {
+        previousVoyageProgress = nextProgress;
+        voyageCurrent = nextProgress;
+        voyageTarget = nextProgress;
+        voyageReturning = false;
+        paintVoyage();
+        return;
       }
-      voyageTarget = progress;
+      if (Math.abs(nextProgress - previousVoyageProgress) > 0.0005) {
+        voyageReturning = nextProgress < previousVoyageProgress;
+        previousVoyageProgress = nextProgress;
+      }
+      voyageTarget = nextProgress;
       startVoyageEase();
-      const ports = Array.from(tl.querySelectorAll('.voyage-port'));
-      const current = ports.findIndex((port) => port.classList.contains('is-present'));
-      ports.forEach((port, index) => {
-        port.classList.toggle('sailed', index <= progress * current);
-      });
     }
   }
 
@@ -580,6 +639,34 @@ const jsonLd = [
     }, 520);
   }
 
+  function syncHeroCraneTrolley() {
+    if (!crane) return;
+    const cr = crane.getBoundingClientRect();
+    if (cr.width <= 0) return;
+
+    const k8sBay = crane.querySelector<HTMLElement>('.hero-k8s-bay');
+    if (k8sBay) {
+      const br = k8sBay.getBoundingClientRect();
+      if (br.width > 0) {
+        const cx = br.left + br.width / 2 - cr.left;
+        crane.style.setProperty('--k8s-trolley-x', `${cx.toFixed(1)}px`);
+      }
+    }
+
+    const blogBox = crane.querySelector<HTMLElement>('.hero-yard .hoist .box');
+    if (blogBox) {
+      const blr = blogBox.getBoundingClientRect();
+      if (blr.width > 0) {
+        const idleX = Math.round(blr.left + blr.width / 2 - cr.left);
+        const clampedX = Math.max(40, Math.min(cr.width - 40, idleX));
+        crane.style.setProperty('--idle-hx', `${clampedX}px`);
+        if (!heroLatchBusy && !crane.matches(':hover')) {
+          crane.style.setProperty('--hx', `${clampedX}px`);
+        }
+      }
+    }
+  }
+
   function retractCraneToStandby() {
     if (!crane || !trolley) {
       heroLatchBusy = false;
@@ -592,7 +679,17 @@ const jsonLd = [
       clearTrolleyStates();
       clearTransientBoxStates();
       heroLatchBusy = false;
+      syncHeroCraneTrolley();
     }, 420);
+  }
+
+  if (crane) {
+    syncHeroCraneTrolley();
+    window.requestAnimationFrame(syncHeroCraneTrolley);
+    window.addEventListener('resize', syncHeroCraneTrolley, { passive: true });
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(syncHeroCraneTrolley).observe(crane);
+    }
   }
 
   if (crane && trolley) {
@@ -616,7 +713,8 @@ const jsonLd = [
 
     const resetHook = () => {
       if (heroLatchBusy) return;
-      crane.style.setProperty('--hx', '78%');
+      const idleHx = crane.style.getPropertyValue('--idle-hx').trim() || '58%';
+      crane.style.setProperty('--hx', idleHx);
       crane.style.setProperty('--hy', '96px');
     };
     const headerBar = document.querySelector<HTMLElement>('.yard-header-bar');
@@ -817,7 +915,7 @@ const jsonLd = [
             action();
           }
         }, 300);
-      }, 110);
+      }, 180);
     }, 180);
   }
 
@@ -1262,6 +1360,7 @@ const jsonLd = [
       heroLatchBusy = false;
       clearTrolleyStates();
     }
+    syncHeroCraneTrolley();
     setHtml('bind-conveyor', renderConveyorBelt(skills));
     setHtml('bind-avatar', renderCrewAvatar(data));
     setText('bind-idcard-name', identity.name);

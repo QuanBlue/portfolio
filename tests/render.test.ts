@@ -10,6 +10,7 @@ import {
   type ShowcaseItem,
 } from '../src/data/portfolio';
 import {
+  computeVoyageProgress,
   renderCargoManifest,
   renderCaseStudyCards,
   renderCaseStudyModalContent,
@@ -20,6 +21,7 @@ import {
   renderEducationTags,
   renderExperienceCards,
   renderExperienceModalContent,
+  renderHeroContainerStack,
   renderHeroResumeCta,
   renderHeroSocials,
   renderHighlightsShelf,
@@ -60,9 +62,13 @@ describe('Container Yard HTML renderers', () => {
     expect(singleHtml).toContain('celestial-moon');
     expect(singleHtml).toContain('voyage-moon-mask');
     expect(singleHtml).toContain('voyage-stars');
+    expect(singleHtml).toContain('voyage-harbor');
+    expect(singleHtml).toContain('voyage-harbor-svg');
+    expect(singleHtml).toContain('harbor-beacon');
     const sunBlock = singleHtml.split('class="celestial-sun"')[1].split('class="celestial-moon"')[0];
     expect(sunBlock).not.toContain('<line');
-    expect(singleHtml.indexOf('voyage-sky')).toBeLessThan(singleHtml.indexOf('class="ship"'));
+    expect(singleHtml.indexOf('voyage-sky')).toBeLessThan(singleHtml.indexOf('voyage-harbor'));
+    expect(singleHtml.indexOf('voyage-harbor')).toBeLessThan(singleHtml.indexOf('class="ship"'));
 
     const withPlanned: ExperienceItem[] = [
       ...singleJob,
@@ -78,6 +84,36 @@ describe('Container Yard HTML renderers', () => {
     const plannedHtml = renderVoyageMap(withPlanned, 'QUAN 03');
     expect(plannedHtml).toContain('--voyage-max: 0.5000');
     expect(plannedHtml.indexOf('Present')).toBeLessThan(plannedHtml.indexOf('Upcoming'));
+  });
+
+  it('computes symmetric bidirectional voyage progress purely from viewport height', () => {
+    expect(computeVoyageProgress(652, 248, 900)).toBe(0);
+    expect(computeVoyageProgress(720, 248, 900)).toBe(0);
+    expect(computeVoyageProgress(64, 248, 900)).toBe(1);
+    expect(computeVoyageProgress(0, 248, 900)).toBe(1);
+    expect(computeVoyageProgress(358, 248, 900)).toBeCloseTo(0.5, 4);
+
+    // Works proportionally on phone (390x844, h=226), tablet (768x1024), and short viewport (640x320)
+    expect(computeVoyageProgress(618, 226, 844)).toBe(0);
+    expect(computeVoyageProgress(64, 226, 844)).toBe(1);
+    expect(computeVoyageProgress(341, 226, 844)).toBeCloseTo(0.5, 4);
+
+    expect(computeVoyageProgress(190, 226, 320)).toBeGreaterThanOrEqual(0);
+    expect(computeVoyageProgress(20, 226, 320)).toBe(1);
+  });
+
+  it('renders featured hero stack alongside declarative Cargo-Whale bay without dashed drop slot', () => {
+    const html = renderHeroContainerStack(defaultPortfolioData.projects);
+    expect(html).toContain('hero-hoist-row');
+    expect(html).toContain('Blog');
+    expect(html).toContain('hero-k8s-bay');
+    expect(html).toContain('crane-payload');
+    expect(html).toContain('crane-payload-svg');
+    expect(html).toContain('WHL-01');
+    expect(html).toContain('kpt-bogie');
+    expect(html).toContain('kpt-body');
+    expect(html).not.toContain('k8s-drop-slot');
+    expect(html).not.toContain('class="k8s-box');
   });
 
   it('renders interactive experience cards and sanitizes modal details safely', () => {
