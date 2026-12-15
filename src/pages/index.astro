@@ -1032,25 +1032,74 @@ const jsonLd = [
     presentModal(renderExperienceModalContent(exp, idx + 1), exp.company || exp.role, 'container-doors');
   }
 
-  async function drawBlueprint(pre: HTMLElement) {
-    const source = pre.textContent?.trim() || '';
-    const fenced = source.match(/^```mermaid\s*\n([\s\S]*?)\n```$/i);
-    if (!fenced && !/^(?:flowchart|graph|sequenceDiagram|stateDiagram(?:-v2)?|classDiagram|erDiagram|journey|gantt|pie|mindmap|timeline|gitGraph|architecture-beta|C4Context|---|%%)\b|^(?:---|%%)/.test(source)) return;
+  async function renderMermaidDiagram(source: string): Promise<HTMLImageElement | null> {
+    const clean = source.trim();
+    const fenced = clean.match(/^```mermaid\s*\n([\s\S]*?)\n```$/i);
+    if (!fenced && !/^(?:flowchart|graph|sequenceDiagram|stateDiagram(?:-v2)?|classDiagram|erDiagram|journey|gantt|pie|mindmap|timeline|gitGraph|architecture-beta|C4Context|---|%%)\b|^(?:---|%%)/.test(clean)) {
+      return null;
+    }
     try {
       const { default: mermaid } = await import('mermaid');
-      mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', suppressErrorRendering: true });
-      const code = fenced ? fenced[1] : source;
-      if (!pre.isConnected) return;
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      mermaid.initialize({
+        startOnLoad: false,
+        theme: isDark ? 'dark' : 'default',
+        securityLevel: 'strict',
+        suppressErrorRendering: true,
+      });
+      const code = fenced ? fenced[1] : clean;
       const { svg } = await mermaid.render('blueprint-' + crypto.randomUUID(), code);
       const diagram = new Image();
       diagram.alt = 'Architecture diagram';
       diagram.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
       diagram.className = 'bp-mermaid';
-      pre.replaceWith(diagram);
+      diagram.dataset.mermaidCode = clean;
+      return diagram;
     } catch {
-      // Keep the readable source if rendering fails.
+      return null;
     }
   }
+
+  async function drawBlueprint(pre: HTMLElement) {
+    const source = pre.textContent?.trim() || '';
+    const diagram = await renderMermaidDiagram(source);
+    if (diagram && pre.isConnected) {
+      pre.replaceWith(diagram);
+    }
+  }
+
+  let celestialShiftTimer: number | null = null;
+  let voyageOrbitDeg = document.documentElement.getAttribute('data-theme') === 'dark' ? 180 : 0;
+
+  window.addEventListener('tq:theme-change', () => {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    if ((Math.round(voyageOrbitDeg / 180) % 2 === 1) !== isDark) {
+      voyageOrbitDeg += 180;
+    }
+    document.querySelectorAll<HTMLElement>('.voyage').forEach((v) => {
+      v.style.setProperty('--orbit-deg', `${voyageOrbitDeg}deg`);
+      v.classList.remove('is-celestial-shift');
+      void v.offsetWidth;
+      v.classList.add('is-celestial-shift');
+    });
+    if (celestialShiftTimer !== null) window.clearTimeout(celestialShiftTimer);
+    celestialShiftTimer = window.setTimeout(() => {
+      document.querySelectorAll<HTMLElement>('.voyage.is-celestial-shift').forEach((v) => {
+        v.classList.remove('is-celestial-shift');
+      });
+      celestialShiftTimer = null;
+    }, 1250);
+
+    const img = modalPanel?.querySelector<HTMLImageElement>('.bp-mermaid[data-mermaid-code]');
+    const rawCode = img?.dataset.mermaidCode;
+    if (img && rawCode && img.isConnected) {
+      void renderMermaidDiagram(rawCode).then((nextImg) => {
+        if (nextImg && img.isConnected) {
+          img.replaceWith(nextImg);
+        }
+      });
+    }
+  });
 
   function openBlueprintModal(bpId: string, originRect?: DOMRect | null) {
     if (!currentData) return;

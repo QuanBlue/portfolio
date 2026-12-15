@@ -37,7 +37,7 @@ const robotsContent = noindex
 ---
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-dark-page={darkPage ? 'true' : undefined}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -47,6 +47,25 @@ const robotsContent = noindex
     <meta name="robots" content={robotsContent} />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta name="theme-color" content={darkPage ? '#1B232B' : '#E8ECEE'} />
+    <script is:inline>
+      (function () {
+        var mode = 'light';
+        try {
+          var saved = localStorage.getItem('tq-color-mode');
+          if (saved === 'dark' || saved === 'light') {
+            mode = saved;
+          } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            mode = 'dark';
+          }
+        } catch (e) {}
+        var root = document.documentElement;
+        root.setAttribute('data-theme', mode);
+        if (!root.hasAttribute('data-dark-page')) {
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', mode === 'dark' ? '#0F151B' : '#E8ECEE');
+        }
+      })();
+    </script>
     <link rel="canonical" href={canonicalUrl} />
 
     <!-- Icons, Manifest & RSS -->

@@ -3,10 +3,30 @@ interface Props { scene: 'cluster' | 'education' | 'posts' }
 const { scene } = Astro.props;
 
 const MONO = 'ui-monospace, Menlo, Consolas, monospace';
-// Same flat palette and ink outline as the Experience ship.
-const INK = '#1B232B';
+// Same flat palette and CSS-var driven ink/surface tokens as the Experience ship.
+const INK = 'var(--scene-ink, #1B232B)';
+const STRUCT = 'var(--scene-struct, #1B232B)';
+const STROKE = 'var(--scene-stroke, #1B232B)';
+const CTR_STROKE = 'var(--scene-container-stroke, #1B232B)';
+const SURFACE = 'var(--scene-surface, #F3F5F6)';
+const BEZEL = 'var(--scene-bezel, #E8ECEE)';
+const SCREEN = 'var(--scene-screen, #1B232B)';
+const PANEL = 'var(--scene-panel, #202c35)';
+const CARD = 'var(--scene-card, #FFFFFF)';
+const MUTED = 'var(--scene-muted, #6c7c87)';
+const FRAME = 'var(--scene-frame, #33424c)';
+const GLYPH_NAVY = 'var(--scene-glyph-navy, #24527A)';
+const GLYPH_RUST = 'var(--scene-glyph-rust, #A6402B)';
+const GLYPH_TEAL = 'var(--scene-glyph-teal, #2F6B5E)';
+const GLYPH_PURPLE = 'var(--scene-glyph-purple, #6E4B7E)';
+const HARDWARE = 'var(--scene-hardware, #6d7b84)';
+const LED = 'var(--scene-led, #2F6B5E)';
 const tone = {
-  navy: '#24527A', gold: '#C99700', rust: '#A6402B', teal: '#2F6B5E', purple: '#6E4B7E',
+  navy: 'var(--scene-navy, #24527A)',
+  gold: 'var(--scene-gold, #C99700)',
+  rust: 'var(--scene-rust, #A6402B)',
+  teal: 'var(--scene-teal, #2F6B5E)',
+  purple: 'var(--scene-purple, #6E4B7E)',
 };
 
 // Blueprints: coloured server racks, one per platform domain.
@@ -36,7 +56,7 @@ const legL = zigX(16, 28, 14, 154, 20);
 const legR = zigX(1108, 1120, 14, 154, 20);
 const hangers = [100, 380, 660, 900];
 // The disk being racked: a colour no rack or crane part uses.
-const DISK = '#5E8FA3';
+const DISK = 'var(--scene-disk, #5E8FA3)';
 
 // Education: learning path as three steps, system-monitoring screens.
 const steps = [
@@ -72,7 +92,7 @@ const tiles = [
 ];
 ---
 <div class:list={['tech-scene', scene]} aria-hidden="true">
-  <svg viewBox={scene === 'cluster' ? '0 0 1136 170' : '0 0 1136 150'} preserveAspectRatio="xMinYMax slice" focusable="false">
+  <svg viewBox={scene === 'cluster' ? '0 0 1136 170' : '0 0 1136 150'} preserveAspectRatio="xMidYMax meet" focusable="false">
     <defs>
       <pattern id={scene + '-ridge'} width="5" height="5" patternUnits="userSpaceOnUse">
         <path d="M1 0v5" stroke="rgba(0,0,0,.25)" stroke-width="2"/>
@@ -80,72 +100,72 @@ const tiles = [
       <clipPath id="education-panel-clip"><rect x="1" y="10" width="90" height="33"/></clipPath>
       <clipPath id={scene + '-cable-clip'}><rect x="-300" y="22" width="600" height="160"/></clipPath>
     </defs>
-    <g class="machines" fill="none" stroke={INK} stroke-width="2" stroke-linejoin="round">
+    <g class="machines" fill="none" stroke={STROKE} stroke-width="2" stroke-linejoin="round">
       {scene === 'education' && <>
-        <rect x="0" y="140" width="1136" height="4" fill={INK} stroke="none"/>
+        <rect x="0" y="140" width="1136" height="4" fill={STRUCT} stroke="none"/>
 
         {steps.map(s => <g transform={`translate(${s.x} ${s.y})`}>
-          <rect width="120" height={140 - s.y} fill={s.fill}/>
+          <rect width="120" height={140 - s.y} fill={s.fill} stroke={CTR_STROKE}/>
           <rect x="1" y="1" width="118" height={138 - s.y} fill={`url(#${scene}-ridge)`} stroke="none"/>
           <rect x="8" y="7" width={s.label.length * 8 + 14} height="16" fill="rgba(27,35,43,.88)" stroke="none"/>
           <text x="15" y="19" font-family={MONO} font-size="11" font-weight="700" letter-spacing=".8" fill="#F3F5F6" stroke="none">{s.label}</text>
         </g>)}
 
-        <path d="M388 50V16" stroke-width="3"/>
-        <path class="edu-flag" d="M388 16l26 8-26 8z" fill={tone.gold}/>
+        <path d="M388 50V16" stroke={STRUCT} stroke-width="3"/>
+        <path class="edu-flag" d="M388 16l26 8-26 8z" fill={tone.gold} stroke={CTR_STROKE}/>
 
         <g class="edu-hop">
           <g class="edu-fade">
-            <rect x="-6" y="-5" width="5" height="5" fill={INK} stroke="none"/>
-            <rect x="1" y="-5" width="5" height="5" fill={INK} stroke="none"/>
-            <rect x="-7" y="-19" width="14" height="14" fill={tone.gold}/>
-            <circle cy="-26" r="7" fill="#F3F5F6"/>
-            <rect x="-11" y="-37" width="22" height="4" fill={INK} stroke="none"/>
-            <path d="M-7 -37l7-5 7 5z" fill={INK} stroke="none"/>
+            <rect x="-6" y="-5" width="5" height="5" fill={STRUCT} stroke="none"/>
+            <rect x="1" y="-5" width="5" height="5" fill={STRUCT} stroke="none"/>
+            <rect x="-7" y="-19" width="14" height="14" fill={tone.gold} stroke={CTR_STROKE}/>
+            <circle cy="-26" r="7" fill={SURFACE}/>
+            <rect x="-11" y="-37" width="22" height="4" fill={STRUCT} stroke="none"/>
+            <path d="M-7 -37l7-5 7 5z" fill={STRUCT} stroke="none"/>
             <path d="M10 -35v9" stroke={tone.gold} stroke-width="1.5"/>
           </g>
         </g>
 
-        <g class="edu-star" transform="translate(312 24)"><path d="M0 -6L1.8 -1.8L6 -1.5L2.8 1.4L3.8 6L0 3.6L-3.8 6L-2.8 1.4L-6 -1.5L-1.8 -1.8Z" fill={tone.gold} stroke-width="1.2"/></g>
-        <g class="edu-star s2" transform="translate(372 12) scale(.8)"><path d="M0 -6L1.8 -1.8L6 -1.5L2.8 1.4L3.8 6L0 3.6L-3.8 6L-2.8 1.4L-6 -1.5L-1.8 -1.8Z" fill={tone.gold} stroke-width="1.2"/></g>
-        <g class="edu-star s3" transform="translate(420 56) scale(.7)"><path d="M0 -6L1.8 -1.8L6 -1.5L2.8 1.4L3.8 6L0 3.6L-3.8 6L-2.8 1.4L-6 -1.5L-1.8 -1.8Z" fill={tone.gold} stroke-width="1.2"/></g>
+        <g class="edu-star" transform="translate(312 24)"><path d="M0 -6L1.8 -1.8L6 -1.5L2.8 1.4L3.8 6L0 3.6L-3.8 6L-2.8 1.4L-6 -1.5L-1.8 -1.8Z" fill={tone.gold} stroke={CTR_STROKE} stroke-width="1.2"/></g>
+        <g class="edu-star s2" transform="translate(372 12) scale(.8)"><path d="M0 -6L1.8 -1.8L6 -1.5L2.8 1.4L3.8 6L0 3.6L-3.8 6L-2.8 1.4L-6 -1.5L-1.8 -1.8Z" fill={tone.gold} stroke={CTR_STROKE} stroke-width="1.2"/></g>
+        <g class="edu-star s3" transform="translate(420 56) scale(.7)"><path d="M0 -6L1.8 -1.8L6 -1.5L2.8 1.4L3.8 6L0 3.6L-3.8 6L-2.8 1.4L-6 -1.5L-1.8 -1.8Z" fill={tone.gold} stroke={CTR_STROKE} stroke-width="1.2"/></g>
 
         <g class="edu-glyph" font-family={MONO} font-size="15" font-weight="700" stroke="none">
-          <text x="60" y="34" fill={tone.navy}>&lt;/&gt;</text>
-          <text class="g2" x="415" y="86" fill={tone.rust}>{'{ }'}</text>
-          <text class="g3" x="418" y="124" fill={tone.teal}>$_</text>
+          <text x="60" y="34" fill={GLYPH_NAVY}>&lt;/&gt;</text>
+          <text class="g2" x="415" y="86" fill={GLYPH_RUST}>{'{ }'}</text>
+          <text class="g3" x="418" y="124" fill={GLYPH_TEAL}>$_</text>
         </g>
 
-        <path d="M410 137H1020" stroke-width="1.5"/>
+        <path d="M410 137H1020" stroke={STRUCT} stroke-width="1.5"/>
         <path class="bus" d="M410 137H1020" stroke="#3fa387" stroke-width="2.5" stroke-dasharray="6 66"/>
 
         <g transform="translate(96 4)">
-          <path d="M10 30H40C48 30 50 20 43 17C44 9 34 5 28 10C22 3 10 6 11 14C3 14 2 30 10 30Z" fill="#F3F5F6"/>
-          <path class="cloud-up" d="M26 26V14M21 18l5-5 5 5" stroke={tone.teal} stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M10 30H40C48 30 50 20 43 17C44 9 34 5 28 10C22 3 10 6 11 14C3 14 2 30 10 30Z" fill={SURFACE}/>
+          <path class="cloud-up" d="M26 26V14M21 18l5-5 5 5" stroke={LED} stroke-width="2.5" stroke-linecap="round"/>
         </g>
 
         <g transform="translate(722 118)">
           <path d="M16 5h4a4 4 0 0 1 0 9h-4" stroke-width="2"/>
-          <rect width="17" height="22" rx="2" fill={tone.rust}/>
-          <path class="steam" d="M5 -4c-3-4 3-6 0-10" stroke="#6c7c87" stroke-width="1.5" stroke-linecap="round"/>
-          <path class="steam s2" d="M11 -4c-3-4 3-6 0-10" stroke="#6c7c87" stroke-width="1.5" stroke-linecap="round"/>
+          <rect width="17" height="22" rx="2" fill={tone.rust} stroke={CTR_STROKE}/>
+          <path class="steam" d="M5 -4c-3-4 3-6 0-10" stroke={MUTED} stroke-width="1.5" stroke-linecap="round"/>
+          <path class="steam s2" d="M11 -4c-3-4 3-6 0-10" stroke={MUTED} stroke-width="1.5" stroke-linecap="round"/>
         </g>
 
         <g transform="translate(490 4)">
-          <path d="M92 120h30l4 14H88z" fill={INK}/>
-          <rect x="72" y="134" width="70" height="6" fill={INK} stroke="none"/>
-          <rect width="214" height="120" rx="4" fill="#E8ECEE"/>
-          <circle cx="107" cy="113" r="1.8" fill={tone.teal} stroke="none"/>
+          <path d="M92 120h30l4 14H88z" fill={STRUCT} stroke={STRUCT}/>
+          <rect x="72" y="134" width="70" height="6" fill={STRUCT} stroke="none"/>
+          <rect width="214" height="120" rx="4" fill={BEZEL}/>
+          <circle cx="107" cy="113" r="1.8" fill={LED} stroke="none"/>
           <g transform="translate(6 6)" stroke="none">
-            <rect width="202" height="100" fill={INK}/>
-            <rect width="202" height="12" fill="#202c35"/>
+            <rect width="202" height="100" fill={SCREEN}/>
+            <rect width="202" height="12" fill={PANEL}/>
             <circle cx="8" cy="6" r="2" fill={tone.rust}/><circle cx="15" cy="6" r="2" fill={tone.gold}/><circle cx="22" cy="6" r="2" fill="#8fd0b8"/>
-            <rect x="34" y="4" width="64" height="4" fill="#6c7c87"/>
-            <rect x="166" y="4" width="30" height="4" fill="#6c7c87"/>
+            <rect x="34" y="4" width="64" height="4" fill={MUTED}/>
+            <rect x="166" y="4" width="30" height="4" fill={MUTED}/>
 
             <g transform="translate(6 18)">
-              <rect width="92" height="44" fill="#202c35" stroke="#33424c" stroke-width="1"/>
-              <rect x="5" y="4" width="34" height="3" fill="#6c7c87"/>
+              <rect width="92" height="44" fill={PANEL} stroke={FRAME} stroke-width="1"/>
+              <rect x="5" y="4" width="34" height="3" fill={MUTED}/>
               <g clip-path="url(#education-panel-clip)" fill="none" stroke-linejoin="round">
                 <g class="chart-a"><path d="M0 34L12 28L24 32L36 20L48 27L60 18L72 25L84 22L92 34L104 28L116 32L128 20L140 27L152 18L164 25L176 22L184 34" stroke="#8fd0b8" stroke-width="1.5"/></g>
                 <g class="chart-b"><path d="M0 39L12 36L24 38L36 32L48 35L60 30L72 34L84 32L92 39L104 36L116 38L128 32L140 35L152 30L164 34L176 32L184 39" stroke="#E8B10A" stroke-width="1.5"/></g>
@@ -153,29 +173,29 @@ const tiles = [
             </g>
 
             <g transform="translate(104 18)">
-              <rect width="92" height="44" fill="#202c35" stroke="#33424c" stroke-width="1"/>
-              <rect x="5" y="4" width="26" height="3" fill="#6c7c87"/>
+              <rect width="92" height="44" fill={PANEL} stroke={FRAME} stroke-width="1"/>
+              <rect x="5" y="4" width="26" height="3" fill={MUTED}/>
               {bars.map((h, i) => <rect class="bar" style={`--i:${i}`} x={8 + i * 10.5} y={40 - h} width="7" height={h} fill="#8fb8de"/>)}
             </g>
 
             {tiles.map(t => <g transform={`translate(${t.x} 68)`}>
-              <rect width="60" height="26" fill="#202c35" stroke={t.color} stroke-width="1"/>
-              <rect x="5" y="5" width="22" height="3" fill="#6c7c87"/>
-              <rect x="5" y="15" width="50" height="6" fill="#33424c"/>
+              <rect width="60" height="26" fill={PANEL} stroke={t.color} stroke-width="1"/>
+              <rect x="5" y="5" width="22" height="3" fill={MUTED}/>
+              <rect x="5" y="15" width="50" height="6" fill={FRAME}/>
               <rect class="meter" style={`--d:${t.d}s`} x="5" y="15" width="50" height="6" fill={t.color}/>
             </g>)}
           </g>
         </g>
 
         <g transform="translate(800 38)">
-          <rect x="-12" y="94" width="174" height="8" rx="3" fill="#F3F5F6"/>
-          <rect x="60" y="94" width="30" height="3.5" fill={INK} stroke="none"/>
-          <rect width="150" height="94" rx="4" fill="#E8ECEE"/>
+          <rect x="-12" y="94" width="174" height="8" rx="3" fill={SURFACE}/>
+          <rect x="60" y="94" width="30" height="3.5" fill={STRUCT} stroke="none"/>
+          <rect width="150" height="94" rx="4" fill={BEZEL}/>
           <g transform="translate(6 6)" stroke="none">
-            <rect width="138" height="82" fill={INK}/>
-            <rect width="138" height="10" fill="#202c35"/>
+            <rect width="138" height="82" fill={SCREEN}/>
+            <rect width="138" height="10" fill={PANEL}/>
             <circle cx="7" cy="5" r="1.8" fill={tone.rust}/><circle cx="13" cy="5" r="1.8" fill={tone.gold}/><circle cx="19" cy="5" r="1.8" fill="#8fd0b8"/>
-            <text x="30" y="7" font-family={MONO} font-size="5.5" fill="#6c7c87">zsh · prod-cluster</text>
+            <text x="30" y="7" font-family={MONO} font-size="5.5" fill={MUTED}>zsh · prod-cluster</text>
             {termRows.map((row, i) => <g class="tline" style={`--i:${i}`}>
               {row.cols.map(([x, t, c]) => <text x={x} y={row.y} font-family={MONO} font-size="6.5" font-weight="600" fill={c}>{t}</text>)}
               {i === termRows.length - 1 && <rect class="caret" x="14" y="64.5" width="4" height="7" fill="#F3F5F6"/>}
@@ -184,36 +204,36 @@ const tiles = [
         </g>
 
         <g transform="translate(978 80)">
-          <rect width="42" height="60" fill="#E8ECEE"/>
-          <rect x="-3" y="56" width="48" height="4" fill={INK} stroke="none"/>
+          <rect width="42" height="60" fill={BEZEL}/>
+          <rect x="-3" y="56" width="48" height="4" fill={STRUCT} stroke="none"/>
           {[0, 1, 2, 3].map(i => <g>
-            <rect x="5" y={6 + i * 13} width="32" height="9" fill={INK} stroke="none"/>
-            <rect x="8" y={9 + i * 13} width="14" height="3" fill="#33424c" stroke="none"/>
-            <circle class="led" style={`--delay:${i * .5}s`} cx="31" cy={10.5 + i * 13} r="2" fill={tone.teal} stroke="none"/>
+            <rect x="5" y={6 + i * 13} width="32" height="9" fill={SCREEN} stroke="none"/>
+            <rect x="8" y={9 + i * 13} width="14" height="3" fill={FRAME} stroke="none"/>
+            <circle class="led" style={`--delay:${i * .5}s`} cx="31" cy={10.5 + i * 13} r="2" fill={LED} stroke="none"/>
           </g>)}
         </g>
 
         <g transform="translate(1030 92)">
-          <rect y="32" width="70" height="16" fill={tone.navy}/>
-          <rect x="6" y="16" width="60" height="16" fill={tone.rust}/>
-          <rect x="-4" width="64" height="16" fill={tone.gold}/>
+          <rect y="32" width="70" height="16" fill={tone.navy} stroke={CTR_STROKE}/>
+          <rect x="6" y="16" width="60" height="16" fill={tone.rust} stroke={CTR_STROKE}/>
+          <rect x="-4" width="64" height="16" fill={tone.gold} stroke={CTR_STROKE}/>
           <path d="M10 32v16M62 32v16M16 16v16M60 16v16M6 0v16M54 0v16" stroke="rgba(0,0,0,.35)" stroke-width="2"/>
         </g>
       </>}
       {scene === 'posts' && <>
-        <rect x="0" y="140" width="1136" height="4" fill={INK} stroke="none"/>
+        <rect x="0" y="140" width="1136" height="4" fill={STRUCT} stroke="none"/>
 
         <g transform="translate(50 28)">
-          <rect x="-12" y="104" width="194" height="8" rx="3" fill="#F3F5F6"/>
-          <rect x="70" y="104" width="30" height="3.5" fill={INK} stroke="none"/>
-          <rect width="170" height="104" rx="4" fill="#E8ECEE"/>
+          <rect x="-12" y="104" width="194" height="8" rx="3" fill={SURFACE}/>
+          <rect x="70" y="104" width="30" height="3.5" fill={STRUCT} stroke="none"/>
+          <rect width="170" height="104" rx="4" fill={BEZEL}/>
           <g transform="translate(6 6)">
-            <rect width="158" height="92" fill={INK} stroke="none"/>
-            <rect width="158" height="10" fill="#202c35" stroke="none"/>
+            <rect width="158" height="92" fill={SCREEN} stroke="none"/>
+            <rect width="158" height="10" fill={PANEL} stroke="none"/>
             <circle cx="7" cy="5" r="1.8" fill={tone.rust} stroke="none"/><circle cx="13" cy="5" r="1.8" fill={tone.gold} stroke="none"/><circle cx="19" cy="5" r="1.8" fill="#8fd0b8" stroke="none"/>
-            <text x="30" y="7.5" font-family={MONO} font-size="5.5" fill="#6c7c87" stroke="none">git · portfolio</text>
+            <text x="30" y="7.5" font-family={MONO} font-size="5.5" fill={MUTED} stroke="none">git · portfolio</text>
             <g fill="none" stroke-width="1.6" stroke-linecap="round">
-              <path d="M10 40H146" stroke="#6c7c87"/>
+              <path d="M10 40H146" stroke={MUTED}/>
               <path d="M34 40C42 40 46 26 56 26H92C102 26 106 40 114 40" stroke="#8fb8de"/>
             </g>
             <g stroke="none">
@@ -222,7 +242,7 @@ const tiles = [
               <circle class="commit-new" cx="144" cy="40" r="4" fill="#E8B10A"/>
               <text x="10" y="52" font-family={MONO} font-size="5.5" fill="#8fd0b8">main</text>
               <text x="54" y="19" font-family={MONO} font-size="5.5" fill="#8fb8de">feature/post</text>
-              <rect x="0" y="57" width="158" height="1" fill="#33424c"/>
+              <rect x="0" y="57" width="158" height="1" fill={FRAME}/>
             </g>
             <g class="tline" style="--i:0" stroke="none">
               <text x="8" y="68" font-family={MONO} font-size="6.5" font-weight="600" fill="#8fd0b8">$</text>
@@ -239,60 +259,60 @@ const tiles = [
         </g>
 
         <g class="post-glyph" font-family={MONO} font-size="13" font-weight="700" stroke="none">
-          <text x="292" y="56" fill={tone.teal}>#lint</text>
-          <text class="g2" x="352" y="80" fill={tone.navy}>#test</text>
-          <text class="g3" x="540" y="60" fill={tone.rust}>#scan</text>
-          <text class="g2" x="610" y="82" fill={tone.purple}>#deploy</text>
+          <text x="292" y="56" fill={GLYPH_TEAL}>#lint</text>
+          <text class="g2" x="352" y="80" fill={GLYPH_NAVY}>#test</text>
+          <text class="g3" x="540" y="60" fill={GLYPH_RUST}>#scan</text>
+          <text class="g2" x="610" y="82" fill={GLYPH_PURPLE}>#deploy</text>
         </g>
 
-        <rect x="250" y="118" width="470" height="8" fill={INK} stroke="none"/>
-        <path class="belt-run" d="M256 122H714" stroke="#6c7c87" stroke-width="2" stroke-dasharray="6 8"/>
-        <circle cx="250" cy="122" r="7" fill="#6d7b84"/><circle cx="720" cy="122" r="7" fill="#6d7b84"/>
-        <rect x="290" y="126" width="6" height="14" fill={INK} stroke="none"/>
-        <rect x="480" y="126" width="6" height="14" fill={INK} stroke="none"/>
-        <rect x="670" y="126" width="6" height="14" fill={INK} stroke="none"/>
+        <rect x="250" y="118" width="470" height="8" fill={STRUCT} stroke="none"/>
+        <path class="belt-run" d="M256 122H714" stroke={MUTED} stroke-width="2" stroke-dasharray="6 8"/>
+        <circle cx="250" cy="122" r="7" fill={HARDWARE}/><circle cx="720" cy="122" r="7" fill={HARDWARE}/>
+        <rect x="290" y="126" width="6" height="14" fill={STRUCT} stroke="none"/>
+        <rect x="480" y="126" width="6" height="14" fill={STRUCT} stroke="none"/>
+        <rect x="670" y="126" width="6" height="14" fill={STRUCT} stroke="none"/>
 
         {sheets.map(i => <g transform="translate(262 0)">
           <g class="sheet" style={`--d:${-i * 3}s; --sx:${i * 150}px`}>
-            <path d="M0 86h20l8 8v24H0z" fill="#F3F5F6"/>
+            <path d="M0 86h20l8 8v24H0z" fill={SURFACE}/>
             <path d="M20 86v8h8" stroke-width="1.5"/>
-            <rect x="5" y="98" width="16" height="2" fill="#6c7c87" stroke="none"/>
-            <rect x="5" y="104" width="12" height="2" fill="#6c7c87" stroke="none"/>
+            <rect x="5" y="98" width="16" height="2" fill={MUTED} stroke="none"/>
+            <rect x="5" y="104" width="12" height="2" fill={MUTED} stroke="none"/>
             <g class="sheet-ok" style={`--d:${-i * 3}s`}>
-              <circle cx="22" cy="112" r="5.5" fill={tone.teal} stroke-width="1.2"/>
+              <circle cx="22" cy="112" r="5.5" fill={tone.teal} stroke={CTR_STROKE} stroke-width="1.2"/>
               <path d="M19.5 112l2 2 3.2-4" stroke="#F3F5F6" stroke-width="1.4" stroke-linecap="round"/>
             </g>
           </g>
         </g>)}
 
         {[398, 514].map(x => <g>
-          {[0, 1, 2, 3].map(k => <rect x={x + k * 1.6} y="88" width="1.4" height="30" fill="#33424c" stroke="none"/>)}
+          {[0, 1, 2, 3].map(k => <rect x={x + k * 1.6} y="88" width="1.4" height="30" fill={FRAME} stroke="none"/>)}
         </g>)}
 
         <g>
-          <rect x="486" y="44" width="12" height="18" fill="#6d7b84"/>
-          <rect x="404" y="60" width="110" height="58" fill={tone.navy}/>
+          <rect x="486" y="44" width="12" height="18" fill={HARDWARE}/>
+          <rect x="404" y="60" width="110" height="58" fill={tone.navy} stroke={CTR_STROKE}/>
           <rect x="405" y="61" width="108" height="56" fill={`url(#${scene}-ridge)`} stroke="none"/>
-          <rect x="414" y="68" width="76" height="26" fill={INK}/>
+          <rect x="414" y="68" width="76" height="26" fill={SCREEN}/>
           {[0, 1, 2].map(i => <g>
             <circle class="step" style={`--i:${i}`} cx="423" cy={75 + i * 8} r="2.4" fill="#8fd0b8" stroke="none"/>
-            <rect x="430" y={73.5 + i * 8} width={34 - i * 6} height="3" fill="#6c7c87" stroke="none"/>
+            <rect x="430" y={73.5 + i * 8} width={34 - i * 6} height="3" fill={MUTED} stroke="none"/>
           </g>)}
           <rect class="scan" x="418" y="70" width="3" height="22" fill="#8fd0b8" stroke="none"/>
-          <rect x="414" y="100" width="76" height="12" fill={INK} stroke="none"/>
+          <rect x="414" y="100" width="76" height="12" fill={SCREEN} stroke="none"/>
           <text x="452" y="109" text-anchor="middle" font-family={MONO} font-size="8" font-weight="700" letter-spacing="1.5" fill="#F3F5F6" stroke="none">BUILD</text>
-          <circle class="led" style="--delay:0s" cx="502" cy="72" r="2.6" fill={tone.teal} stroke="none"/>
+          <circle class="led" style="--delay:0s" cx="502" cy="72" r="2.6" fill={LED} stroke="none"/>
           <circle class="led" style="--delay:.8s" cx="502" cy="82" r="2.6" fill={tone.gold} stroke="none"/>
-          <path class="steam" d="M492 40c-3-4 3-6 0-10" stroke="#6c7c87" stroke-width="1.5" stroke-linecap="round"/>
-          <path class="steam s2" d="M496 40c-3-4 3-6 0-10" stroke="#6c7c87" stroke-width="1.5" stroke-linecap="round"/>
-          <path d="M424 60v-4h28v4" fill="#6d7b84"/>
+          <path class="steam" d="M492 40c-3-4 3-6 0-10" stroke={MUTED} stroke-width="1.5" stroke-linecap="round"/>
+          <path class="steam s2" d="M496 40c-3-4 3-6 0-10" stroke={MUTED} stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M424 60v-4h28v4" fill={HARDWARE}/>
           <g transform="translate(428 50)"><g class="gear">
             <circle r="9" stroke={tone.gold} stroke-width="5" stroke-dasharray="4.4 4.4"/>
-            <circle r="6.5" fill={tone.gold}/><circle r="2" fill={INK} stroke="none"/>
+            <circle r="6.5" fill={tone.gold} stroke={CTR_STROKE}/><circle r="2" fill={SCREEN} stroke="none"/>
           </g></g>
           <g transform="translate(446 54)"><g class="gear rev">
             <circle r="6" stroke={tone.gold} stroke-width="4" stroke-dasharray="3.1 3.1"/>
-            <circle r="4" fill={tone.gold}/><circle r="1.4" fill={INK} stroke="none"/>
+            <circle r="4" fill={tone.gold} stroke={CTR_STROKE}/><circle r="1.4" fill={SCREEN} stroke="none"/>
           </g></g>
         </g>
 
@@ -301,12 +321,12 @@ const tiles = [
           <path class="link" d={`M781 54C${n.x + 13} 54 ${n.x + 23} 62 ${n.x + 23} 84`} stroke="#3fa387" stroke-width="2.5" stroke-dasharray="4 30"/>
         </g>)}
 
-        <g>
+        <g stroke={STRUCT}>
           <path d="M755 140L760 62M777 140L772 62" stroke-width="2.5"/>
           <path d="M756.4 118H775.6M757.8 96H774.2M759.1 76H772.9M756.4 118L774.2 96M775.6 118L757.8 96M757.8 96L772.9 76M774.2 96L759.1 76" stroke-width="1.4"/>
-          <rect x="750" y="138" width="32" height="2" fill={INK} stroke="none"/>
-          <rect x="751" y="48" width="30" height="14" fill={tone.navy}/>
-          <rect x="755" y="51" width="22" height="4" fill={INK} stroke="none"/>
+          <rect x="750" y="138" width="32" height="2" fill={STRUCT} stroke="none"/>
+          <rect x="751" y="48" width="30" height="14" fill={tone.navy} stroke={CTR_STROKE}/>
+          <rect x="755" y="51" width="22" height="4" fill={SCREEN} stroke="none"/>
           <text x="766" y="60.5" text-anchor="middle" font-family={MONO} font-size="5" font-weight="700" letter-spacing=".6" fill="#F3F5F6" stroke="none">CTRL</text>
           <g transform="translate(766 38)"><g class="gear slow" stroke={tone.gold} stroke-width="1.8">
             <circle r="8" fill="none"/>
@@ -315,99 +335,99 @@ const tiles = [
         </g>
 
         {k8sNodes.map((n, ni) => <g transform={`translate(${n.x} 0)`}>
-          <text x="23" y="78" text-anchor="middle" font-family={MONO} font-size="5.5" font-weight="700" fill="#6c7c87" stroke="none">{n.name}</text>
-          <rect x="0" y="84" width="2" height="56" fill={INK} stroke="none"/>
-          <rect x="44" y="84" width="2" height="56" fill={INK} stroke="none"/>
-          {[84, 102, 120, 138].map(y => <rect x="0" y={y} width="46" height="2" fill={INK} stroke="none"/>)}
+          <text x="23" y="78" text-anchor="middle" font-family={MONO} font-size="5.5" font-weight="700" fill={MUTED} stroke="none">{n.name}</text>
+          <rect x="0" y="84" width="2" height="56" fill={STRUCT} stroke="none"/>
+          <rect x="44" y="84" width="2" height="56" fill={STRUCT} stroke="none"/>
+          {[84, 102, 120, 138].map(y => <rect x="0" y={y} width="46" height="2" fill={STRUCT} stroke="none"/>)}
           {[0, 1, 2, 3, 4, 5, 6, 7, 8].map(k => <g>
-            <rect class={k === n.roll ? 'pod-roll' : undefined} style={k === n.roll ? `--d:${n.d}s` : undefined} x={3 + (k % 3) * 13.5} y={88 + Math.floor(k / 3) * 18} width="12" height="14" fill={podTones[(k + ni * 2) % 5]} stroke-width="1.2"/>
+            <rect class={k === n.roll ? 'pod-roll' : undefined} style={k === n.roll ? `--d:${n.d}s` : undefined} x={3 + (k % 3) * 13.5} y={88 + Math.floor(k / 3) * 18} width="12" height="14" fill={podTones[(k + ni * 2) % 5]} stroke={CTR_STROKE} stroke-width="1.2"/>
             <rect x={4 + (k % 3) * 13.5} y={89 + Math.floor(k / 3) * 18} width="10" height="12" fill={`url(#${scene}-ridge)`} stroke="none"/>
           </g>)}
         </g>)}
 
         <g transform="translate(964 56)">
-          <rect width="46" height="84" rx="6" fill={INK}/>
-          <rect x="3" y="3" width="40" height="78" rx="4" fill="#F3F5F6" stroke="none"/>
-          <rect x="16" y="5" width="14" height="3" rx="1.5" fill={INK} stroke="none"/>
+          <rect width="46" height="84" rx="6" fill={BEZEL}/>
+          <rect x="3" y="3" width="40" height="78" rx="4" fill={CARD} stroke="none"/>
+          <rect x="16" y="5" width="14" height="3" rx="1.5" fill={STRUCT} stroke="none"/>
           <g stroke="none">
             <rect x="7" y="13" width="22" height="3" fill={INK}/>
             <rect x="7" y="20" width="32" height="16" fill={tone.rust}/>
             <path d="M7 36l9-8 7 5 5-4 11 7z" fill="#d98a76"/>
             <rect x="7" y="40" width="30" height="3.5" fill={INK}/>
-            <rect x="7" y="47" width="22" height="3" fill="#6c7c87"/>
-            <rect x="7" y="53" width="26" height="3" fill="#6c7c87"/>
+            <rect x="7" y="47" width="22" height="3" fill={MUTED}/>
+            <rect x="7" y="53" width="26" height="3" fill={MUTED}/>
             <rect class="new-badge" x="7" y="60" width="16" height="8" fill={tone.gold}/>
-            <text x="15" y="66" text-anchor="middle" font-family={MONO} font-size="5.5" font-weight="700" fill={INK}>NEW</text>
-            <rect x="7" y="72" width="32" height="5" fill="#E8ECEE"/>
+            <text x="15" y="66" text-anchor="middle" font-family={MONO} font-size="5.5" font-weight="700" fill="#1B232B">NEW</text>
+            <rect x="7" y="72" width="32" height="5" fill={BEZEL}/>
           </g>
           <g class="notif" stroke-width="1.5">
-            <rect x="-6" y="-18" width="58" height="13" rx="3" fill="#FFFFFF"/>
+            <rect x="-6" y="-18" width="58" height="13" rx="3" fill={CARD}/>
             <circle cx="3" cy="-11.5" r="2.5" fill="#3fa387" stroke="none"/>
             <text x="9" y="-8.5" font-family={MONO} font-size="6" font-weight="700" fill={INK} stroke="none">deployed</text>
           </g>
         </g>
 
-        <g stroke-width="2.5">
+        <g stroke={STRUCT} stroke-width="2.5">
           <path d="M1032 140L1050 52L1068 140"/>
           <path d="M1036 124H1064M1040 108H1060M1043 92H1057M1046 76H1054" stroke-width="2"/>
           <path d="M1036 124L1060 108L1040 108L1057 92L1043 92L1054 76" stroke-width="1.2"/>
         </g>
-        <circle class="led" style="--delay:0s" cx="1050" cy="48" r="4" fill={tone.gold}/>
-        <circle class="wave" cx="1050" cy="48" r="24" stroke={tone.teal} stroke-width="2"/>
-        <circle class="wave w2" cx="1050" cy="48" r="24" stroke={tone.teal} stroke-width="2"/>
-        <circle class="wave w3" cx="1050" cy="48" r="24" stroke={tone.teal} stroke-width="2"/>
+        <circle class="led" style="--delay:0s" cx="1050" cy="48" r="4" fill={tone.gold} stroke={CTR_STROKE}/>
+        <circle class="wave" cx="1050" cy="48" r="24" stroke={LED} stroke-width="2"/>
+        <circle class="wave w2" cx="1050" cy="48" r="24" stroke={LED} stroke-width="2"/>
+        <circle class="wave w3" cx="1050" cy="48" r="24" stroke={LED} stroke-width="2"/>
 
         <g transform="translate(1086 104)">
-          <rect width="34" height="34" rx="4" fill={tone.gold}/>
-          <circle cx="9" cy="25" r="3" fill={INK} stroke="none"/>
-          <path d="M7 15a12 12 0 0 1 12 12M7 7a20 20 0 0 1 20 20" stroke-width="2.5" stroke-linecap="round"/>
+          <rect width="34" height="34" rx="4" fill={tone.gold} stroke={CTR_STROKE}/>
+          <circle cx="9" cy="25" r="3" fill="#1B232B" stroke="none"/>
+          <path d="M7 15a12 12 0 0 1 12 12M7 7a20 20 0 0 1 20 20" stroke="#1B232B" stroke-width="2.5" stroke-linecap="round"/>
         </g>
       </>}
       {scene === 'cluster' && <>
-        <rect x="0" y="160" width="1136" height="4" fill={INK} stroke="none"/>
-        <g stroke={INK} stroke-width="1.5">
-          <rect x="12" y="2" width="1112" height="3" fill={INK} stroke="none"/>
-          <rect x="12" y="11" width="1112" height="3" fill={INK} stroke="none"/>
+        <rect x="0" y="160" width="1136" height="4" fill={STRUCT} stroke="none"/>
+        <g stroke={STRUCT} stroke-width="1.5">
+          <rect x="12" y="2" width="1112" height="3" fill={STRUCT} stroke="none"/>
+          <rect x="12" y="11" width="1112" height="3" fill={STRUCT} stroke="none"/>
           <path d={beamTruss}/>
-          <rect x="14" y="14" width="3" height="140" fill={INK} stroke="none"/><rect x="27" y="14" width="3" height="140" fill={INK} stroke="none"/>
-          <rect x="1106" y="14" width="3" height="140" fill={INK} stroke="none"/><rect x="1119" y="14" width="3" height="140" fill={INK} stroke="none"/>
+          <rect x="14" y="14" width="3" height="140" fill={STRUCT} stroke="none"/><rect x="27" y="14" width="3" height="140" fill={STRUCT} stroke="none"/>
+          <rect x="1106" y="14" width="3" height="140" fill={STRUCT} stroke="none"/><rect x="1119" y="14" width="3" height="140" fill={STRUCT} stroke="none"/>
           <path d={legL}/><path d={legR}/>
-          <rect x="8" y="154" width="26" height="6" fill={INK} stroke="none"/><rect x="1102" y="154" width="26" height="6" fill={INK} stroke="none"/>
+          <rect x="8" y="154" width="26" height="6" fill={STRUCT} stroke="none"/><rect x="1102" y="154" width="26" height="6" fill={STRUCT} stroke="none"/>
         </g>
-        {hangers.map(x => <path d={`M${x} 14V46`} stroke-width="1.5"/>)}
-        <rect x="64" y="46" width="860" height="8" fill="#6d7b84"/>
+        {hangers.map(x => <path d={`M${x} 14V46`} stroke={STRUCT} stroke-width="1.5"/>)}
+        <rect x="64" y="46" width="860" height="8" fill={HARDWARE}/>
         <rect x="65" y="47" width="858" height="6" fill={`url(#${scene}-ridge)`} stroke="none"/>
         <path class="bus" d="M66 50H922" stroke="#9fd8c4" stroke-width="2.5" stroke-dasharray="8 64"/>
         {racks.map((r, i) => <g transform={`translate(${r.x} 60)`}>
-          <path d="M42 -8v8" stroke={tone.teal} stroke-width="2.5"/>
-          <rect width="84" height="100" fill={r.fill}/>
+          <path d="M42 -8v8" stroke={LED} stroke-width="2.5"/>
+          <rect width="84" height="100" fill={r.fill} stroke={CTR_STROKE}/>
           <rect x="1" y="1" width="82" height="98" fill={`url(#${scene}-ridge)`} stroke="none"/>
           <text x="42" y="16" text-anchor="middle" font-family={MONO} font-size="10" font-weight="700" letter-spacing="1" fill="#F3F5F6" stroke="none">{r.label}</text>
           {[12, 34, 56].map((y, s) => (i === TARGET && s === 1)
-            ? <rect x="8" y={y + 12} width="68" height="16" fill={INK} stroke-width="1.5"/>
+            ? <rect x="8" y={y + 12} width="68" height="16" fill={SCREEN} stroke={FRAME} stroke-width="1.5"/>
             : <g>
-                <rect x="8" y={y + 12} width="68" height="16" fill="#F3F5F6" stroke-width="1.5"/>
+                <rect x="8" y={y + 12} width="68" height="16" fill={SURFACE} stroke={FRAME} stroke-width="1.5"/>
                 <rect x="12" y={y + 15} width="34" height="10" fill={`url(#${scene}-ridge)`} stroke="none"/>
-                <circle class="led" style={`--delay:${i * .6 + s * .35}s`} cx="66" cy={y + 20} r="3" fill={tone.teal} stroke="none"/>
+                <circle class="led" style={`--delay:${i * .6 + s * .35}s`} cx="66" cy={y + 20} r="3" fill={LED} stroke="none"/>
               </g>)}
-          <rect x="8" y="88" width="68" height="6" fill={INK} stroke="none"/>
+          <rect x="8" y="88" width="68" height="6" fill={SCREEN} stroke="none"/>
         </g>)}
         <g class="cluster-slot" transform="translate(228 106)">
-          <rect width="68" height="16" fill={DISK} stroke-width="1.5"/>
+          <rect width="68" height="16" fill={DISK} stroke={CTR_STROKE} stroke-width="1.5"/>
           <rect x="4" y="3" width="34" height="10" fill={`url(#${scene}-ridge)`} stroke="none"/>
           <circle class="led" style="--delay:0s" cx="58" cy="8" r="3" fill="#F3F5F6" stroke="none"/>
         </g>
-        <rect x="940" y="140" width="120" height="8" fill="#6d7b84"/>
-        <circle cx="962" cy="154" r="5" fill={INK}/><circle cx="1038" cy="154" r="5" fill={INK}/>
+        <rect x="940" y="140" width="120" height="8" fill={HARDWARE}/>
+        <circle cx="962" cy="154" r="5" fill={STRUCT}/><circle cx="1038" cy="154" r="5" fill={STRUCT}/>
         <g transform="translate(1000 0)">
           <g class="cluster-trolley">
-            <rect x="-16" y="14" width="32" height="8" fill={tone.gold}/>
+            <rect x="-16" y="14" width="32" height="8" fill={tone.gold} stroke={CTR_STROKE}/>
             <g clip-path={`url(#${scene}-cable-clip)`}>
               <g class="cluster-hoist">
-                <path d="M-10 -80V28m20-108V28" stroke-width="1.5"/>
-                <rect x="-22" y="22" width="44" height="6" fill={tone.gold}/>
+                <path d="M-10 -80V28m20-108V28" stroke={STRUCT} stroke-width="1.5"/>
+                <rect x="-22" y="22" width="44" height="6" fill={tone.gold} stroke={CTR_STROKE}/>
                 <g class="cluster-carried" transform="translate(-34 28)">
-                  <rect width="68" height="16" fill={DISK} stroke-width="1.5"/>
+                  <rect width="68" height="16" fill={DISK} stroke={CTR_STROKE} stroke-width="1.5"/>
                   <rect x="4" y="3" width="34" height="10" fill={`url(#${scene}-ridge)`} stroke="none"/>
                   <circle cx="58" cy="8" r="3" fill="#F3F5F6" stroke="none"/>
                 </g>
@@ -422,7 +442,7 @@ const tiles = [
 <style>
   .tech-scene { overflow: hidden; pointer-events: none; width: 100%; }
   svg { display: block; }
-  .tech-scene > svg { width: 100%; height: auto; min-height: 130px; }
+  .tech-scene > svg { width: 100%; height: auto; }
   .edu-flag, .bar, .meter, .steam, .md-line { transform-box: fill-box; transform-origin: left center; }
 
   .gear, .wave, .commit-new { transform-box: fill-box; transform-origin: center; }

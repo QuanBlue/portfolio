@@ -36,7 +36,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
             <h1 style="margin: 0; font-size: 28px; font-weight: 800; line-height: 1.15; font-variation-settings: 'wdth' 88">
               Enter Control Station
             </h1>
-            <p style="margin: 0; color: #56626B">
+            <p style="margin: 0; color: var(--yard-muted)">
               Sign in to update your profile, career ports, projects, and articles.
             </p>
           </div>
@@ -67,7 +67,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
               </button>
             </div>
 
-            <div style="display: flex; align-items: center; gap: 12px; font-size: 14px; color: #56626B">
+            <div style="display: flex; align-items: center; gap: 12px; font-size: 14px; color: var(--yard-muted)">
               <span style="flex: 1; height: 2px; background: repeating-linear-gradient(90deg, #B9C2C8 0 8px, transparent 8px 14px)"></span>
               or use email
               <span style="flex: 1; height: 2px; background: repeating-linear-gradient(90deg, #B9C2C8 0 8px, transparent 8px 14px)"></span>
@@ -81,7 +81,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
               <div class="field">
                 <div style="display: flex; justify-content: space-between; align-items: baseline">
                   <label for="login-password">Password</label>
-                  <button type="button" id="btn-forgot-pw" style="cursor: pointer; border: 0; background: none; padding: 0; color: #24527A; font: inherit; font-size: 14px; text-decoration: underline">
+                  <button type="button" id="btn-forgot-pw" style="cursor: pointer; border: 0; background: none; padding: 0; color: var(--yard-link); font: inherit; font-size: 14px; text-decoration: underline">
                     Forgot password?
                   </button>
                 </div>
@@ -94,7 +94,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
               </button>
             </form>
 
-            <p style="margin: 0; font-size: 13px; color: #56626B">
+            <p style="margin: 0; font-size: 13px; color: var(--yard-muted)">
               Only authorized owner GitHub, Google, or email credentials can enter the Control Station.
             </p>
           </div>
@@ -103,7 +103,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
           <div id="login-step-2" hidden style="display: flex; flex-direction: column; gap: 16px">
             <div class="field">
               <label>Two-factor verification code</label>
-              <span style="font-size: 14px; color: #56626B">
+              <span style="font-size: 14px; color: var(--yard-muted)">
                 2FA is enabled for your account. Open your authenticator app and enter the 6-digit code.
               </span>
               <div class="otp" id="otp-inputs" role="group" aria-label="6-digit code">
@@ -162,11 +162,27 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
       <div class="adm-main">
         <header class="adm-topbar">
           <div style="display: flex; flex-direction: column; line-height: 1.25">
-            <span id="top-crumb" style="font-size: 13px; color: #56626B">Admin / Overview</span>
+            <span id="top-crumb" style="font-size: 13px; color: var(--yard-muted)">Admin / Overview</span>
             <h1 id="top-title" style="margin: 0; font-size: 24px; font-weight: 800; font-variation-settings: 'wdth' 88">Overview</h1>
           </div>
           <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
             <span id="save-indicator" style="font-size: 14px; font-weight: 600; color: #2F6B5E">All changes saved</span>
+            <button
+              type="button"
+              id="adm-theme-toggle"
+              class="adm-btn adm-btn-ghost adm-theme-btn"
+              aria-label="Switch to dark mode"
+              aria-pressed="false"
+              title="Toggle dark mode"
+            >
+              <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+              </svg>
+              <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="4"/>
+                <path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+              </svg>
+            </button>
             <a class="adm-btn adm-btn-ghost" href="/" data-leave-guard>Preview</a>
             <button type="button" id="btn-save-all" class="adm-btn adm-btn-ink">Save changes</button>
           </div>
@@ -178,9 +194,9 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
 
     <!-- Unsaved changes modal -->
     <div id="unsaved-modal" class="adm-modal-back" hidden>
-      <div class="card" style="max-width: 440px; width: 100%; padding: 24px; border: 3px solid #1B232B; box-shadow: 10px 10px 0 #1B232B" role="dialog" aria-modal="true" aria-labelledby="unsaved-title">
+      <div class="card" style="max-width: 440px; width: 100%; padding: 24px; border: 3px solid var(--yard-border-strong); box-shadow: 10px 10px 0 var(--yard-shadow)" role="dialog" aria-modal="true" aria-labelledby="unsaved-title">
         <h2 id="unsaved-title" style="margin: 0 0 8px; font-size: 20px; font-weight: 800">Unsaved changes</h2>
-        <p style="margin: 0 0 18px; color: #3E4951; font-size: 15px">
+        <p style="margin: 0 0 18px; color: var(--yard-body); font-size: 15px">
           You have unpublished edits. Leave without saving or publish before navigating away?
         </p>
         <div style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px">
@@ -201,7 +217,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
         <div class="cb avatar-modal-body">
           <div class="avatar-stage-col">
             <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%">
-              <span style="font-size: 13px; color: #56626B" id="avm-drag-hint">Drag image to frame inside 4:5 Crew ID</span>
+              <span style="font-size: 13px; color: var(--yard-muted)" id="avm-drag-hint">Drag image to frame inside 4:5 Crew ID</span>
               <button type="button" id="avm-full-toggle" class="adm-btn adm-btn-line" style="min-height: 32px; padding: 0 10px; font-size: 13px">Full view</button>
             </div>
             <div class="avatar-stage" id="avm-stage" title="Drag to reposition portrait">
@@ -781,6 +797,39 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
     renderStudio();
   });
 
+  const ADM_THEME_KEY = 'tq-color-mode';
+  const admThemeBtn = document.getElementById('adm-theme-toggle') as HTMLButtonElement | null;
+  function syncAdmThemeButton(mode = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light') {
+    if (!admThemeBtn) return;
+    const isDark = mode === 'dark';
+    admThemeBtn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+    admThemeBtn.setAttribute('aria-label', isDark ? 'Switch to light mode' : 'Switch to dark mode');
+    admThemeBtn.setAttribute('title', isDark ? 'Switch to light mode' : 'Switch to dark mode');
+  }
+  function applyAdmColorMode(mode: 'light' | 'dark', persist = true) {
+    document.documentElement.setAttribute('data-theme', mode);
+    if (!document.documentElement.hasAttribute('data-dark-page')) {
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', mode === 'dark' ? '#0F151B' : '#E8ECEE');
+    }
+    if (persist) {
+      try {
+        localStorage.setItem(ADM_THEME_KEY, mode);
+      } catch {}
+    }
+    syncAdmThemeButton(mode);
+    window.dispatchEvent(new CustomEvent('tq:theme-change', { detail: { theme: mode } }));
+  }
+  syncAdmThemeButton();
+  admThemeBtn?.addEventListener('click', () => {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    applyAdmColorMode(isDark ? 'light' : 'dark', true);
+  });
+  window.addEventListener('tq:theme-change', (e) => {
+    const next = (e as CustomEvent<{ theme?: string }>).detail?.theme;
+    if (next === 'dark' || next === 'light') syncAdmThemeButton(next);
+  });
+
   document.getElementById('btn-save-all')?.addEventListener('click', async () => {
     try {
       await persistAll(isSupabaseConfigured ? 'Published changes to Supabase' : 'Saved local draft');
@@ -917,11 +966,11 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
           ${counts
             .map(
               (k) => `
-            <button type="button" class="card" data-jump="${k.go}" style="cursor: pointer; display: flex; align-items: center; gap: 14px; padding: 16px 18px; font: inherit; color: #1B232B; text-align: left">
+            <button type="button" class="card" data-jump="${k.go}" style="cursor: pointer; display: flex; align-items: center; gap: 14px; padding: 16px 18px; font: inherit; color: var(--yard-ink); text-align: left">
               <span style="width: 10px; align-self: stretch; border-radius: 1px; background-color: ${k.color}; background-image: repeating-linear-gradient(0deg, rgba(0,0,0,.2) 0 2px, transparent 2px 5px)"></span>
               <span style="display: flex; flex-direction: column">
                 <span class="stencil" style="font-size: 34px; font-weight: 800; line-height: 1">${k.n}</span>
-                <span style="font-size: 14px; color: #56626B">${esc(k.label)}</span>
+                <span style="font-size: 14px; color: var(--yard-muted)">${esc(k.label)}</span>
               </span>
             </button>
           `,
@@ -939,11 +988,11 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
                       .map((a) => {
                         const pal = CONTAINER_PALETTE[a.color] || CONTAINER_PALETTE.navy;
                         return `
-                    <div style="display: flex; gap: 14px; padding: 14px 20px; border-bottom: 1px solid #DCE2E5">
+                    <div style="display: flex; gap: 14px; padding: 14px 20px; border-bottom: 1px solid var(--yard-line)">
                       <span style="width: 10px; height: 10px; margin-top: 6px; border-radius: 1px; flex: 0 0 auto; background: ${pal.bg}"></span>
                       <span style="display: flex; flex-direction: column; min-width: 0">
                         <span style="font-size: 15px">${esc(a.text)}</span>
-                        <span style="font-size: 13px; color: #56626B">${esc(a.when)}</span>
+                        <span style="font-size: 13px; color: var(--yard-muted)">${esc(a.when)}</span>
                       </span>
                     </div>
                   `;
@@ -968,7 +1017,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
         <div class="card">
           <div class="ch">
             <h3>JSON Backup &amp; Portability</h3>
-            <span style="font-size: 14px; color: #56626B">Export full snapshot or import full/partial JSON update</span>
+            <span style="font-size: 14px; color: var(--yard-muted)">Export full snapshot or import full/partial JSON update</span>
           </div>
           <div class="cb" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
             <button type="button" id="btn-export-json" class="adm-btn adm-btn-line">Export JSON</button>
@@ -1725,7 +1774,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
     panelEl.innerHTML = `
       <div class="sec" style="display: flex; flex-direction: column; gap: 24px">
         <div class="card">
-          <div class="ch"><h3>Crew ID Card &amp; Yard Identity</h3><span style="font-size: 14px; color: #56626B">Displayed in Hero, About, and Footer</span></div>
+          <div class="ch"><h3>Crew ID Card &amp; Yard Identity</h3><span style="font-size: 14px; color: var(--yard-muted)">Displayed in Hero, About, and Footer</span></div>
           <div class="cb" style="display: flex; flex-wrap: wrap; gap: 24px">
             <div style="flex: 0 0 220px; display: flex; flex-direction: column; gap: 10px">
               <div
@@ -1755,7 +1804,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
                     : ''
                 }
               </div>
-              <span style="font-size: 13px; color: #56626B">JPG, PNG, WebP, or GIF (4:5 ratio, max 5 MB).</span>
+              <span style="font-size: 13px; color: var(--yard-muted)">JPG, PNG, WebP, or GIF (4:5 ratio, max 5 MB).</span>
             </div>
 
             <div style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
@@ -1780,7 +1829,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
           <div class="ch">
             <div>
               <h3>Cargo Loaded Aboard (Skills &amp; Stack)</h3>
-              <span style="font-size: 13px; color: #56626B">Click any tool chip to cycle its container paint color</span>
+              <span style="font-size: 13px; color: var(--yard-muted)">Click any tool chip to cycle its container paint color</span>
             </div>
             <button type="button" id="btn-add-skill-cat" class="adm-btn adm-btn-line" style="min-height: 36px; padding: 0 12px">${showAddSkillCatForm ? 'Close form' : '+ Add category'}</button>
           </div>
@@ -1792,7 +1841,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
                 <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap">
                   <strong style="font-size: 15px">New Cargo Category</strong>
                   <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 6px">
-                    <span style="font-size: 12.5px; color: #56626B; font-weight: 600">Start color:</span>
+                    <span style="font-size: 12.5px; color: var(--yard-muted); font-weight: 600">Start color:</span>
                     ${CONTAINER_COLORS.map((c) => {
                       const pal = CONTAINER_PALETTE[c];
                       const on = newSkillCatColor === c;
@@ -1862,7 +1911,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
           <div class="ch">
             <div>
               <h3>Crew Manifest (Resume / CV PDF)</h3>
-              <span style="font-size: 13px; color: #56626B">Optional CV button shown in Hero &amp; Contact when configured</span>
+              <span style="font-size: 13px; color: var(--yard-muted)">Optional CV button shown in Hero &amp; Contact when configured</span>
             </div>
             <div style="display: flex; gap: 8px; flex-wrap: wrap">
               ${safeHref(id.resumeUrl) ? `<a class="adm-btn adm-btn-line" href="${esc(safeHref(id.resumeUrl))}" target="_blank" rel="noopener noreferrer" style="min-height: 36px; padding: 0 12px">Open PDF ↗</a>` : ''}
@@ -1883,7 +1932,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
             <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
               <input id="input-resume-pdf" type="file" accept="application/pdf,.pdf" hidden />
               <button type="button" id="btn-upload-resume" class="adm-btn adm-btn-ink" style="min-height: 38px">Upload CV PDF (max 5 MB)</button>
-              <span style="font-size: 13px; color: #56626B">Validates <code>%PDF-</code> signature and uploads to Supabase Storage <code>documents/</code>.</span>
+              <span style="font-size: 13px; color: var(--yard-muted)">Validates <code>%PDF-</code> signature and uploads to Supabase Storage <code>documents/</code>.</span>
             </div>
           </div>
         </div>
@@ -2162,7 +2211,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
     panelEl.innerHTML = `
       <div class="sec" style="display: flex; flex-direction: column; gap: 16px">
         <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
-          <p style="margin: 0; color: #3E4951">
+          <p style="margin: 0; color: var(--yard-body)">
             Each role is a port on your career voyage. Use up/down controls to adjust order; add company logo, website, summary, and photos shown inside the port detail modal.
           </p>
           <button type="button" id="btn-add-job" class="adm-btn adm-btn-ink">Add new port</button>
@@ -2186,10 +2235,10 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
                     <span style="width: 12px; align-self: stretch; border-radius: 1px; background: ${barColor}"></span>
                     <span style="flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0">
                       <span style="font-weight: 700; font-size: 17px">${esc(title)}</span>
-                      <span style="font-size: 14px; color: #56626B">${esc(j.period || 'No period set')}${j.location ? ` · ${esc(j.location)}` : ''}</span>
+                      <span style="font-size: 14px; color: var(--yard-muted)">${esc(j.period || 'No period set')}${j.location ? ` · ${esc(j.location)}` : ''}</span>
                     </span>
                     <span class="pill ${pillCls}">${pillText}</span>
-                    <span aria-hidden="true" style="width: 20px; font-size: 20px; color: #56626B">${open ? '−' : '+'}</span>
+                    <span aria-hidden="true" style="width: 20px; font-size: 20px; color: var(--yard-muted)">${open ? '−' : '+'}</span>
                   </button>
                   <div style="display: flex; padding-right: 12px; gap: 4px">
                     <button type="button" class="icon-btn" data-exp-move="${i}:-1" title="Move up" aria-label="Move up" ${i === 0 ? 'disabled' : ''}>${ICON_UP}</button>
@@ -2200,10 +2249,10 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
                 ${
                   open
                     ? `
-                  <div style="padding: 20px; display: flex; flex-direction: column; gap: 18px; border-top: 1px solid #DCE2E5">
+                  <div style="padding: 20px; display: flex; flex-direction: column; gap: 18px; border-top: 1px solid var(--yard-line)">
                     <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
                       <div style="flex: 0 0 112px; display: flex; flex-direction: column; gap: 8px">
-                        <span style="font-size: 14px; font-weight: 600; color: #3E4951">Company logo</span>
+                        <span style="font-size: 14px; font-weight: 600; color: var(--yard-body)">Company logo</span>
                         ${renderFramedDropZone({
                           src: logoSrc,
                           alt: `${j.company || j.role} logo`,
@@ -2282,7 +2331,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
                       </div>
                     </div>
 
-                    <div style="display: flex; justify-content: space-between; gap: 10px; padding-top: 8px; border-top: 1px solid #DCE2E5">
+                    <div style="display: flex; justify-content: space-between; gap: 10px; padding-top: 8px; border-top: 1px solid var(--yard-line)">
                       <button type="button" class="adm-btn adm-btn-danger" data-exp-del="${i}">Delete port</button>
                       <button type="button" class="adm-btn adm-btn-ink" data-exp-save="${i}">Save</button>
                     </div>
@@ -2502,7 +2551,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
           <div class="ch">
             <div>
               <h3>Shipping Blueprints</h3>
-              <span style="font-size: 12.5px; color: #56626B">Shown in the Home blueprints section</span>
+              <span style="font-size: 12.5px; color: var(--yard-muted)">Shown in the Home blueprints section</span>
             </div>
             <button type="button" id="btn-add-bp" class="adm-btn adm-btn-ink" style="min-height: 36px">Add</button>
           </div>
@@ -2517,13 +2566,13 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
                       <span style="width: 10px; height: 28px; border-radius: 2px; flex: 0 0 auto; background-color: ${pal.bg}"></span>
                       <span style="flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0">
                         <span style="font-weight: 700">${esc(s.title)}</span>
-                        <span style="font-size: 12.5px; color: #56626B">${esc(s.code)} · ${esc(s.domain)}</span>
+                        <span style="font-size: 12.5px; color: var(--yard-muted)">${esc(s.code)} · ${esc(s.domain)}</span>
                       </span>
                     </button>
                   </div>
                 `;
               })
-              .join('') || '<div class="cb" style="color: #56626B; font-size: 14px">No blueprints yet.</div>'}
+              .join('') || '<div class="cb" style="color: var(--yard-muted); font-size: 14px">No blueprints yet.</div>'}
           </div>
         </div>
 
@@ -2662,7 +2711,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
                     <td style="font-weight: 600">${esc(c.name)}</td>
                     <td>${esc(c.issuer)}</td>
                     <td class="tabular">${esc(c.year || '—')}</td>
-                    <td style="color: #56626B; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">${esc(c.credentialUrl || 'None')}</td>
+                    <td style="color: var(--yard-muted); max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">${esc(c.credentialUrl || 'None')}</td>
                     <td style="white-space: nowrap">
                       <span style="display: inline-flex; gap: 6px">
                         <button type="button" class="icon-btn" data-edit-cert="${idx}" title="Edit certification" aria-label="Edit ${esc(c.name)}">${ICON_EDIT}</button>
@@ -2679,7 +2728,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
           ${
             editCert
               ? `
-            <div class="cb" style="background: #F3F5F6; border-top: 2px solid #1B232B; display: flex; flex-direction: column; gap: 14px">
+            <div class="cb" style="background: var(--yard-surface); border-top: 2px solid var(--yard-border-strong); display: flex; flex-direction: column; gap: 14px">
               <div style="display: flex; justify-content: space-between; align-items: center">
                 <strong>Editing: ${esc(editCert.name)}</strong>
                 <button type="button" id="btn-close-cert-edit" class="adm-btn adm-btn-ghost" style="min-height: 34px">Done</button>
@@ -2713,14 +2762,14 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
                   parseMonthToken(ed.endDate) ||
                   (ed.endYear && /^\d{4}$/.test(ed.endYear.trim()) ? `${ed.endYear.trim()}-01` : '');
                 return `
-              <div style="padding: 18px; border: 1px solid #C9D0D4; border-radius: 4px; background: #F3F5F6; display: flex; flex-direction: column; gap: 16px">
+              <div style="padding: 18px; border: 1px solid var(--yard-border); border-radius: 4px; background: var(--yard-surface); display: flex; flex-direction: column; gap: 16px">
                 <div style="display: flex; justify-content: space-between; align-items: center">
                   <strong>Education #${idx + 1}</strong>
                   ${eds.length > 1 ? `<button type="button" class="icon-btn danger" data-del-edu="${idx}" title="Remove education" aria-label="Remove education #${idx + 1}">${ICON_TRASH}</button>` : ''}
                 </div>
                 <div style="display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start">
                   <div style="flex: 0 0 96px; display: flex; flex-direction: column; gap: 6px">
-                    <span style="font-size: 13px; font-weight: 600; color: #3E4951">School logo</span>
+                    <span style="font-size: 13px; font-weight: 600; color: var(--yard-body)">School logo</span>
                     ${renderFramedDropZone({
                       src: eduLogo,
                       alt: `${ed.school} logo`,
@@ -2756,7 +2805,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
           <div class="ch">
             <div>
               <h3>Open-Source Releases &amp; Honors</h3>
-              <span style="font-size: 12.5px; color: #56626B">Shown below Education cards on Home</span>
+              <span style="font-size: 12.5px; color: var(--yard-muted)">Shown below Education cards on Home</span>
             </div>
             <button type="button" id="btn-add-hl" class="adm-btn adm-btn-line" style="min-height: 36px; padding: 0 12px">+ Add highlight</button>
           </div>
@@ -2779,7 +2828,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
                     <td style="font-weight: 600">${esc(h.title)}</td>
                     <td class="mono">${esc(h.badge || h.kind)}</td>
                     <td class="tabular">${esc(h.org)}${h.year ? ` · ${esc(h.year)}` : ''}</td>
-                    <td style="color: #56626B; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">${esc(h.url || 'None')}</td>
+                    <td style="color: var(--yard-muted); max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">${esc(h.url || 'None')}</td>
                     <td style="white-space: nowrap">
                       <span style="display: inline-flex; gap: 6px">
                         <button type="button" class="icon-btn" data-edit-hl="${idx}" title="Edit highlight" aria-label="Edit ${esc(h.title)}">${ICON_EDIT}</button>
@@ -2796,7 +2845,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
           ${
             editHl
               ? `
-            <div class="cb" style="background: #F3F5F6; border-top: 2px solid #1B232B; display: flex; flex-direction: column; gap: 14px">
+            <div class="cb" style="background: var(--yard-surface); border-top: 2px solid var(--yard-border-strong); display: flex; flex-direction: column; gap: 14px">
               <div style="display: flex; justify-content: space-between; align-items: center">
                 <strong>Editing: ${esc(editHl.title)}</strong>
                 <button type="button" id="btn-close-hl-edit" class="adm-btn adm-btn-ghost" style="min-height: 34px">Done</button>
@@ -3055,7 +3104,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
           <div class="ch">
             <div>
               <h3>Project Containers</h3>
-              <span style="font-size: 12.5px; color: #56626B">Drag or use arrows to set display order</span>
+              <span style="font-size: 12.5px; color: var(--yard-muted)">Drag or use arrows to set display order</span>
             </div>
             <button type="button" id="btn-add-proj" class="adm-btn adm-btn-ink" style="min-height: 36px">Add</button>
           </div>
@@ -3077,7 +3126,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
                       }
                       <span style="flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0">
                         <span style="font-weight: 700">${esc(p.title)}</span>
-                        <span style="font-size: 13px; color: #56626B">${esc(p.status)}${p.featuredInHero ? ' · Hero' : ''}</span>
+                        <span style="font-size: 13px; color: var(--yard-muted)">${esc(p.status)}${p.featuredInHero ? ' · Hero' : ''}</span>
                       </span>
                     </button>
                     <div class="proj-order-actions">
@@ -3206,7 +3255,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
                 <div class="field" style="grid-column: 1 / -1"><label for="p-yt">Demo video URL (YouTube / Vimeo / Loom / MP4)</label><input id="p-yt" class="inp" value="${esc(pj.videoUrl || '')}" placeholder="https://youtube.com/watch?v=..." /></div>
               </div>
 
-              <div style="display: flex; justify-content: space-between; gap: 10px; padding-top: 8px; border-top: 1px solid #DCE2E5">
+              <div style="display: flex; justify-content: space-between; gap: 10px; padding-top: 8px; border-top: 1px solid var(--yard-line)">
                 <button type="button" id="btn-del-proj" class="adm-btn adm-btn-danger">Delete project</button>
                 <button type="button" id="btn-save-proj" class="adm-btn adm-btn-ink">Save</button>
               </div>
@@ -3500,7 +3549,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
           <div class="ch">
             <div>
               <h3>Broadcast &amp; Mentoring Deck</h3>
-              <span style="font-size: 12.5px; color: #56626B">Video demos (click-to-play YouTube/Vimeo/Loom) &amp; mentoring cards shown on Home</span>
+              <span style="font-size: 12.5px; color: var(--yard-muted)">Video demos (click-to-play YouTube/Vimeo/Loom) &amp; mentoring cards shown on Home</span>
             </div>
             <button type="button" id="btn-add-sc" class="adm-btn adm-btn-ink" style="min-height: 36px">+ Add item</button>
           </div>
@@ -3516,13 +3565,13 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
                       <span class="sw" aria-hidden="true" style="background-color: ${pal.bg}; width: 32px; height: 24px"></span>
                       <span style="flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; text-align: left">
                         <span style="font-weight: 700; font-size: 14px">${esc(item.title)}</span>
-                        <span style="font-size: 12px; color: #56626B">${esc(item.kind)}${item.date ? ` · ${esc(item.date)}` : ''}</span>
+                        <span style="font-size: 12px; color: var(--yard-muted)">${esc(item.kind)}${item.date ? ` · ${esc(item.date)}` : ''}</span>
                       </span>
                     </button>
                     </div>
                   `;
                 })
-                .join('') || '<div style="padding: 14px; font-size: 14px; color: #56626B">No showcase items yet.</div>'}
+                .join('') || '<div style="padding: 14px; font-size: 14px; color: var(--yard-muted)">No showcase items yet.</div>'}
             </div>
         </div>
 
@@ -3704,7 +3753,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
                   return `
                     <tr>
                       <td>
-                        <button type="button" data-edit-post="${esc(p.slug)}" style="cursor: pointer; border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: #1B232B; text-align: left">
+                        <button type="button" data-edit-post="${esc(p.slug)}" style="cursor: pointer; border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--yard-ink); text-align: left">
                           ${esc(p.title)}
                         </button>
                         ${p.source === 'repo' ? ' <span class="pill planned" style="margin-left: 6px; height: 22px; font-size: 11px">Git .md</span>' : ''}
@@ -3718,7 +3767,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
                       <td>
                         <span class="pill ${p.draft ? 'draft' : 'pub'}">${p.draft ? 'Draft' : 'Published'}</span>
                       </td>
-                      <td style="color: #56626B; white-space: nowrap">${p.draft ? 'Not published' : esc(formatDisplayDate(p.pubDate))}</td>
+                      <td style="color: var(--yard-muted); white-space: nowrap">${p.draft ? 'Not published' : esc(formatDisplayDate(p.pubDate))}</td>
                       <td style="white-space: nowrap">
                         <span style="display: inline-flex; gap: 6px">
                           <button type="button" class="icon-btn" data-edit-post="${esc(p.slug)}" title="Edit article" aria-label="Edit article">${ICON_EDIT}</button>
@@ -3812,18 +3861,18 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
           </div>
 
           <div id="blog-preview-pane" class="card blog-preview-pane">
-            <div class="ch" style="padding: 12px 18px; background: #F3F5F6">
+            <div class="ch" style="padding: 12px 18px; background: var(--yard-surface)">
               <span style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700">
                 <span id="bp-topic-swatch" style="width: 10px; height: 10px; border-radius: 1px; background: ${topicMeta.color}"></span>
                 <span id="bp-topic">${esc(topicMeta.label)}</span>
-                <span style="color: #56626B">·</span>
-                <span id="bp-read" style="color: #56626B">${esc(formatReadingTimeLabel(post.content))}</span>
+                <span style="color: var(--yard-muted)">·</span>
+                <span id="bp-read" style="color: var(--yard-muted)">${esc(formatReadingTimeLabel(post.content))}</span>
               </span>
               <a id="bp-reader-link" href="${esc(safeHref(fullPreviewUrl, '/blog/'))}" target="_blank" rel="noopener noreferrer" style="font-size: 13px; font-weight: 600">Reader view ↗</a>
             </div>
             <div class="cb blog-preview-scroll">
               <h2 id="bp-title" class="stencil" style="margin: 0 0 8px; font-size: 32px; line-height: 1.05">${esc(post.title)}</h2>
-              <p id="bp-desc" style="margin: 0 0 18px; font-size: 16px; color: #56626B">${esc(post.description)}</p>
+              <p id="bp-desc" style="margin: 0 0 18px; font-size: 16px; color: var(--yard-muted)">${esc(post.description)}</p>
               <div id="bp-cover-wrap" style="margin-bottom: 18px">
                 ${coverSrc ? `<div class="post-cover-frame"><img src="${esc(coverSrc)}" alt="Cover preview" style="${esc(getImageFrameStyle(post.coverFrame, 'cover'))}" /></div>` : ''}
               </div>

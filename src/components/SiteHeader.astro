@@ -23,27 +23,155 @@ const isHome = currentPath === '/';
     <BrandMark size={30} variant="favicon" class="yard-brand-mark" />
     <span>{brandName}</span>
   </a>
-  <nav class="nav" aria-label="Main navigation">
+
+  <nav class="nav" id="site-nav" aria-label="Main navigation">
     <a href={isHome ? '#about' : '/#about'}>About</a>
     <a href={isHome ? '#experience' : '/#experience'}>Experience</a>
     <a href={isHome ? '#projects' : '/#projects'}>Projects</a>
     <a href="/blog/" class={isBlog ? 'nav-active' : ''}>Blog</a>
     <a href={isHome ? '#contact' : '/#contact'}>Contact</a>
+  </nav>
+
+  <div class="hdr-actions">
+    <button
+      type="button"
+      id="theme-toggle-btn"
+      class="nav-theme-btn"
+      aria-label="Switch to dark mode"
+      aria-pressed="false"
+      title="Toggle dark mode"
+    >
+      <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+      </svg>
+      <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="4"/>
+        <path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+      </svg>
+    </button>
+
     <a href="/admin/" id="hdr-login-link" class="nav-login" rel="nofollow" title="Admin Control Station">
       <span id="hdr-login-dot" class="nav-login-dot hidden" aria-hidden="true"></span>
       <span id="hdr-login-label">Login</span>
     </a>
-  </nav>
+
+    <button
+      type="button"
+      id="hdr-menu-btn"
+      class="nav-menu-btn"
+      aria-label="Toggle navigation menu"
+      aria-expanded="false"
+      aria-controls="site-nav"
+    >
+      <svg class="icon-menu-bars" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+        <line x1="4" y1="6" x2="20" y2="6"/>
+        <line x1="4" y1="12" x2="20" y2="12"/>
+        <line x1="4" y1="18" x2="20" y2="18"/>
+      </svg>
+      <svg class="icon-menu-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+        <line x1="6" y1="6" x2="18" y2="18"/>
+        <line x1="18" y1="6" x2="6" y2="18"/>
+      </svg>
+    </button>
+  </div>
 </header>
 </div>
 
 <script>
   import { getSession, isOwnerSession } from '../lib/supabase';
 
+  const THEME_KEY = 'tq-color-mode';
   const bar = document.querySelector<HTMLElement>('.yard-header-bar');
+  const nav = document.getElementById('site-nav');
+  const menuBtn = document.getElementById('hdr-menu-btn') as HTMLButtonElement | null;
+  const themeBtn = document.getElementById('theme-toggle-btn') as HTMLButtonElement | null;
+
+  function applyColorMode(mode: 'light' | 'dark', persist = true) {
+    const root = document.documentElement;
+    root.setAttribute('data-theme', mode);
+    if (!root.hasAttribute('data-dark-page')) {
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', mode === 'dark' ? '#0F151B' : '#E8ECEE');
+    }
+    if (persist) {
+      try {
+        localStorage.setItem(THEME_KEY, mode);
+      } catch {}
+    }
+    syncThemeButton(mode);
+    window.dispatchEvent(new CustomEvent('tq:theme-change', { detail: { theme: mode } }));
+  }
+
+  function syncThemeButton(mode = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light') {
+    if (!themeBtn) return;
+    const isDark = mode === 'dark';
+    themeBtn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+    themeBtn.setAttribute('aria-label', isDark ? 'Switch to light mode' : 'Switch to dark mode');
+    themeBtn.setAttribute('title', isDark ? 'Switch to light mode' : 'Switch to dark mode');
+  }
+
+  syncThemeButton();
+
+  themeBtn?.addEventListener('click', () => {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    applyColorMode(isDark ? 'light' : 'dark', true);
+  });
+
+  window.addEventListener('tq:theme-change', (e) => {
+    const next = (e as CustomEvent<{ theme?: string }>).detail?.theme;
+    if (next === 'dark' || next === 'light') {
+      syncThemeButton(next);
+    }
+  });
+
+  window.addEventListener('storage', (e) => {
+    if (e.key === THEME_KEY && (e.newValue === 'dark' || e.newValue === 'light')) {
+      applyColorMode(e.newValue, false);
+    }
+  });
+
+  function setMenuOpen(open: boolean) {
+    if (!bar || !menuBtn) return;
+    bar.classList.toggle('menu-open', open);
+    if (open) bar.classList.remove('is-tucked');
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+
+  menuBtn?.addEventListener('click', () => {
+    const isOpen = bar?.classList.contains('menu-open') ?? false;
+    setMenuOpen(!isOpen);
+  });
+
+  nav?.addEventListener('click', (e) => {
+    if ((e.target as HTMLElement | null)?.closest('a')) {
+      setMenuOpen(false);
+    }
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!bar?.classList.contains('menu-open')) return;
+    if (!bar.contains(e.target as Node)) {
+      setMenuOpen(false);
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && bar?.classList.contains('menu-open')) {
+      setMenuOpen(false);
+      menuBtn?.focus();
+    }
+  });
+
+  window.addEventListener('resize', () => {
+    if (window.innerWidth >= 768 && bar?.classList.contains('menu-open')) {
+      setMenuOpen(false);
+    }
+  }, { passive: true });
+
   if (bar) {
     let previousY = Math.max(0, window.scrollY);
     window.addEventListener('scroll', () => {
+      if (bar.classList.contains('menu-open')) return;
       const y = Math.max(0, window.scrollY);
       if (y > bar.offsetHeight && Math.abs(y - previousY) < 6) return;
       bar.classList.toggle('is-tucked', y > bar.offsetHeight && y > previousY);

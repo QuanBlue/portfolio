@@ -179,9 +179,11 @@ export function renderCrewSeal(identity: Identity): string {
     <svg class="seal" viewBox="0 0 140 140" aria-hidden="true">
       <defs><path id="sealPath" d="M70,70 m-52,0 a52,52 0 1,1 104,0 a52,52 0 1,1 -104,0"></path></defs>
       <circle cx="70" cy="70" r="66" fill="#A6402B"></circle>
-      <circle cx="70" cy="70" r="60" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-dasharray="3 4"></circle>
-      <text fill="#FFFFFF" font-family="Archivo, sans-serif" font-size="11.8" font-weight="700" letter-spacing="1.8"><textPath href="#sealPath">${esc(ringText)}</textPath></text>
-      <text x="70" y="80" text-anchor="middle" fill="#FFFFFF" font-family="Archivo, system-ui, sans-serif" font-size="28" font-weight="800">${esc(centerNum)}</text>
+      <g class="seal-ring">
+        <circle cx="70" cy="70" r="60" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-dasharray="3 4"></circle>
+        <text fill="#FFFFFF" font-family="Archivo, sans-serif" font-size="11.8" font-weight="700" letter-spacing="1.8"><textPath href="#sealPath">${esc(ringText)}</textPath></text>
+      </g>
+      <text class="seal-num" x="70" y="80" text-anchor="middle" fill="#FFFFFF" font-family="Archivo, system-ui, sans-serif" font-size="28" font-weight="800">${esc(centerNum)}</text>
     </svg>
   `;
 }
@@ -287,6 +289,82 @@ export function renderVoyageMap(experience: ExperienceItem[], shipName = 'MV THA
 
   return `
     <div class="tl-wrap voyage" style="--voyage-max: ${voyageMax.toFixed(4)}">
+      <div class="voyage-sky" aria-hidden="true">
+        <span class="voyage-glow"></span>
+        <span class="voyage-twilight"></span>
+        <div class="voyage-clouds">
+          <svg class="voyage-cloud cloud-a" viewBox="0 0 88 30" width="76" height="26" focusable="false">
+            <path d="M12 24h62a7 7 0 0 0 1-13.9A13 13 0 0 0 51 6a16 16 0 0 0-30 5.5A9 9 0 0 0 12 24Z" fill="rgba(255, 255, 255, 0.74)" />
+          </svg>
+          <svg class="voyage-cloud cloud-b" viewBox="0 0 74 26" width="64" height="22" focusable="false">
+            <path d="M10 21h52a6 6 0 0 0 .8-11.9A11 11 0 0 0 42 5a13 13 0 0 0-24 4.8A7.5 7.5 0 0 0 10 21Z" fill="rgba(255, 255, 255, 0.62)" />
+          </svg>
+        </div>
+        <div class="voyage-stars">
+          <i style="--sx:8%;--sy:18%;--sd:0s"></i>
+          <i class="is-lg" style="--sx:16%;--sy:38%;--sd:1.4s"></i>
+          <i style="--sx:28%;--sy:14%;--sd:0.7s"></i>
+          <i style="--sx:38%;--sy:31%;--sd:1.9s"></i>
+          <i style="--sx:49%;--sy:16%;--sd:0.3s"></i>
+          <i style="--sx:59%;--sy:28%;--sd:1.2s"></i>
+          <i class="is-lg" style="--sx:72%;--sy:15%;--sd:2.2s"></i>
+          <i style="--sx:84%;--sy:26%;--sd:0.8s"></i>
+          <i style="--sx:93%;--sy:17%;--sd:1.6s"></i>
+        </div>
+        <div class="voyage-orbit">
+          <div class="celestial-sun">
+            <div class="celestial-upright">
+              <svg viewBox="0 0 96 96" width="96" height="96" focusable="false">
+                <defs>
+                  <radialGradient id="voyage-sun-halo" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#F9CA45" stop-opacity="0.42" />
+                    <stop offset="52%" stop-color="#F9CA45" stop-opacity="0.14" />
+                    <stop offset="100%" stop-color="#F9CA45" stop-opacity="0" />
+                  </radialGradient>
+                  <radialGradient id="voyage-sun-core" cx="38%" cy="34%" r="65%">
+                    <stop offset="0%" stop-color="#FFF7D6" />
+                    <stop offset="55%" stop-color="#F9CA45" />
+                    <stop offset="100%" stop-color="#EB9C24" />
+                  </radialGradient>
+                </defs>
+                <circle cx="48" cy="48" r="44" fill="url(#voyage-sun-halo)" />
+                <circle class="sun-corona" cx="48" cy="48" r="28" fill="rgba(255, 224, 130, 0.34)" />
+                <circle cx="48" cy="48" r="19" fill="url(#voyage-sun-core)" />
+              </svg>
+            </div>
+          </div>
+          <div class="celestial-moon">
+            <div class="celestial-upright">
+              <svg viewBox="0 0 96 96" width="96" height="96" focusable="false">
+                <defs>
+                  <radialGradient id="voyage-moon-halo" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#DCE8F8" stop-opacity="0.28" />
+                    <stop offset="58%" stop-color="#DCE8F8" stop-opacity="0.08" />
+                    <stop offset="100%" stop-color="#DCE8F8" stop-opacity="0" />
+                  </radialGradient>
+                  <linearGradient id="voyage-moon-core" x1="25%" y1="15%" x2="80%" y2="88%">
+                    <stop offset="0%" stop-color="#FFFDF2" />
+                    <stop offset="60%" stop-color="#ECE4C8" />
+                    <stop offset="100%" stop-color="#CFC8B0" />
+                  </linearGradient>
+                  <mask id="voyage-moon-mask">
+                    <rect width="96" height="96" fill="#000" />
+                    <circle cx="48" cy="48" r="17" fill="#fff" />
+                    <circle cx="55" cy="43" r="14.5" fill="#000" />
+                  </mask>
+                </defs>
+                <circle cx="48" cy="48" r="40" fill="url(#voyage-moon-halo)" />
+                <g mask="url(#voyage-moon-mask)">
+                  <circle cx="48" cy="48" r="17" fill="url(#voyage-moon-core)" />
+                  <circle cx="41" cy="45" r="2.2" fill="#BDB59A" opacity="0.55" />
+                  <circle cx="45" cy="56" r="1.5" fill="#BDB59A" opacity="0.45" />
+                  <circle cx="38" cy="52" r="1.1" fill="#BDB59A" opacity="0.4" />
+                </g>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
       <div class="voyage-line" aria-hidden="true"></div>
       <div class="trail" aria-hidden="true"></div>
       ${portsHtml}

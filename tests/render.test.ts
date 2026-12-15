@@ -16,6 +16,7 @@ import {
   renderCertificationPlate,
   renderConveyorBelt,
   renderCrewAvatar,
+  renderCrewSeal,
   renderEducationTags,
   renderExperienceCards,
   renderExperienceModalContent,
@@ -50,6 +51,18 @@ describe('Container Yard HTML renderers', () => {
     expect(singleHtml).toContain('Present');
     expect(singleHtml).toContain('bollard present');
     expect(singleHtml).not.toContain('bollard next');
+    expect(singleHtml).toContain('voyage-sky');
+    expect(singleHtml).toContain('voyage-orbit');
+    expect(singleHtml).toContain('voyage-twilight');
+    expect(singleHtml).toContain('voyage-clouds');
+    expect(singleHtml).toContain('celestial-sun');
+    expect(singleHtml).toContain('voyage-sun-core');
+    expect(singleHtml).toContain('celestial-moon');
+    expect(singleHtml).toContain('voyage-moon-mask');
+    expect(singleHtml).toContain('voyage-stars');
+    const sunBlock = singleHtml.split('class="celestial-sun"')[1].split('class="celestial-moon"')[0];
+    expect(sunBlock).not.toContain('<line');
+    expect(singleHtml.indexOf('voyage-sky')).toBeLessThan(singleHtml.indexOf('class="ship"'));
 
     const withPlanned: ExperienceItem[] = [
       ...singleJob,
@@ -304,6 +317,13 @@ describe('Container Yard HTML renderers', () => {
     expect(socialsHtml).toContain('social-hover-link is-linkedin');
     expect(socialsHtml).toContain('social-hover-link is-youtube');
     expect(socialsHtml).toContain('social-hover-ico');
+
+    const sealHtml = renderCrewSeal({ ...defaultPortfolioData.identity, sealNumber: '3+', sealText: 'K8S · OPS' });
+    expect(sealHtml).toContain('<g class="seal-ring">');
+    expect(sealHtml).toContain('<text class="seal-num"');
+    const ringBlock = sealHtml.split('<g class="seal-ring">')[1].split('</g>')[0];
+    expect(ringBlock).toContain('<textPath href="#sealPath">K8S · OPS');
+    expect(ringBlock).not.toContain('3+');
   });
 
   it('renders Resume CTA only when safe, escapes Blueprints/Deck/Highlights//uses safely, and avoids eager iframes', () => {
