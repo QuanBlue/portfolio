@@ -581,6 +581,30 @@ export const defaultPortfolioData: PortfolioData = {
   certifications: [],
   projects: [
     {
+      id: 'infraplot',
+      title: 'InfraPlot',
+      status: 'Running',
+      color: 'cobalt',
+      featuredInHero: true,
+      containerCode: 'TQDU 202612 7',
+      shortDesc:
+        'Self-hosted server inventory, VPC/IPAM tracker & live auto-generated topology maps — single Rust + React binary with full AES-256-GCM PostgreSQL encryption.',
+      description:
+        'A self-hosted infrastructure inventory and architecture mapping platform built with Rust (Axum + SQLx), React 19, and PostgreSQL so teams can manage servers, cloud networks, domains, and office assets in one encrypted workspace.',
+      features: [
+        'Auto-generated interactive Server & VPC topology maps synced directly with live inventory and custom server groups',
+        'Full application-layer AES-256-GCM at-rest PostgreSQL encryption across 128 columns with HKDF blind indexes & key rotation',
+        'Unified management for Projects, Servers, Cloud & Network (VPC, Peering, Security Groups, Firewall), Domains/SSL, Office IPAM, and Assets',
+        'TOTP 2FA, per-project RBAC, append-only audit logs, nightly encrypted backups, and Excel/CSV import-export',
+      ],
+      tags: ['Rust', 'Axum', 'React', 'PostgreSQL', 'AES-256-GCM', 'Docker'],
+      link: 'https://github.com/QuanBlue/infraplot',
+      websiteUrl: 'https://infraplot.thanhquan.dev',
+      thumbnail: '/infraplot-thumbnail.png',
+      media: [],
+      videoUrl: '',
+    },
+    {
       id: 'k9w',
       title: 'k9w',
       status: 'In Development',
@@ -630,7 +654,7 @@ export const defaultPortfolioData: PortfolioData = {
       title: 'mariadb2doris',
       status: 'Running',
       color: 'navy',
-      featuredInHero: true,
+      featuredInHero: false,
       containerCode: 'TQGU 401128 5',
       shortDesc:
         'Operational scripts and connector templates for CDC pipelines: capturing MariaDB binlog changes via Debezium and Kafka Connect into Apache Doris.',
