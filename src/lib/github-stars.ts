@@ -1,4 +1,4 @@
-/** Live GitHub star counts for project cards. Badges stay hidden when the count is unavailable. */
+/** Live GitHub star counts for project cards. Badges stay hidden when the count is zero or unavailable. */
 const CACHE_PREFIX = 'tq-gh-stars:';
 const CACHE_TTL_MS = 60 * 60 * 1000;
 
@@ -63,7 +63,7 @@ function fetchStars(repo: string): Promise<number | null> {
 export function hydrateGitHubStars(root: ParentNode): void {
   root.querySelectorAll<HTMLElement>('[data-gh-stars]').forEach(async (el) => {
     const n = await fetchStars(el.dataset.ghStars || '');
-    if (n === null) return;
+    if (!n) return; // unavailable, or no stars yet
     const out = el.querySelector('[data-gh-stars-count]');
     if (out) out.textContent = formatStarCount(n);
     const label = `${n} GitHub ${n === 1 ? 'star' : 'stars'}`;
