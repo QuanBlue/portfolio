@@ -584,7 +584,7 @@ export const defaultPortfolioData: PortfolioData = {
       id: 'infraplot',
       title: 'InfraPlot',
       status: 'Running',
-      color: 'cobalt',
+      color: 'purple',
       featuredInHero: true,
       containerCode: 'TQDU 202612 7',
       shortDesc:
