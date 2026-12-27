@@ -89,9 +89,9 @@ export function renderHeroContainerStack(projects: Project[]): string {
         <div class="sway">
           <span class="cable" aria-hidden="true"></span>
           <span class="spreader" aria-hidden="true"></span>
-          <a class="box" href="/blog/" style="--c: #C99700; color: #1B232B">
-            <span class="code" style="color: #1B232B">TQBU 000006 0</span>
-            <span class="bname" style="color: #1B232B">Blog</span>
+          <a class="box" href="/blog/" style="--c: #D96B27; color: #FFFFFF">
+            <span class="code" style="color: #FFFFFF">TQBU 000006 0</span>
+            <span class="bname" style="color: #FFFFFF">Blog</span>
           </a>
         </div>
       </div>
