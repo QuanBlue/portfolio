@@ -362,6 +362,7 @@ const jsonLd = [
   import { portfolioData, type BlogPostItem, type CaseStudy, type ExperienceItem, type PortfolioData, type Project } from '../data/portfolio';
   import { loadLiveData } from '../lib/store';
   import { mergeHybridBlogPosts } from '../lib/blog-hybrid';
+  import { hydrateGitHubStars } from '../lib/github-stars';
   import {
     computeVoyageProgress,
     renderCargoManifest,
@@ -1119,6 +1120,7 @@ const jsonLd = [
     const proj = (currentData.projects || []).find((p: Project) => p.id === projectId);
     if (!proj) return;
     presentModal(renderProjectModalContent(proj, fx), proj.title, fx, originRect);
+    hydrateGitHubStars(document);
   }
 
   function openExperienceModal(expId: string) {
@@ -1438,5 +1440,6 @@ const jsonLd = [
     if (source === 'supabase' || source === 'local-draft') {
       hydrateHome(data);
     }
+    hydrateGitHubStars(document);
   });
 </script>

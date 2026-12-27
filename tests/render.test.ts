@@ -60,7 +60,7 @@ describe('Container Yard HTML renderers', () => {
     expect(singleHtml).toContain('celestial-sun');
     expect(singleHtml).toContain('voyage-sun-core');
     expect(singleHtml).toContain('celestial-moon');
-    expect(singleHtml).toContain('voyage-moon-mask');
+    expect(singleHtml).toContain('voyage-moon-core');
     expect(singleHtml).toContain('voyage-stars');
     expect(singleHtml).toContain('voyage-harbor');
     expect(singleHtml).toContain('voyage-harbor-svg');

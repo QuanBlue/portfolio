@@ -607,9 +607,6 @@ select:focus-visible {
   box-sizing: border-box;
   background-color: #C99700;
   background-image: repeating-linear-gradient(135deg, rgba(27, 35, 43, 0.85) 0 4px, transparent 4px 8px);
-  background-size: 20px 100%;
-  background-position: center;
-  background-repeat: no-repeat;
   border: 2px solid #1B232B;
   border-radius: 2px;
   transition: top 0.55s cubic-bezier(0.25, 0.8, 0.3, 1), transform 0.22s ease, box-shadow 0.22s ease;
@@ -866,6 +863,27 @@ select:focus-visible {
 .social-hover-link.is-email:focus-visible {
   color: #24527A;
 }
+.social-hover-link.is-facebook:hover,
+.social-hover-link.is-facebook:focus-visible {
+  color: #0B5FCC;
+}
+.social-hover-link.is-instagram:hover,
+.social-hover-link.is-instagram:focus-visible {
+  color: #C1286B;
+}
+.social-hover-link.is-tiktok:hover,
+.social-hover-link.is-tiktok:focus-visible {
+  color: #1B232B;
+}
+:is(.yard-footer, .footer-compact, :root[data-theme='dark']) .social-hover-link.is-facebook:is(:hover, :focus-visible) {
+  color: #70B5F9;
+}
+:is(.yard-footer, .footer-compact, :root[data-theme='dark']) .social-hover-link.is-instagram:is(:hover, :focus-visible) {
+  color: #FF8AB8;
+}
+:is(.yard-footer, .footer-compact, :root[data-theme='dark']) .social-hover-link.is-tiktok:is(:hover, :focus-visible) {
+  color: #FFFFFF;
+}
 .yard-footer .social-hover-link.is-github:hover,
 .yard-footer .social-hover-link.is-github:focus-visible,
 .footer-compact .social-hover-link.is-github:hover,
@@ -985,11 +1003,7 @@ select:focus-visible {
 }
 .k8s-hazard {
   position: absolute;
-  left: 50%;
-  top: 1px;
-  bottom: 1px;
-  width: 28px;
-  transform: translateX(-50%);
+  inset: 0;
   background: repeating-linear-gradient(135deg, #1B232B 0 4px, #C99700 4px 8px);
   opacity: 0.9;
 }
@@ -2141,13 +2155,18 @@ select:focus-visible {
   width: 84px;
   height: 84px;
   flex-shrink: 0;
-  border-radius: 10px;
-  border: 2px solid #D6DCE0;
+  border-radius: 14px;
+  border: 3px solid #1B232B;
   box-sizing: border-box;
+  box-shadow: 0 0 0 4px #FFFFFF, 4px 4px 0 2px rgba(27, 35, 43, 0.16);
 }
 .jobcard-logo {
-  padding: 8px;
+  padding: 5px;
   background: #FFFFFF;
+}
+.jobcard-logo img,
+.exp-modal-logo img {
+  border-radius: 7px;
 }
 .jobcard-logo-fallback {
   display: inline-flex;
@@ -2484,6 +2503,51 @@ select:focus-visible {
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.05em;
+}
+.proj-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 3px;
+  border: 1.5px solid #1B232B;
+  background: #F6EBC8;
+  color: #1B232B;
+  font-size: 12px;
+  font-weight: 700;
+}
+.proj-stars svg,
+.mlink-stars svg {
+  color: #A87C00;
+}
+.mlink-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.proj-stars[hidden],
+.mlink-stars[hidden] {
+  display: none;
+}
+:root[data-theme='dark'] :is(.jobcard-logo, .exp-modal-logo, .proj-avatar:not(.is-fallback), .mhead-logo) {
+  background: #111820;
+}
+/* Keeps dark logos with transparent backgrounds readable on the dark frame */
+:root[data-theme='dark'] :is(.jobcard-logo, .exp-modal-logo, .proj-avatar, .mhead-logo) img {
+  filter: drop-shadow(0 0 0.6px #FFFFFF) drop-shadow(0 0 0.6px #FFFFFF) drop-shadow(0 0 1px rgba(255, 255, 255, 0.8));
+}
+:root[data-theme='dark'] :is(.exp-modal-logo, .mhead-logo) {
+  border-color: var(--yard-border-strong);
+}
+:root[data-theme='dark'] .proj-stars {
+  background: rgba(201, 151, 0, 0.2);
+  border-color: var(--yard-border-strong);
+  color: #F9DC75;
+}
+:root[data-theme='dark'] .proj-stars svg,
+:root[data-theme='dark'] .mlink-stars svg {
+  color: #F2C230;
 }
 .proj-status-pill {
   display: inline-flex;
@@ -3484,14 +3548,13 @@ select:focus-visible {
   width: 64px;
   height: 64px;
   flex-shrink: 0;
-  border-radius: 10px;
-  border: 1.5px solid #B7C3CE;
+  border-radius: 12px;
+  border: 2.5px solid #1B232B;
   box-sizing: border-box;
 }
 .exp-modal-logo {
-  padding: 6px;
+  padding: 4px;
   background: #FFFFFF;
-  box-shadow: 0 1px 2px rgba(27, 35, 43, 0.08);
 }
 .exp-modal-logo-fallback {
   display: inline-flex;
@@ -5816,6 +5879,81 @@ textarea.inp {
   background: #A6402B;
   color: #FFFFFF;
 }
+/* Admin read mode: plain values until the owner presses Edit */
+.adm-btn[hidden],
+.nav-draft[hidden] {
+  display: none;
+}
+.adm-btn:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.nav-draft {
+  margin-left: auto;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #F2C230;
+  color: #1B232B;
+  font-size: 11px;
+  font-weight: 700;
+}
+#save-indicator {
+  color: #2F6B5E;
+}
+#save-indicator[data-tone='busy'] {
+  color: #7A5900;
+}
+#save-indicator[data-tone='draft'] {
+  color: #A6402B;
+}
+:root[data-theme='dark'] #save-indicator {
+  color: #7EE0B8;
+}
+:root[data-theme='dark'] #save-indicator[data-tone='busy'] {
+  color: #F2C230;
+}
+:root[data-theme='dark'] #save-indicator[data-tone='draft'] {
+  color: #F06D58;
+}
+.adm-read-value {
+  min-height: 24px;
+  color: var(--yard-ink);
+  font-size: 16px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.adm-read-value.is-empty {
+  color: var(--yard-muted);
+}
+.field-error {
+  color: #A6402B;
+  font-size: 13px;
+}
+:root[data-theme='dark'] .field-error {
+  color: #F06D58;
+}
+.adm-readonly .hint,
+.adm-readonly .adm-edit-only,
+.adm-readonly .drag,
+.adm-readonly .img-drop-hint,
+.adm-readonly .avatar-preview-hint {
+  display: none;
+}
+.adm-readonly .field label {
+  color: var(--yard-muted);
+}
+.adm-readonly .swatch,
+.adm-readonly .img-drop,
+.adm-readonly .toggle,
+.adm-readonly .tag-chip-label,
+.adm-readonly .avatar-preview-frame {
+  cursor: default;
+  pointer-events: none;
+}
+.adm-readonly .tag-chip-label {
+  color: inherit;
+}
 .icon-btn {
   cursor: pointer;
   width: 36px;
@@ -7727,7 +7865,6 @@ table.tb {
 }
 :root[data-theme='dark'] .celestial-moon {
   opacity: 1;
-  filter: drop-shadow(0 0 12px rgba(220, 232, 248, 0.22));
   transition: opacity 0.28s ease 0.44s;
 }
 :root[data-theme='dark'] .voyage::before {
@@ -7796,13 +7933,13 @@ table.tb {
 :root[data-theme='dark'] .jobcard:hover {
   box-shadow: 6px 6px 0 var(--yard-shadow);
 }
-:root[data-theme='dark'] .jobcard-logo {
-  background: #FFFFFF;
-  border-color: #465A6E;
+:root[data-theme='dark'] .jobcard-logo,
+:root[data-theme='dark'] .jobcard-logo-fallback {
+  border-color: var(--yard-border-strong);
+  box-shadow: 0 0 0 4px var(--yard-card), 4px 4px 0 2px var(--yard-shadow);
 }
 :root[data-theme='dark'] .jobcard-logo-fallback {
   background: #0B1015;
-  border-color: #465A6E;
 }
 :root[data-theme='dark'] .jobcard-title,
 :root[data-theme='dark'] .jobcard-company,
@@ -8513,8 +8650,8 @@ table.tb {
   .jobcard-logo-fallback {
     width: 64px;
     height: 64px;
-    padding: 6px;
-    border-radius: 8px;
+    padding: 4px;
+    border-radius: 12px;
     font-size: 22px;
   }
   .proj-avatar {
@@ -8556,8 +8693,8 @@ table.tb {
   .exp-modal-logo-fallback {
     width: 52px;
     height: 52px;
-    padding: 5px;
-    border-radius: 8px;
+    padding: 3px;
+    border-radius: 10px;
     font-size: 18px;
   }
   .exp-modal-body {
@@ -8853,9 +8990,6 @@ table.tb {
   .k8s-beam {
     height: 8px;
   }
-  .k8s-hazard {
-    width: 18px;
-  }
   .k8s-cap {
     width: 7px;
     height: 8px;
@@ -9034,7 +9168,8 @@ table.tb {
   .jobcard-logo-fallback {
     width: 52px;
     height: 52px;
-    padding: 4px;
+    padding: 3px;
+    border-width: 2.5px;
     font-size: 18px;
   }
   .jobcard-title {

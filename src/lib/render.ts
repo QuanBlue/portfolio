@@ -34,7 +34,11 @@ import {
 } from './date-range';
 import { formatReadingTimeLabel, getBlogPostUrl, resolveTopicMeta } from './blog-hybrid';
 import { esc, safeHref, safeMediaSrc, safeVideoEmbed } from './sanitize';
+import { parseGitHubRepo } from './github-stars';
 import { resolveIdentitySocials } from './socials';
+
+const STAR_SVG =
+  '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2.5 2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.5l-5.9 3.2 1.2-6.6L2.5 9.5l6.6-.9Z"/></svg>';
 
 export function getHeroProjects(projects: Project[]): Project[] {
   const pinned = projects.filter((p) => p.featuredInHero).slice(0, 3);
@@ -52,6 +56,15 @@ function renderSocialIconSvg(platform: string): string {
   }
   if (key === 'youtube') {
     return '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23.5 6.19a3.02 3.02 0 0 0-2.12-2.14C19.52 3.55 12 3.55 12 3.55s-7.52 0-9.38.5A3.02 3.02 0 0 0 .5 6.19C0 8.07 0 12 0 12s0 3.93.5 5.81a3.02 3.02 0 0 0 2.12 2.14c1.86.5 9.38.5 9.38.5s7.52 0 9.38-.5a3.02 3.02 0 0 0 2.12-2.14C24 15.93 24 12 24 12s0-3.93-.5-5.81zM9.55 15.57V8.43L15.82 12l-6.27 3.57z"/></svg>';
+  }
+  if (key === 'facebook') {
+    return '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M24 12a12 12 0 1 0-13.9 11.9v-8.4H7.1V12h3V9.4c0-3 1.8-4.7 4.5-4.7 1.3 0 2.7.2 2.7.2v3h-1.5c-1.5 0-2 .9-2 1.9V12h3.4l-.5 3.5h-2.8v8.4A12 12 0 0 0 24 12z"/></svg>';
+  }
+  if (key === 'instagram') {
+    return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg>';
+  }
+  if (key === 'tiktok') {
+    return '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.6 2h-3.7v13.6a2.9 2.9 0 1 1-2.9-2.9c.3 0 .6 0 .9.1V9a6.7 6.7 0 1 0 5.7 6.6V8.7a8.2 8.2 0 0 0 4.8 1.5V6.5a4.8 4.8 0 0 1-4.8-4.5z"/></svg>';
   }
   if (key === 'email') {
     return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>';
@@ -411,51 +424,15 @@ export function renderVoyageMap(experience: ExperienceItem[], shipName = 'MV THA
           <div class="celestial-sun">
             <div class="celestial-upright">
               <svg viewBox="0 0 96 96" width="96" height="96" focusable="false">
-                <defs>
-                  <radialGradient id="voyage-sun-halo" cx="50%" cy="50%" r="50%">
-                    <stop offset="0%" stop-color="#F9CA45" stop-opacity="0.42" />
-                    <stop offset="52%" stop-color="#F9CA45" stop-opacity="0.14" />
-                    <stop offset="100%" stop-color="#F9CA45" stop-opacity="0" />
-                  </radialGradient>
-                  <radialGradient id="voyage-sun-core" cx="38%" cy="34%" r="65%">
-                    <stop offset="0%" stop-color="#FFF7D6" />
-                    <stop offset="55%" stop-color="#F9CA45" />
-                    <stop offset="100%" stop-color="#EB9C24" />
-                  </radialGradient>
-                </defs>
-                <circle cx="48" cy="48" r="44" fill="url(#voyage-sun-halo)" />
-                <circle class="sun-corona" cx="48" cy="48" r="28" fill="rgba(255, 224, 130, 0.34)" />
-                <circle cx="48" cy="48" r="19" fill="url(#voyage-sun-core)" />
+                <g class="sun-corona" stroke="var(--scene-container-stroke, #1B232B)" stroke-width="3.2" stroke-linecap="round"><path d="M48 21V15" transform="rotate(0 48 48)" /><path d="M48 21V15" transform="rotate(45 48 48)" /><path d="M48 21V15" transform="rotate(90 48 48)" /><path d="M48 21V15" transform="rotate(135 48 48)" /><path d="M48 21V15" transform="rotate(180 48 48)" /><path d="M48 21V15" transform="rotate(225 48 48)" /><path d="M48 21V15" transform="rotate(270 48 48)" /><path d="M48 21V15" transform="rotate(315 48 48)" /></g>
+                <circle id="voyage-sun-core" cx="48" cy="48" r="18" fill="var(--scene-gold, #E8B10A)" stroke="var(--scene-container-stroke, #1B232B)" stroke-width="2.4" />
               </svg>
             </div>
           </div>
           <div class="celestial-moon">
             <div class="celestial-upright">
               <svg viewBox="0 0 96 96" width="96" height="96" focusable="false">
-                <defs>
-                  <radialGradient id="voyage-moon-halo" cx="50%" cy="50%" r="50%">
-                    <stop offset="0%" stop-color="#DCE8F8" stop-opacity="0.28" />
-                    <stop offset="58%" stop-color="#DCE8F8" stop-opacity="0.08" />
-                    <stop offset="100%" stop-color="#DCE8F8" stop-opacity="0" />
-                  </radialGradient>
-                  <linearGradient id="voyage-moon-core" x1="25%" y1="15%" x2="80%" y2="88%">
-                    <stop offset="0%" stop-color="#FFFDF2" />
-                    <stop offset="60%" stop-color="#ECE4C8" />
-                    <stop offset="100%" stop-color="#CFC8B0" />
-                  </linearGradient>
-                  <mask id="voyage-moon-mask">
-                    <rect width="96" height="96" fill="#000" />
-                    <circle cx="48" cy="48" r="17" fill="#fff" />
-                    <circle cx="55" cy="43" r="14.5" fill="#000" />
-                  </mask>
-                </defs>
-                <circle cx="48" cy="48" r="40" fill="url(#voyage-moon-halo)" />
-                <g mask="url(#voyage-moon-mask)">
-                  <circle cx="48" cy="48" r="17" fill="url(#voyage-moon-core)" />
-                  <circle cx="41" cy="45" r="2.2" fill="#BDB59A" opacity="0.55" />
-                  <circle cx="45" cy="56" r="1.5" fill="#BDB59A" opacity="0.45" />
-                  <circle cx="38" cy="52" r="1.1" fill="#BDB59A" opacity="0.4" />
-                </g>
+                <path id="voyage-moon-core" d="M46.8 31.04A17 17 0 1 0 63.65 54.64A14.5 14.5 0 1 1 46.8 31.04Z" fill="#E6EDF3" stroke="#8BA2B6" stroke-width="2.2" stroke-linejoin="round" />
               </svg>
             </div>
           </div>
@@ -647,7 +624,7 @@ export function renderExperienceCards(experience: ExperienceItem[]): string {
     .join('');
 }
 
-type ModalLinkItem = { kind: 'github' | 'website' | 'video'; label: string; url: string };
+type ModalLinkItem = { kind: 'github' | 'website' | 'video'; label: string; url: string; repo?: string | null };
 
 type ModalSlideInput = { src: string; caption: string; frame?: ImageFrame };
 
@@ -724,6 +701,7 @@ function renderCompactLinksBlock(links: ModalLinkItem[]): string {
           <a class="mlink-pill" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" title="${esc(l.url)}">
             ${icons[l.kind]}
             <span>${esc(l.label)}</span>
+            ${l.repo ? `<span class="mlink-stars" data-gh-stars="${esc(l.repo)}" hidden>${STAR_SVG}<span data-gh-stars-count></span></span>` : ''}
             <span aria-hidden="true">↗</span>
           </a>
         `,
@@ -972,6 +950,10 @@ export function renderProjectCards(projects: Project[]): string {
       const thumbSrc = safeMediaSrc(p.thumbnail);
       const thumbStyle = getImageFrameStyle(p.thumbnailFrame, 'cover');
       const initials = companyInitials(p.title, 'PR');
+      const repo = parseGitHubRepo(p.link);
+      const starsHtml = repo
+        ? `<span class="proj-stars mono" role="img" data-gh-stars="${esc(repo)}" hidden>${STAR_SVG}<span data-gh-stars-count></span></span>`
+        : '';
 
       const coverHtml = thumbSrc
         ? `
@@ -1014,6 +996,7 @@ export function renderProjectCards(projects: Project[]): string {
                   </div>
                   <div class="proj-submeta">
                     <span class="proj-iso mono">${esc(code)}</span>
+                    ${starsHtml}
                   </div>
                 </div>
               </div>
@@ -1090,7 +1073,7 @@ export function renderProjectModalContent(p: Project, fx: ModalRevealFx = 'proje
   }
   const repoUrl = safeHref(p.link);
   if (repoUrl) {
-    compactLinks.push({ kind: 'github', label: 'GitHub', url: repoUrl });
+    compactLinks.push({ kind: 'github', label: 'GitHub', url: repoUrl, repo: parseGitHubRepo(repoUrl) });
   }
   if (videoInfo) {
     compactLinks.push({ kind: 'video', label: `Demo (${videoInfo.provider})`, url: videoInfo.rawUrl });

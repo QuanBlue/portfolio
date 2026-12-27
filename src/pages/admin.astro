@@ -143,7 +143,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
         <nav aria-label="Admin sections" id="admin-nav" style="padding: 6px 10px; display: flex; flex-direction: column; gap: 2px"></nav>
 
         <div style="margin-top: auto; padding: 18px; display: flex; flex-direction: column; gap: 12px; border-top: 1px solid #2E3A43">
-          <a href="/" data-leave-guard style="color: #FFFFFF; font-size: 15px; font-weight: 600">View public site</a>
+          <a href="/" data-leave-guard style="color: #FFFFFF; font-size: 15px; font-weight: 600">← Back to site</a>
           <div style="display: flex; align-items: center; gap: 10px">
             <div id="side-avatar-box" style="width: 36px; height: 36px; border-radius: 4px; background: #3A4650; color: #C9D1D6; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0">
               TQ
@@ -166,7 +166,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
             <h1 id="top-title" style="margin: 0; font-size: 24px; font-weight: 800; font-variation-settings: 'wdth' 88">Overview</h1>
           </div>
           <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
-            <span id="save-indicator" style="font-size: 14px; font-weight: 600; color: #2F6B5E">All changes saved</span>
+            <span id="save-indicator" style="font-size: 14px; font-weight: 600">All changes saved</span>
             <button
               type="button"
               id="adm-theme-toggle"
@@ -183,27 +183,15 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
                 <path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
               </svg>
             </button>
-            <a class="adm-btn adm-btn-ghost" href="/" data-leave-guard>Preview</a>
-            <button type="button" id="btn-save-all" class="adm-btn adm-btn-ink">Save changes</button>
+            <a class="adm-btn adm-btn-ghost" href="/" data-leave-guard>← Back to site</a>
+            <button type="button" id="btn-discard-draft" class="adm-btn adm-btn-danger" hidden>Discard draft</button>
+            <button type="button" id="btn-edit-done" class="adm-btn adm-btn-line" hidden>Done</button>
+            <button type="button" id="btn-edit" class="adm-btn adm-btn-line" hidden>Edit</button>
+            <button type="button" id="btn-save-all" class="adm-btn adm-btn-ink" hidden>Save changes</button>
           </div>
         </header>
 
         <div class="adm-body" id="admin-panel"></div>
-      </div>
-    </div>
-
-    <!-- Unsaved changes modal -->
-    <div id="unsaved-modal" class="adm-modal-back" hidden>
-      <div class="card" style="max-width: 440px; width: 100%; padding: 24px; border: 3px solid var(--yard-border-strong); box-shadow: 10px 10px 0 var(--yard-shadow)" role="dialog" aria-modal="true" aria-labelledby="unsaved-title">
-        <h2 id="unsaved-title" style="margin: 0 0 8px; font-size: 20px; font-weight: 800">Unsaved changes</h2>
-        <p style="margin: 0 0 18px; color: var(--yard-body); font-size: 15px">
-          You have unpublished edits. Leave without saving or publish before navigating away?
-        </p>
-        <div style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px">
-          <button type="button" id="modal-stay" class="adm-btn adm-btn-ghost">Keep editing</button>
-          <button type="button" id="modal-discard" class="adm-btn adm-btn-danger">Discard &amp; leave</button>
-          <button type="button" id="modal-save-leave" class="adm-btn adm-btn-ink">Save &amp; leave</button>
-        </div>
       </div>
     </div>
 
@@ -309,17 +297,21 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
     type ShowcaseItem,
     type ShowcaseKind,
   } from '../data/portfolio';
+  import { buildDraft, diffPortfolioKeys, type PortfolioKey } from '../lib/admin-draft';
   import { formatDisplayDate, formatMonthRangePeriod, inferMonthRange, parseMonthToken } from '../lib/date-range';
   import { formatReadingTimeLabel, mergeHybridBlogPosts, resolveTopicMeta } from '../lib/blog-hybrid';
   import { renderMarkdown } from '../lib/markdown';
   import { esc, hasPdfMagicBytes, safeHref, safeMediaSrc, validatePdfFile } from '../lib/sanitize';
-  import { parseSocialUrl, resolveIdentitySocials } from '../lib/socials';
+  import { resolveIdentitySocials, setOtherSocialLinks, setSocialLink, syncLegacySocialFields } from '../lib/socials';
   import {
     fileToBlob,
     fileToDataUrl,
     fileToRawDataUrl,
     loadAdminData,
+    saveAdminDraft,
+    savePublishedCopy,
     saveStored,
+    type AdminLoadResult,
   } from '../lib/store';
   import {
     getMfaStatus,
@@ -353,6 +345,18 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
     { id: 'blog', label: 'Blog', color: '#6E4B7E', title: 'Articles' },
   ];
 
+  /** Sections with an Edit button, and the data each one owns. */
+  const SECTION_KEYS: Partial<Record<SectionId, PortfolioKey[]>> = {
+    profile: ['identity', 'skills'],
+    exp: ['experience'],
+    blueprints: ['caseStudies'],
+    edu: ['education', 'certifications', 'highlights'],
+    projects: ['projects'],
+    deck: ['showcases'],
+    editor: ['blog'],
+  };
+  const sectionKeys = (id: SectionId): PortfolioKey[] => (id === 'blog' ? ['blog'] : SECTION_KEYS[id] || []);
+
   const BLOG_TOPICS = ['Kubernetes', 'CI/CD', 'Automation', 'Projects', 'Observability'];
 
   let stateData: PortfolioData = structuredClone(defaultPortfolioData);
@@ -366,9 +370,17 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
   let blogFilter: 'all' | 'pub' | 'draft' = 'all';
   let editingPostSlug: string | null = null;
   let editorMode: 'split' | 'write' | 'preview' = 'split';
-  let dirty = false;
+  /** Published content; drafts are measured against it. */
+  let baseData: PortfolioData = structuredClone(defaultPortfolioData);
+  let draftKeys: PortfolioKey[] = [];
+  let draftState: 'idle' | 'pending' | 'saving' | 'error' = 'idle';
+  let draftTimer: number | undefined;
+  let draftChain: Promise<boolean> = Promise.resolve(true);
+  let editing = false;
+  let editTouched = false;
+  let blogBeforeEdit: BlogPostItem[] = [];
+  let publishing = false;
   let pendingMfaFactorId = '';
-  let pendingLeaveHref: string | null = null;
   let toastTimer: number | undefined;
   let studioLoadedUserId: string | null = null;
   let authEvalInFlight = false;
@@ -447,11 +459,191 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
     }, 2600);
   }
 
-  function markDirty(val = true) {
-    dirty = val;
-    saveIndEl.textContent = dirty ? 'Unsaved changes' : 'All changes saved';
-    saveIndEl.style.color = dirty ? '#A6402B' : '#2F6B5E';
+  function applyLoadedData(loaded: AdminLoadResult) {
+    stateData = loaded.data;
+    baseData = loaded.live;
+    draftKeys = loaded.draftKeys;
+    draftState = 'idle';
+    endEditing();
+    if (loaded.liveUnavailable) showToast('Could not load live data. Check it before saving.');
+    else if (draftKeys.length > 0) showToast('Draft restored. Open a section marked Draft to continue.');
   }
+
+  /** Records an edit and autosaves it as a draft in this browser. */
+  function markDirty(_changed = true) {
+    editTouched = true;
+    draftState = 'pending';
+    clearTimeout(draftTimer);
+    draftTimer = window.setTimeout(flushDraft, 300);
+    syncEditChrome();
+  }
+
+  /** Writes pending edits now. Resolves to false when the browser could not store them. */
+  function flushDraft(): Promise<boolean> {
+    clearTimeout(draftTimer);
+    if (draftState !== 'pending' && draftState !== 'error') return draftChain;
+    draftState = 'saving';
+    draftKeys = diffPortfolioKeys(baseData, stateData);
+    const draft = buildDraft(stateData, draftKeys);
+    draftChain = draftChain
+      .then(() => saveAdminDraft(draft))
+      .then(
+        () => {
+          if (draftState === 'saving') draftState = 'idle';
+          return true;
+        },
+        () => {
+          if (draftState === 'saving') draftState = 'error';
+          return false;
+        },
+      )
+      .then((ok) => {
+        syncEditChrome();
+        return ok;
+      });
+    syncEditChrome();
+    return draftChain;
+  }
+
+  function currentPostHasDraft(): boolean {
+    const find = (list: BlogPostItem[]) => list.find((p) => p.slug === editingPostSlug);
+    const cur = find(stateData.blog);
+    if (!cur || !draftKeys.includes('blog')) return false;
+    return JSON.stringify(cur) !== JSON.stringify(baseData.blog.find((p) => p.id === cur.id));
+  }
+
+  function syncEditChrome() {
+    const show = (id: string, visible: boolean) => {
+      const el = document.getElementById(id) as HTMLButtonElement;
+      el.hidden = !visible;
+      el.disabled = publishing;
+      return el;
+    };
+    const hasDraft =
+      activeSection === 'editor'
+        ? currentPostHasDraft()
+        : sectionKeys(activeSection).some((k) => draftKeys.includes(k));
+    const anyDraft = draftKeys.length > 0 || draftState !== 'idle';
+    const editable = Boolean(SECTION_KEYS[activeSection]);
+
+    show('btn-edit', editable && !editing).textContent = hasDraft ? 'Continue editing' : 'Edit';
+    show('btn-edit-done', editable && editing);
+    show('btn-discard-draft', hasDraft);
+    show('btn-save-all', anyDraft);
+
+    navEl.querySelectorAll<HTMLElement>('[data-nav]').forEach((btn) => {
+      const badge = btn.querySelector<HTMLElement>('.nav-draft');
+      if (badge) badge.hidden = !sectionKeys(btn.dataset.nav as SectionId).some((k) => draftKeys.includes(k));
+    });
+
+    const [text, tone] = publishing
+      ? ['Publishing…', 'busy']
+      : draftState === 'error'
+        ? ['Draft not saved', 'draft']
+        : draftState !== 'idle'
+          ? ['Saving draft…', 'busy']
+          : anyDraft
+            ? ['Draft saved, not published', 'draft']
+            : ['All changes saved', 'saved'];
+    saveIndEl.textContent = text;
+    saveIndEl.dataset.tone = tone;
+  }
+
+  function startEditing() {
+    editing = true;
+    editTouched = false;
+    blogBeforeEdit = stateData.blog;
+    renderStudio();
+  }
+
+  function endEditing() {
+    // Opening a Git article for editing clones it into the CMS list; undo that if nothing was typed.
+    if (editing && !editTouched && activeSection === 'editor') stateData.blog = blogBeforeEdit;
+    editing = false;
+    editingCertIndex = null;
+    editingHighlightIndex = null;
+    showAddSkillCatForm = false;
+  }
+
+  function goToSection(next: SectionId) {
+    endEditing();
+    flushDraft();
+    activeSection = next;
+    renderStudio();
+  }
+
+  async function discardSectionDraft() {
+    if (!window.confirm('Discard the unpublished draft here and go back to the published version?')) return;
+    if (activeSection === 'editor') {
+      const cur = stateData.blog.find((p) => p.slug === editingPostSlug);
+      const original = baseData.blog.find((p) => p.id === cur?.id);
+      stateData.blog = stateData.blog.flatMap((p) => (p !== cur ? [p] : original ? [structuredClone(original)] : []));
+      if (original) editingPostSlug = original.slug;
+      else activeSection = 'blog';
+    } else {
+      const next = stateData as unknown as Record<string, unknown>;
+      sectionKeys(activeSection).forEach((k) => (next[k] = structuredClone(baseData[k])));
+    }
+    markDirty(true);
+    endEditing();
+    renderStudio();
+    if (await flushDraft()) showToast('Draft discarded');
+  }
+
+  /** Shows the open section as plain values. Anything that is not navigation is removed or disabled. */
+  function applyReadMode() {
+    const readOnly = Boolean(SECTION_KEYS[activeSection]) && !editing;
+    panelEl.classList.toggle('adm-readonly', readOnly);
+    if (!readOnly) return;
+
+    const valueBox = (style = '') => {
+      const box = document.createElement('div');
+      box.className = 'adm-read-value';
+      box.style.cssText = style;
+      return box;
+    };
+    panelEl.querySelectorAll<HTMLElement>('[data-adm-select]').forEach((wrap) => {
+      const box = valueBox();
+      box.classList.add('adm-select-val');
+      box.append(...(wrap.querySelector('.adm-select-val')?.children || []));
+      wrap.replaceWith(box);
+    });
+    panelEl.querySelectorAll<HTMLElement>('form').forEach((f) => f.remove());
+    panelEl.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('.inp').forEach((inp) => {
+      const box = valueBox(inp.tagName === 'INPUT' ? inp.style.cssText : '');
+      const text = inp.value.trim();
+      box.textContent = text || '—';
+      box.classList.toggle('is-empty', !text);
+      box.classList.toggle('mono', inp.classList.contains('mono'));
+      inp.replaceWith(box);
+    });
+    panelEl.querySelectorAll<HTMLInputElement>('input').forEach((inp) => (inp.disabled = true));
+    panelEl.querySelectorAll<HTMLElement>('label.img-drop').forEach((drop) => {
+      drop.textContent = 'No image';
+    });
+    panelEl.querySelectorAll<HTMLElement>('[draggable]').forEach((row) => row.removeAttribute('draggable'));
+    const avatar = document.getElementById('btn-open-avatar-modal');
+    if (avatar) {
+      avatar.inert = true;
+      if (!avatar.querySelector('img')) avatar.textContent = 'No portrait';
+    }
+    const workspace = document.getElementById('blog-workspace');
+    if (workspace) workspace.dataset.mode = 'preview';
+
+    panelEl.querySelectorAll('table.tb tr > :last-child').forEach((cell) => cell.remove()); // Actions column
+    panelEl.querySelectorAll<HTMLButtonElement>('button').forEach((btn) => {
+      if (btn.matches('[data-exp-toggle], [data-pick-bp], [data-pick-sc], [data-pick-proj], #btn-back-blog')) return;
+      if (btn.matches('.swatch.on, [data-open-media], .tag-chip-label')) {
+        btn.disabled = true;
+        return;
+      }
+      const parent = btn.parentElement;
+      btn.remove();
+      if (parent && parent !== panelEl && !parent.textContent?.trim() && !parent.childElementCount) parent.remove();
+    });
+  }
+  // Every renderer replaces the panel content, so this runs after each of them and before paint.
+  new MutationObserver(applyReadMode).observe(panelEl, { childList: true });
 
   function logActivity(text: string, color: ContainerColor = 'navy') {
     const today = new Date().toISOString().slice(0, 10);
@@ -462,16 +654,34 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
     ].slice(0, 10);
   }
 
-  async function persistAll(toastMessage = 'Saved changes') {
-    // Sync legacy social fields before publishing
-    stateData = normalizePortfolioData(stateData);
-    await saveStored(stateData);
-    if (isSupabaseConfigured) {
-      await publishRemote(stateData);
+  async function persistAll(toastMessage = 'Saved changes', opts: { keepEditing?: boolean } = {}) {
+    if (publishing) return;
+    publishing = true;
+    panelEl.inert = true;
+    try {
+      // Sync legacy social fields before publishing
+      stateData = normalizePortfolioData(stateData);
+      draftState = 'pending';
+      await flushDraft(); // keeps the edits if publishing fails
+      if (isSupabaseConfigured) {
+        await publishRemote(stateData);
+        await savePublishedCopy(stateData).catch(() => {});
+      } else {
+        await saveStored(stateData);
+      }
+      baseData = structuredClone(stateData);
+      blogBeforeEdit = stateData.blog;
+      draftState = 'pending';
+      await flushDraft(); // nothing differs any more, so this clears the draft
+      if (!opts.keepEditing) endEditing();
+      showToast(toastMessage);
+    } finally {
+      publishing = false;
+      panelEl.inert = false;
+      const top = window.scrollY;
+      renderStudio();
+      window.scrollTo({ top, behavior: 'instant' });
     }
-    markDirty(false);
-    showToast(toastMessage);
-    renderSidebarAndChrome();
   }
 
   async function processAndUploadImage(file: File, folder: string, maxDim = 1400): Promise<string> {
@@ -506,8 +716,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
         modePillEl.className = 'pill draft';
         if (studioLoadedUserId !== '__local__') {
           const loaded = await loadAdminData();
-          stateData = loaded.data;
-          markDirty(loaded.fromDraft);
+          applyLoadedData(loaded);
           studioLoadedUserId = '__local__';
           renderStudio();
         }
@@ -602,8 +811,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
 
       if (studioLoadedUserId !== session.user.id) {
         const loaded = await loadAdminData();
-        stateData = loaded.data;
-        markDirty(loaded.fromDraft);
+        applyLoadedData(loaded);
         studioLoadedUserId = session.user.id;
         renderStudio();
       }
@@ -751,6 +959,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
           <button type="button" class="navbtn" data-nav="${n.id}">
             <span class="sw" style="background-color: ${n.color}"></span>
             ${esc(n.label)}
+            <span class="nav-draft" hidden>Draft</span>
           </button>
         `,
       ).join('');
@@ -761,8 +970,9 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
       btn.setAttribute('aria-current', active ? 'page' : 'false');
     });
 
-    crumbEl.textContent = activeSection === 'editor' ? 'Admin / Blog / Editor' : `Admin / ${cur.title}`;
-    titleEl.textContent = activeSection === 'editor' ? 'Write Article' : cur.title;
+    crumbEl.textContent = activeSection === 'editor' ? 'Admin / Blog / Article' : `Admin / ${cur.title}`;
+    titleEl.textContent = activeSection === 'editor' ? (editing ? 'Write Article' : 'Article') : cur.title;
+    syncEditChrome();
 
     const sideName = document.getElementById('side-owner-name');
     if (sideName) sideName.textContent = stateData.identity.name;
@@ -793,8 +1003,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
   navEl.addEventListener('click', (e) => {
     const btn = (e.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-nav]');
     if (!btn) return;
-    activeSection = btn.dataset.nav as SectionId;
-    renderStudio();
+    goToSection(btn.dataset.nav as SectionId);
   });
 
   const ADM_THEME_KEY = 'tq-color-mode';
@@ -838,65 +1047,43 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
     }
   });
 
+  document.getElementById('btn-edit')?.addEventListener('click', startEditing);
+  document.getElementById('btn-edit-done')?.addEventListener('click', () => {
+    endEditing();
+    flushDraft();
+    renderStudio();
+  });
+  document.getElementById('btn-discard-draft')?.addEventListener('click', discardSectionDraft);
+
+  const DRAFT_FAILED_MSG = 'Could not store the draft in this browser. Save changes before leaving.';
+
   document.getElementById('btn-signout')?.addEventListener('click', async () => {
-    if (dirty) {
-      pendingLeaveHref = '__SIGNOUT__';
-      document.getElementById('unsaved-modal')!.hidden = false;
+    if (!(await flushDraft())) {
+      showToast(DRAFT_FAILED_MSG);
       return;
     }
     await signOut();
     await evaluateAuthState();
   });
 
-  // Unsaved leave guard
+  // Leaving keeps edits as a draft; only warn when they are not stored yet.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flushDraft();
+  });
+  window.addEventListener('pagehide', () => flushDraft());
   window.addEventListener('beforeunload', (e) => {
-    if (dirty) {
-      e.preventDefault();
-      e.returnValue = '';
-    }
-  });
-
-  document.addEventListener('click', (e) => {
-    const link = (e.target as HTMLElement | null)?.closest<HTMLAnchorElement>('a[data-leave-guard]');
-    if (!link || !dirty) return;
+    if (draftState === 'idle' && !publishing) return;
+    flushDraft();
     e.preventDefault();
-    pendingLeaveHref = link.href;
-    document.getElementById('unsaved-modal')!.hidden = false;
+    e.returnValue = '';
   });
 
-  document.getElementById('modal-stay')?.addEventListener('click', () => {
-    pendingLeaveHref = null;
-    document.getElementById('unsaved-modal')!.hidden = true;
-  });
-
-  document.getElementById('modal-discard')?.addEventListener('click', async () => {
-    document.getElementById('unsaved-modal')!.hidden = true;
-    markDirty(false);
-    const dest = pendingLeaveHref;
-    pendingLeaveHref = null;
-    if (dest === '__SIGNOUT__') {
-      await signOut();
-      await evaluateAuthState();
-    } else if (dest) {
-      window.location.href = dest;
-    }
-  });
-
-  document.getElementById('modal-save-leave')?.addEventListener('click', async () => {
-    try {
-      await persistAll('Saved changes');
-      document.getElementById('unsaved-modal')!.hidden = true;
-      const dest = pendingLeaveHref;
-      pendingLeaveHref = null;
-      if (dest === '__SIGNOUT__') {
-        await signOut();
-        await evaluateAuthState();
-      } else if (dest) {
-        window.location.href = dest;
-      }
-    } catch (err: any) {
-      showToast(`Error: ${err?.message || 'Save failed'}`);
-    }
+  document.addEventListener('click', async (e) => {
+    const link = (e.target as HTMLElement | null)?.closest<HTMLAnchorElement>('a[data-leave-guard]');
+    if (!link || draftState === 'idle' || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    if (await flushDraft()) window.location.href = link.href;
+    else showToast(DRAFT_FAILED_MSG);
   });
 
   // =========================================================================
@@ -935,6 +1122,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
   // RENDERERS PER SECTION
   // =========================================================================
   function renderStudio() {
+    if (!SECTION_KEYS[activeSection]) endEditing();
     renderSidebarAndChrome();
     if (activeSection === 'overview') renderOverview();
     else if (activeSection === 'profile') renderProfile();
@@ -1032,8 +1220,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
 
     panelEl.querySelectorAll<HTMLButtonElement>('[data-jump]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        activeSection = btn.dataset.jump as SectionId;
-        renderStudio();
+        goToSection(btn.dataset.jump as SectionId);
       });
     });
 
@@ -1756,10 +1943,18 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
   // =========================================================================
   // PROFILE & CARGO STACK
   // =========================================================================
+  const FIXED_SOCIALS = ['github', 'linkedin', 'youtube', 'facebook', 'instagram', 'tiktok'];
+
   function renderProfile() {
     const id = stateData.identity;
     const avatarUrl = resolveAvatarUrl(stateData);
     const avatarStyle = getAvatarImageStyle(id);
+    const socials = resolveIdentitySocials(id);
+    const socialUrl = (platform: string) => socials.find((x) => x.platform === platform)?.url || '';
+    const otherSocialUrls = socials
+      .filter((x) => !FIXED_SOCIALS.includes(x.platform))
+      .map((x) => x.url)
+      .join('\n');
 
     // Group skills by category using resolved per-tool container paint colors
     const resolvedSkillColors = resolveCargoSkillColors(stateData.skills);
@@ -1804,7 +1999,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
                     : ''
                 }
               </div>
-              <span style="font-size: 13px; color: var(--yard-muted)">JPG, PNG, WebP, or GIF (4:5 ratio, max 5 MB).</span>
+              <span class="adm-edit-only" style="font-size: 13px; color: var(--yard-muted)">JPG, PNG, WebP, or GIF (4:5 ratio, max 5 MB).</span>
             </div>
 
             <div style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
@@ -1829,7 +2024,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
           <div class="ch">
             <div>
               <h3>Cargo Loaded Aboard (Skills &amp; Stack)</h3>
-              <span style="font-size: 13px; color: var(--yard-muted)">Click any tool chip to cycle its container paint color</span>
+              <span class="adm-edit-only" style="font-size: 13px; color: var(--yard-muted)">Click any tool chip to cycle its container paint color</span>
             </div>
             <button type="button" id="btn-add-skill-cat" class="adm-btn adm-btn-line" style="min-height: 36px; padding: 0 12px">${showAddSkillCatForm ? 'Close form' : '+ Add category'}</button>
           </div>
@@ -1903,7 +2098,15 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
             <div class="field"><label for="l-gh">GitHub URL</label><input id="l-gh" class="inp" value="${esc(id.github?.url || '')}" /></div>
             <div class="field"><label for="l-li">LinkedIn URL</label><input id="l-li" class="inp" value="${esc(id.linkedin?.url || '')}" placeholder="https://linkedin.com/in/..." /></div>
             <div class="field"><label for="l-yt">YouTube URL</label><input id="l-yt" class="inp" value="${esc(id.youtube?.url || '')}" placeholder="https://youtube.com/@..." /></div>
+            <div class="field"><label for="l-fb">Facebook URL</label><input id="l-fb" class="inp" value="${esc(socialUrl('facebook'))}" placeholder="https://facebook.com/..." /></div>
+            <div class="field"><label for="l-ig">Instagram URL</label><input id="l-ig" class="inp" value="${esc(socialUrl('instagram'))}" placeholder="https://instagram.com/..." /></div>
+            <div class="field"><label for="l-tt">TikTok URL</label><input id="l-tt" class="inp" value="${esc(socialUrl('tiktok'))}" placeholder="https://tiktok.com/@..." /></div>
             <div class="field"><label for="l-em">Email address</label><input id="l-em" class="inp" type="email" value="${esc(id.email || '')}" /></div>
+            <div class="field" style="grid-column: 1 / -1">
+              <label for="l-other">Other links (one per line)</label>
+              <textarea id="l-other" class="inp" style="min-height: 76px" placeholder="https://t.me/...&#10;https://x.com/...">${esc(otherSocialUrls)}</textarea>
+              <span class="hint">X, Telegram, Zalo, Threads, Discord and others are recognized from the URL.</span>
+            </div>
           </div>
         </div>
 
@@ -1932,7 +2135,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
             <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
               <input id="input-resume-pdf" type="file" accept="application/pdf,.pdf" hidden />
               <button type="button" id="btn-upload-resume" class="adm-btn adm-btn-ink" style="min-height: 38px">Upload CV PDF (max 5 MB)</button>
-              <span style="font-size: 13px; color: var(--yard-muted)">Validates <code>%PDF-</code> signature and uploads to Supabase Storage <code>documents/</code>.</span>
+              <span class="adm-edit-only" style="font-size: 13px; color: var(--yard-muted)">Validates <code>%PDF-</code> signature and uploads to Supabase Storage <code>documents/</code>.</span>
             </div>
           </div>
         </div>
@@ -2001,36 +2204,38 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
       }
     });
 
-    const updateLegacySocial = (key: 'github' | 'linkedin' | 'youtube', rawUrl: string) => {
-      const clean = rawUrl.trim();
-      const parsed = clean ? parseSocialUrl(clean) : null;
-      if (key === 'youtube' && !clean) {
-        delete stateData.identity.youtube;
-      } else {
-        stateData.identity[key] = {
-          url: clean,
-          handle: parsed?.handle || clean,
-        };
+    const flagInvalid = (el: HTMLElement, message: string) => {
+      const field = el.closest('.field');
+      let note = field?.querySelector<HTMLElement>('.field-error');
+      if (!note && field) {
+        note = document.createElement('span');
+        note.className = 'field-error';
+        note.setAttribute('role', 'status');
+        field.append(note);
       }
-      // Keep socials array synced if present
-      if (Array.isArray(stateData.identity.socials)) {
-        const socials = resolveIdentitySocials(stateData.identity);
-        const idx = socials.findIndex((s) => s.platform === key);
-        if (clean && parsed) {
-          const entry = { id: key, ...parsed };
-          if (idx >= 0) socials[idx] = entry;
-          else socials.push(entry);
-        } else if (idx >= 0) {
-          socials.splice(idx, 1);
-        }
-        stateData.identity.socials = socials;
-      }
-      markDirty(true);
+      if (note) note.textContent = message;
     };
-
-    document.getElementById('l-gh')?.addEventListener('input', (e) => updateLegacySocial('github', (e.target as HTMLInputElement).value));
-    document.getElementById('l-li')?.addEventListener('input', (e) => updateLegacySocial('linkedin', (e.target as HTMLInputElement).value));
-    document.getElementById('l-yt')?.addEventListener('input', (e) => updateLegacySocial('youtube', (e.target as HTMLInputElement).value));
+    const bindSocial = (elId: string, platform: string, label: string) => {
+      const inp = document.getElementById(elId) as HTMLInputElement | null;
+      inp?.addEventListener('input', () => {
+        const ok = setSocialLink(stateData.identity, platform, inp.value);
+        syncLegacySocialFields(stateData.identity);
+        flagInvalid(inp, ok ? '' : `Not a complete ${label} profile URL yet, so it is not saved.`);
+        markDirty(true);
+      });
+    };
+    bindSocial('l-gh', 'github', 'GitHub');
+    bindSocial('l-li', 'linkedin', 'LinkedIn');
+    bindSocial('l-yt', 'youtube', 'YouTube');
+    bindSocial('l-fb', 'facebook', 'Facebook');
+    bindSocial('l-ig', 'instagram', 'Instagram');
+    bindSocial('l-tt', 'tiktok', 'TikTok');
+    const otherInp = document.getElementById('l-other') as HTMLTextAreaElement | null;
+    otherInp?.addEventListener('input', () => {
+      const rejected = setOtherSocialLinks(stateData.identity, FIXED_SOCIALS, otherInp.value.split('\n'));
+      flagInvalid(otherInp, rejected.length ? `Not saved: ${rejected.join(', ')}` : '');
+      markDirty(true);
+    });
 
     const openOrUploadAvatar = () => {
       if (resolveAvatarUrl(stateData)) {
@@ -2581,7 +2786,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
             ? `
           <div class="card" style="flex: 3 1 540px; min-width: 0">
             <div class="ch">
-              <h3>Edit ${esc(bp.code || bp.title)}</h3>
+              <h3>${editing ? 'Edit ' : ''}${esc(bp.code || bp.title)}</h3>
               <button type="button" id="btn-del-bp" class="adm-btn adm-btn-danger" style="min-height: 36px">Delete blueprint</button>
             </div>
             <div class="cb" style="display: flex; flex-direction: column; gap: 16px">
@@ -3104,7 +3309,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
           <div class="ch">
             <div>
               <h3>Project Containers</h3>
-              <span style="font-size: 12.5px; color: var(--yard-muted)">Drag or use arrows to set display order</span>
+              <span class="adm-edit-only" style="font-size: 12.5px; color: var(--yard-muted)">Drag or use arrows to set display order</span>
             </div>
             <button type="button" id="btn-add-proj" class="adm-btn adm-btn-ink" style="min-height: 36px">Add</button>
           </div>
@@ -3145,7 +3350,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
             ? `
           <div class="card" style="flex: 3 1 560px; min-width: 0">
             <div class="ch">
-              <h3>Edit ${esc(pj.title)}</h3>
+              <h3>${editing ? 'Edit ' : ''}${esc(pj.title)}</h3>
               <label class="toggle" title="Max 3 projects can be pinned to Hero stack (${heroCount}/3 pinned)">
                 <input type="checkbox" id="p-hero-pin" ${pj.featuredInHero ? 'checked' : ''} />
                 <span class="tr"></span>
@@ -3580,7 +3785,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
                 ? `
               <div class="card" style="flex: 3 1 560px; min-width: 0">
                 <div class="ch">
-                  <h3>Edit ${esc(sc.title)}</h3>
+                  <h3>${editing ? 'Edit ' : ''}${esc(sc.title)}</h3>
                   <button type="button" id="btn-del-sc" class="adm-btn adm-btn-danger" style="min-height: 34px">Delete item</button>
                 </div>
                 <div class="cb" style="display: grid; gap: 16px">
@@ -3708,8 +3913,8 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
     editingPostSlug = newPost.slug;
     activeSection = 'editor';
     editorMode = 'split';
+    startEditing();
     markDirty(true);
-    renderStudio();
   }
 
   function renderBlogList() {
@@ -3753,7 +3958,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
                   return `
                     <tr>
                       <td>
-                        <button type="button" data-edit-post="${esc(p.slug)}" style="cursor: pointer; border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--yard-ink); text-align: left">
+                        <button type="button" data-view-post="${esc(p.slug)}" style="cursor: pointer; border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--yard-ink); text-align: left">
                           ${esc(p.title)}
                         </button>
                         ${p.source === 'repo' ? ' <span class="pill planned" style="margin-left: 6px; height: 22px; font-size: 11px">Git .md</span>' : ''}
@@ -3798,7 +4003,14 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
         editingPostSlug = btn.dataset.editPost || null;
         activeSection = 'editor';
         editorMode = 'split';
-        renderStudio();
+        startEditing();
+      });
+    });
+    panelEl.querySelectorAll<HTMLButtonElement>('[data-view-post]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        editingPostSlug = btn.dataset.viewPost || null;
+        editorMode = 'split';
+        goToSection('editor');
       });
     });
   }
@@ -3809,7 +4021,14 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
       renderStudio();
       return;
     }
-    const post = ensureEditablePost(editingPostSlug);
+    const found = editing
+      ? ensureEditablePost(editingPostSlug)
+      : getAllAdminPosts().find((p) => p.slug === editingPostSlug);
+    if (!found) {
+      goToSection('blog');
+      return;
+    }
+    const post: BlogPostItem = found;
     const topicOptions = getAvailableBlogTopics(post.category);
     const topicMeta = resolveTopicMeta(post.category);
     const coverSrc = safeMediaSrc(post.coverImage);
@@ -3985,10 +4204,7 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
       showToast(`Topic "${clean}" added & selected`);
     });
 
-    document.getElementById('btn-back-blog')?.addEventListener('click', () => {
-      activeSection = 'blog';
-      renderStudio();
-    });
+    document.getElementById('btn-back-blog')?.addEventListener('click', () => goToSection('blog'));
 
     panelEl.querySelectorAll<HTMLButtonElement>('[data-editor-mode]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -4124,37 +4340,23 @@ const repoBlogPosts = await getStaticRepoBlogPosts(false);
       renderBlogEditor();
     });
 
-    document.getElementById('btn-post-draft')?.addEventListener('click', async () => {
-      post.draft = true;
+    const savePostAs = async (draft: boolean) => {
+      const wasDraft = post.draft;
+      post.draft = draft;
       post.updatedDate = new Date().toISOString().slice(0, 10);
       try {
-        logActivity(`Saved draft "${post.title}"`, 'gold');
-        await persistAll('Saved as draft');
-        const pill = document.getElementById('editor-status-pill');
-        if (pill) {
-          pill.textContent = 'Draft';
-          pill.className = 'pill draft';
-        }
+        logActivity(`${draft ? 'Saved draft' : 'Published'} "${post.title}"`, draft ? 'gold' : 'purple');
+        await persistAll(draft ? 'Saved as draft' : 'Published article', { keepEditing: draft });
       } catch (err: any) {
+        const cur = stateData.blog.find((p) => p.slug === editingPostSlug);
+        if (cur) cur.draft = wasDraft;
+        markDirty(true);
+        renderStudio();
         showToast(`Error: ${err?.message || 'Save failed'}`);
       }
-    });
-
-    document.getElementById('btn-post-pub')?.addEventListener('click', async () => {
-      post.draft = false;
-      post.updatedDate = new Date().toISOString().slice(0, 10);
-      try {
-        logActivity(`Published "${post.title}"`, 'purple');
-        await persistAll('Published article');
-        const pill = document.getElementById('editor-status-pill');
-        if (pill) {
-          pill.textContent = 'Published';
-          pill.className = 'pill pub';
-        }
-      } catch (err: any) {
-        showToast(`Error: ${err?.message || 'Publish failed'}`);
-      }
-    });
+    };
+    document.getElementById('btn-post-draft')?.addEventListener('click', () => savePostAs(true));
+    document.getElementById('btn-post-pub')?.addEventListener('click', () => savePostAs(false));
 
     document.getElementById('btn-post-del')?.addEventListener('click', () => {
       if (!window.confirm(`Delete "${post.title}"?`)) return;

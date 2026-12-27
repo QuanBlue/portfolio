@@ -702,3 +702,40 @@ export function syncLegacySocialFields(identity: {
     delete identity.youtube;
   }
 }
+
+const SOCIAL_ORDER = ['github', 'linkedin', 'youtube', 'facebook', 'instagram', 'tiktok'];
+
+type SocialIdentity = Parameters<typeof syncLegacySocialFields>[0];
+
+/**
+ * Sets or removes the link for one platform. Returns false when the URL is not a complete
+ * profile URL of that platform, in which case no link is kept for it.
+ */
+export function setSocialLink(identity: SocialIdentity, platform: string, rawUrl: string): boolean {
+  const clean = rawUrl.trim();
+  const parsed = clean ? parseSocialUrl(clean) : null;
+  const ok = Boolean(parsed && parsed.platform === platform && parsed.verified !== 'invalid');
+  const list = resolveIdentitySocials(identity);
+  const idx = list.findIndex((s) => s.platform === platform || s.id === platform);
+  const entry = ok ? [{ id: platform, ...parsed! }] : [];
+  if (idx >= 0) list.splice(idx, 1);
+  const rank = (p: string) => (SOCIAL_ORDER.includes(p) ? SOCIAL_ORDER.indexOf(p) : SOCIAL_ORDER.length);
+  identity.socials = [...list, ...entry].sort((a, b) => rank(a.platform) - rank(b.platform));
+  return ok || !clean;
+}
+
+/** Replaces every link whose platform is not in `reserved`. Returns the rejected lines. */
+export function setOtherSocialLinks(identity: SocialIdentity, reserved: string[], urls: string[]): string[] {
+  const kept = resolveIdentitySocials(identity).filter((s) => reserved.includes(s.platform));
+  const rejected: string[] = [];
+  urls
+    .map((u) => u.trim())
+    .filter(Boolean)
+    .forEach((u, idx) => {
+      const parsed = parseSocialUrl(u);
+      if (parsed.verified === 'invalid' || reserved.includes(parsed.platform)) rejected.push(u);
+      else kept.push({ id: `other-${idx}`, ...parsed });
+    });
+  identity.socials = kept;
+  return rejected;
+}

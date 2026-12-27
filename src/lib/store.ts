@@ -8,6 +8,7 @@ import {
   portfolioData,
   type PortfolioData,
 } from '../data/portfolio';
+import { buildDraft, diffPortfolioKeys, type PortfolioKey } from './admin-draft';
 import { hasGifMagicBytes, validateImageFile } from './sanitize';
 import { fetchAdminPrivateRemote, fetchRemote, isSupabaseConfigured } from './supabase';
 
@@ -79,39 +80,82 @@ export async function loadLiveData(): Promise<PortfolioData> {
   return data;
 }
 
-/** Loads Admin editing state: unpublished local draft if present, else live published data + private owner drafts. */
-export async function loadAdminData(): Promise<{ data: PortfolioData; fromDraft: boolean }> {
-  const live = await (async () => {
-    try {
-      if (!isSupabaseConfigured) return portfolioData;
-      const [remote, privateRemote] = await Promise.all([fetchRemote(), fetchAdminPrivateRemote()]);
-      const mergedRemote = mergePortfolioData(portfolioData, remote);
-      if (!privateRemote) return mergedRemote;
-      const existingSlugs = new Set((mergedRemote.blog || []).map((p) => p.slug));
-      const privateDrafts = Array.isArray(privateRemote.blog)
-        ? privateRemote.blog
-            .filter((p) => p && p.slug && !existingSlugs.has(p.slug))
-            .map((p) => ({ ...p, draft: true }))
-        : [];
-      return normalizePortfolioData({
-        ...mergedRemote,
-        blog: [...(mergedRemote.blog || []), ...privateDrafts],
-        recentActivity: Array.isArray(privateRemote.recentActivity)
-          ? privateRemote.recentActivity
-          : mergedRemote.recentActivity,
-      });
-    } catch {
-      return portfolioData;
-    }
-  })();
+const DRAFT_KEY = 'admin-draft';
+const PUBLISHED_KEY = 'last-published';
 
-  const draft = await loadStored();
-  if (draft) {
-    const mergedDraft = mergePortfolioData(live, draft);
-    const isDifferent = JSON.stringify(mergedDraft) !== JSON.stringify(live);
-    return { data: mergedDraft, fromDraft: isDifferent };
+/** Autosaved Admin edits. Kept apart from KEY so a draft never leaks into the public pages in Local Mode. */
+export async function saveAdminDraft(draft: Partial<PortfolioData> | null): Promise<void> {
+  if (draft) await tx('readwrite', (s) => s.put(draft, DRAFT_KEY));
+  else await tx('readwrite', (s) => s.delete(DRAFT_KEY));
+}
+
+/** Records what was just published, used as the baseline if Supabase cannot be read later. */
+export async function savePublishedCopy(data: PortfolioData): Promise<void> {
+  await tx('readwrite', (s) => s.put(data, PUBLISHED_KEY));
+  await clearStored();
+}
+
+async function readKey(key: string): Promise<Partial<PortfolioData> | null> {
+  try {
+    return ((await tx('readonly', (s) => s.get(key))) as Partial<PortfolioData>) ?? null;
+  } catch {
+    return null;
   }
-  return { data: live, fromDraft: false };
+}
+
+export interface AdminLoadResult {
+  /** Published data with any local draft applied. */
+  data: PortfolioData;
+  /** Published data without the draft. */
+  live: PortfolioData;
+  draftKeys: PortfolioKey[];
+  /** True when Supabase is configured but returned nothing. */
+  liveUnavailable: boolean;
+}
+
+/** Loads Admin editing state: live published data + private owner drafts, overlaid with the local draft. */
+export async function loadAdminData(): Promise<AdminLoadResult> {
+  let live: PortfolioData = portfolioData;
+  let liveUnavailable = false;
+  if (!isSupabaseConfigured) {
+    live = mergePortfolioData(portfolioData, await loadStored());
+  } else {
+    const [remote, privateRemote] = await Promise.all([
+      fetchRemote().catch(() => null),
+      fetchAdminPrivateRemote().catch(() => null),
+    ]);
+    liveUnavailable = !remote;
+    live = mergePortfolioData(portfolioData, remote ?? (await readKey(PUBLISHED_KEY)));
+    if (privateRemote) {
+      const existingSlugs = new Set(live.blog.map((p) => p.slug));
+      const privateDrafts = privateRemote.blog
+        .filter((p) => p && p.slug && !existingSlugs.has(p.slug))
+        .map((p) => ({ ...p, draft: true }));
+      live = normalizePortfolioData({
+        ...live,
+        blog: [...live.blog, ...privateDrafts],
+        recentActivity: privateRemote.recentActivity,
+      });
+    }
+  }
+
+  let draft = await readKey(DRAFT_KEY);
+  if (!draft && isSupabaseConfigured) {
+    // Older versions kept unpublished edits under KEY; carry them over once.
+    const legacy = await loadStored();
+    if (legacy) {
+      const merged = mergePortfolioData(live, legacy);
+      draft = buildDraft(merged, diffPortfolioKeys(live, merged));
+      if (!liveUnavailable) {
+        try {
+          await saveAdminDraft(draft);
+          await clearStored();
+        } catch {}
+      }
+    }
+  }
+  const data = mergePortfolioData(live, draft);
+  return { data, live, draftKeys: diffPortfolioKeys(live, data), liveUnavailable };
 }
 
 export { defaultPortfolioData, portfolioData };
