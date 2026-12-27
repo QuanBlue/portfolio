@@ -1596,14 +1596,16 @@ select:focus-visible {
   max-width: 28em;
 }
 .voyage-scroll {
-  overflow: hidden;
+  overflow-x: clip;
   width: 100%;
   padding-bottom: 0;
 }
 .voyage {
   position: relative;
   width: 100%;
-  overflow: hidden;
+  /* Only clip sideways: the sky rises into the gap under the heading so the sun and moon clear the ship. */
+  overflow-x: clip;
+  --sky-rise: 36px;
   box-sizing: border-box;
   --ship-w: 240px;
   --orbit-deg: 0deg;
@@ -1612,10 +1614,10 @@ select:focus-visible {
 }
 .voyage-sky {
   position: absolute;
-  top: 0;
+  top: calc(var(--sky-rise) * -1);
   left: 0;
   right: 0;
-  height: calc(var(--waterline) + 12px);
+  height: calc(var(--waterline) + 12px + var(--sky-rise));
   overflow: hidden;
   pointer-events: none;
   z-index: 0;
@@ -1639,7 +1641,7 @@ select:focus-visible {
 }
 .voyage-clouds {
   position: absolute;
-  inset: 0 0 28px 0;
+  inset: var(--sky-rise) 0 28px 0;
   opacity: 0.78;
   transition: opacity 0.8s ease 0.15s;
 }
@@ -1682,10 +1684,10 @@ select:focus-visible {
 .voyage-orbit {
   position: absolute;
   left: 34%;
-  top: calc(var(--waterline) + 68px);
+  top: calc(var(--waterline) + 68px + var(--sky-rise));
   width: 0;
   height: 0;
-  --orbit-r: 158px;
+  --orbit-r: 207px;
   transform: rotate(var(--orbit-deg, 0deg));
   transition: transform 1.15s cubic-bezier(0.36, 0.05, 0.2, 1);
   will-change: transform;
@@ -9085,8 +9087,8 @@ table.tb {
   }
   .voyage-orbit {
     left: 40%;
-    top: calc(var(--waterline) + 46px);
-    --orbit-r: 112px;
+    top: calc(var(--waterline) + 46px + var(--sky-rise));
+    --orbit-r: 148px;
   }
   .voyage-harbor {
     top: calc(var(--waterline) - 89px);
